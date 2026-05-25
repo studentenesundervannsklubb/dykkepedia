@@ -13,7 +13,9 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
 - [x] (2026-05-25 00:00Z) Created the Next.js, Tailwind, shadcn-compatible, SQLite import, media-serving, and mobile UI scaffold.
 - [x] (2026-05-25 12:00Z) Installed dependencies with Bun and generated `data/dykkepedia.sqlite` from `wiki-pages.xml`.
 - [x] (2026-05-25 12:10Z) Ran tests, typecheck, lint, production build, started the app, and verified the map plus sample wiki pages over HTTP and Playwright screenshots.
-- [ ] Commit the first coherent milestone.
+- [x] (2026-05-25 12:15Z) Committed the first coherent milestone as `5f5c9ac feat: scaffold dykkepedia archive app`.
+- [x] (2026-05-25 12:30Z) Added gas filling, level, old legend category filters, map clustering, marker category icons, map-position persistence, and improved internal category link normalization.
+- [ ] Commit the map-filter and clustering follow-up.
 
 ## Surprises & Discoveries
 
@@ -25,6 +27,12 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
 
 - Observation: Coordinate parsing must preserve comma separators between latitude and longitude.
   Evidence: the first import produced null coordinates for `Gravdalsneset`, `Anglevik`, and `SUB-BSI`; after fixing parsing, the regenerated database had 865 coordinate-bearing pages and those three sample pages had valid latitude and longitude.
+
+- Observation: The old legend categories are present in the dump as categories, not only page kinds.
+  Evidence: category counts include `Blomster` 349, `Vrak` 400, `Dykkeklubber` 141, `Dykkebutikker` 48, `Gassfylling` 144, `Overnatting` 30, `Båtrampe` 25, and `Grottedykking` 2.
+
+- Observation: Some internal links point to targets that are not actual imported pages.
+  Evidence: a raw-link audit found 3,866 imported pages and 407 unique missing internal targets; the largest is `skovheim.org`, linked internally by 284 pages, followed by category casing/alias variants and template/property pseudo-links.
 
 ## Decision Log
 
@@ -48,9 +56,13 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
   Rationale: The app should not depend on unpkg-hosted marker images to render the primary map UI.
   Date/Author: 2026-05-25 / Codex
 
+- Decision: Use `leaflet.markercluster` for grouped map markers.
+  Rationale: The map has 865 positioned entries, and clustering keeps the mobile map readable without inventing custom map aggregation behavior.
+  Date/Author: 2026-05-25 / Codex
+
 ## Outcomes & Retrospective
 
-The first milestone now produces a working read-only archive application. The importer indexed 2,079 original media filenames after case-insensitive normalization, imported 3,866 pages, classified 392 dive sites, 470 wrecks, 145 clubs, 53 shops, and found 865 coordinate-bearing pages. `bun test`, `bun run typecheck`, `bun run lint`, and `bun run build` pass. HTTP checks returned 200 for `/`, `/wiki/Gravdalsneset`, `/wiki/Anglevik`, and `/wiki/SUB-BSI`. Playwright mobile screenshots confirmed that the map and the Gravdalsneset page render.
+The first milestone now produces a working read-only archive application. The importer indexed 2,079 original media filenames after case-insensitive normalization, imported 3,866 pages, classified 392 dive sites, 470 wrecks, 145 clubs, 53 shops, and found 865 coordinate-bearing pages. `bun test`, `bun run typecheck`, `bun run lint`, and `bun run build` pass. HTTP checks returned 200 for `/`, `/wiki/Gravdalsneset`, `/wiki/Anglevik`, and `/wiki/SUB-BSI`. Playwright mobile screenshots confirmed that the map and the Gravdalsneset page render. The map now clusters dense marker regions, exposes the legacy category filters with modern icons, supports gas-filling and level filters, and remembers the last map center/zoom in browser local storage.
 
 ## Context and Orientation
 

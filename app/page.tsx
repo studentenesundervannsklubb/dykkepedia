@@ -1,7 +1,7 @@
 import { Compass, MapPinned, Waves } from "lucide-react";
 import { DiveMapShell } from "@/components/dive-map-shell";
 import { GhostLink, Pill } from "@/components/ui";
-import { getSiteSummaries } from "@/lib/db";
+import { getSiteSummaries, type SiteSummary } from "@/lib/db";
 
 export default function HomePage() {
   const sites = getSiteSummaries();
@@ -39,6 +39,7 @@ export default function HomePage() {
               <Pill>{counts.wreck} vrak</Pill>
               <Pill>{counts.club} klubber</Pill>
               <Pill>{counts.shop} butikker</Pill>
+              <Pill>{counts.gas} gassfylling</Pill>
             </div>
           </div>
           <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
@@ -56,9 +57,9 @@ export default function HomePage() {
   );
 }
 
-function countKinds(sites: Array<{ kind: string }>) {
+function countKinds(sites: SiteSummary[]) {
   return sites.reduce(
     (acc, site) => ({ ...acc, [site.kind]: (acc[site.kind as keyof typeof acc] ?? 0) + 1 }),
-    { dive_site: 0, wreck: 0, club: 0, shop: 0 }
+    { dive_site: 0, wreck: 0, club: 0, shop: 0, gas: sites.filter((site) => site.hasGasFilling).length }
   );
 }

@@ -31,4 +31,15 @@ describe("wiki parser", () => {
     expect(classifyInfobox("infoboks butikk")).toBe("shop");
     expect(classifyInfobox(null)).toBe("article");
   });
+
+  it("normalizes internal category links to preserved wiki routes", () => {
+    const parsed = parseWikiText("Se [[:Category:Trimix|Trimix]] og [[Nemo Classic Diving]].");
+
+    expect(parsed.blocks).toEqual([
+      {
+        type: "paragraph",
+        html: 'Se <a href="/wiki/Kategori%3ATrimix">Trimix</a> og <a href="/wiki/Nemo_Classic_Diving">Nemo Classic Diving</a>.',
+      },
+    ]);
+  });
 });

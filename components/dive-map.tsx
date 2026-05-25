@@ -3,22 +3,28 @@
 import L from "leaflet";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, TileLayer, useMap } from "react-leaflet";
 import type { SiteSummary } from "@/lib/db";
 
 type SiteWithDistance = SiteSummary & { distance?: number | null };
+type StoredMapView = { center: [number, number]; zoom: number };
 
-const icon = L.divIcon({
-  className: "",
-  html: '<span class="block size-5 rounded-full border-2 border-white bg-primary shadow-md ring-2 ring-primary/25"></span>',
-  iconSize: [22, 22],
-  iconAnchor: [11, 11],
-});
+const CATEGORY_SYMBOLS: Record<string, string> = {
+  flower: "✿",
+  wreck: "⚓",
+  club: "●●",
+  shop: "$",
+  lodging: "▰",
+  boat_ramp: "▰",
+  gas: "◆",
+  cave: "◆",
+};
 
 export function DiveMap({ sites, userPosition }: { sites: SiteWithDistance[]; userPosition: [number, number] | null }) {
   const [selected, setSelected] = useState<SiteWithDistance | null>(null);
-  const center = userPosition ?? [63.7, 10.6];
-  const zoom = userPosition ? 10 : 5;
+  const [initialView] = useState<StoredMapView>(() => readStoredMapView() ?? { center: [63.7, 10.6], zoom: 5 });
+  const center = userPosition ?? initialView.center;
+  const zoom = userPosition ? 10 : initialView.zoom;
 
   return (
     <>
@@ -27,22 +33,10 @@ export function DiveMap({ sites, userPosition }: { sites: SiteWithDistance[]; us
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <MapPersistence />
         <MapSync userPosition={userPosition} />
         {userPosition ? <CircleMarker center={userPosition} radius={7} pathOptions={{ color: "#0b6f9b", fillOpacity: 0.8 }} /> : null}
-        {sites.map((site) => (
-          <Marker
-            key={site.id}
-            position={[site.lat, site.lon]}
-            icon={icon}
-            eventHandlers={{ click: () => setSelected(site) }}
-          >
-            <Popup>
-              <strong>{site.title}</strong>
-              <br />
-              <Link href={`/wiki/${encodeURIComponent(site.slug)}`}>Åpne side</Link>
-            </Popup>
-          </Marker>
-        ))}
+        <ClusteredMarkers sites={sites} onSelect={setSelected} />
       </MapContainer>
       {selected ? (
         <div className="absolute bottom-3 left-3 right-3 z-[600] rounded-lg border border-border bg-white p-4 shadow-panel sm:left-auto sm:w-96">
@@ -73,6 +67,79 @@ export function DiveMap({ sites, userPosition }: { sites: SiteWithDistance[]; us
   );
 }
 
+function ClusteredMarkers({
+  sites,
+  onSelect,
+}: {
+  sites: SiteWithDistance[];
+  onSelect: (site: SiteWithDistance) => void;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    let markerGroup: L.MarkerClusterGroup | null = null;
+    let cancelled = false;
+
+    async function renderMarkers() {
+      await import("leaflet.markercluster");
+      if (cancelled) return;
+
+      markerGroup = L.markerClusterGroup({
+        chunkedLoading: true,
+        showCoverageOnHover: false,
+        maxClusterRadius: 42,
+        iconCreateFunction: (cluster) =>
+          L.divIcon({
+            className: "",
+            html: `<span class="dykke-cluster">${cluster.getChildCount()}</span>`,
+            iconSize: [42, 42],
+            iconAnchor: [21, 21],
+          }),
+      });
+
+      for (const site of sites) {
+        const category = markerCategory(site);
+        const marker = L.marker([site.lat, site.lon], { icon: markerIcon(category), title: site.title });
+        marker.on("click", () => onSelect(site));
+        marker.bindPopup(`<strong>${escapeHtml(site.title)}</strong><br><a href="/wiki/${encodeURIComponent(site.slug)}">Åpne side</a>`);
+        markerGroup.addLayer(marker);
+      }
+
+      map.addLayer(markerGroup);
+    }
+
+    void renderMarkers();
+    return () => {
+      cancelled = true;
+      if (markerGroup) map.removeLayer(markerGroup);
+    };
+  }, [map, onSelect, sites]);
+
+  return null;
+}
+
+function MapPersistence() {
+  const map = useMap();
+
+  useEffect(() => {
+    const save = () => {
+      const center = map.getCenter();
+      localStorage.setItem(
+        "dykkepedia.mapView",
+        JSON.stringify({ center: [center.lat, center.lng], zoom: map.getZoom() })
+      );
+    };
+
+    save();
+    map.on("moveend zoomend", save);
+    return () => {
+      map.off("moveend zoomend", save);
+    };
+  }, [map]);
+
+  return null;
+}
+
 function MapSync({ userPosition }: { userPosition: [number, number] | null }) {
   const map = useMap();
   useEffect(() => {
@@ -81,10 +148,59 @@ function MapSync({ userPosition }: { userPosition: [number, number] | null }) {
   return null;
 }
 
+function readStoredMapView(): StoredMapView | null {
+  try {
+    const value = localStorage.getItem("dykkepedia.mapView");
+    if (!value) return null;
+    const parsed = JSON.parse(value) as StoredMapView;
+    if (
+      !Array.isArray(parsed.center) ||
+      parsed.center.length !== 2 ||
+      !Number.isFinite(parsed.center[0]) ||
+      !Number.isFinite(parsed.center[1]) ||
+      !Number.isFinite(parsed.zoom)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function labelFor(kind: string) {
   if (kind === "dive_site") return "Dykkeplass";
   if (kind === "wreck") return "Vrak";
   if (kind === "club") return "Klubb";
   if (kind === "shop") return "Butikk";
   return "Artikkel";
+}
+
+function markerIcon(category: string) {
+  return L.divIcon({
+    className: "",
+    html: `<span class="dykke-marker dykke-marker--${category}">${CATEGORY_SYMBOLS[category] ?? "•"}</span>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
+}
+
+function markerCategory(site: SiteSummary) {
+  const categories = new Set(site.categories.map(normalizeCategory));
+  if (site.hasGasFilling) return "gas";
+  if (categories.has("båtrampe") || site.accessibility?.toLocaleLowerCase("nb-NO").includes("båtrampe")) return "boat_ramp";
+  if (categories.has("grottedykking")) return "cave";
+  if (site.kind === "shop" || categories.has("dykkebutikker")) return "shop";
+  if (site.kind === "club" || categories.has("dykkeklubber")) return "club";
+  if (site.kind === "wreck" || categories.has("vrak")) return "wreck";
+  if (categories.has("overnatting")) return "lodging";
+  return "flower";
+}
+
+function normalizeCategory(value: string) {
+  return value.toLocaleLowerCase("nb-NO").replaceAll("_", "").replace(/\s+/g, "").trim();
+}
+
+function escapeHtml(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }

@@ -154,9 +154,16 @@ function renderInline(value: string) {
     .replace(/'''([^']+)'''/g, "<strong>$1</strong>")
     .replace(/''([^']+)''/g, "<em>$1</em>")
     .replace(/\[\[(?:Fil|File|Bilde|Image):[^\]]+\]\]/gi, "")
-    .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_match, target, label) => `<a href="/wiki/${encodeURIComponent(String(target).replaceAll(" ", "_"))}">${label}</a>`)
-    .replace(/\[\[([^\]]+)\]\]/g, (_match, target) => `<a href="/wiki/${encodeURIComponent(String(target).replaceAll(" ", "_"))}">${target}</a>`)
+    .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, (_match, target, label) => `<a href="${wikiHref(String(target))}">${label}</a>`)
+    .replace(/\[\[([^\]]+)\]\]/g, (_match, target) => `<a href="${wikiHref(String(target))}">${stripMarkup(String(target))}</a>`)
     .replace(/\[(https?:\/\/[^\s\]]+)\s+([^\]]+)\]/g, '<a href="$1" rel="nofollow noreferrer">$2</a>');
+}
+
+function wikiHref(target: string) {
+  const [rawPage, fragment] = target.trim().replace(/^:/, "").split("#");
+  const page = rawPage.replace(/^Category:/i, "Kategori:").replaceAll(" ", "_");
+  const hash = fragment ? `#${encodeURIComponent(fragment.trim().replaceAll(" ", "_"))}` : "";
+  return `/wiki/${encodeURIComponent(page)}${hash}`;
 }
 
 function stripMarkup(value: string) {

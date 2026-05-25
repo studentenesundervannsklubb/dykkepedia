@@ -54,8 +54,10 @@ function createSchema() {
       lat real,
       lon real,
       level text,
+      level_rank integer,
       depth text,
       accessibility text,
+      has_gas_filling integer not null default 0,
       excerpt text,
       updated_at text
     );
@@ -130,9 +132,9 @@ function importPages(mediaIndex: Map<string, { filename: string; path: string }>
   const insertPage = db.prepare(`
     insert into pages (
       id, title, slug, namespace, kind, raw_text, infobox_type, infobox_json,
-      categories_json, content_json, redirect_title, lat, lon, level, depth,
-      accessibility, excerpt, updated_at
-    ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      categories_json, content_json, redirect_title, lat, lon, level, level_rank, depth,
+      accessibility, has_gas_filling, excerpt, updated_at
+    ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertCategory = db.prepare("insert or ignore into categories (page_id, category) values (?, ?)");
   const insertImage = db.prepare(`
@@ -147,6 +149,8 @@ function importPages(mediaIndex: Map<string, { filename: string; path: string }>
       const coordinates = parseCoordinates(parsed.infobox.posisjon) ?? parseCoordinates(parsed.infobox.gps);
       const kind = classifyInfobox(parsed.infoboxType);
       const excerpt = makeExcerpt(page.text);
+      const levelRank = parseLevelRank(parsed.infobox["nivå"], parsed.categories);
+      const hasGasFilling = parsed.categories.some((category) => normalizeCategory(category) === "gassfylling");
 
       insertPage.run(
         page.id,
@@ -163,8 +167,10 @@ function importPages(mediaIndex: Map<string, { filename: string; path: string }>
         coordinates?.lat ?? null,
         coordinates?.lon ?? null,
         parsed.infobox["nivå"] || null,
+        levelRank,
         parsed.infobox["dybde"] || parsed.infobox["dykkedybde"] || null,
         parsed.infobox["tilgjengelighet"] || null,
+        hasGasFilling ? 1 : 0,
         excerpt,
         page.updatedAt
       );
@@ -246,6 +252,22 @@ function shouldIgnoreMedia(relativePath: string) {
 
 function isSupportedMedia(filename: string) {
   return /\.(jpe?g|png|gif|pdf|mp4)$/i.test(filename);
+}
+
+function parseLevelRank(level: string | undefined, categories: string[]) {
+  const sources = [level ?? "", ...categories].map(normalizeCategory);
+  if (sources.some((source) => /\btrimix\b|\bcave\b|nivå3|nivå_3|\b3\b/.test(source))) return 3;
+  if (sources.some((source) => /nivå2|nivå_2|\b2\b|avansert/.test(source))) return 2;
+  if (sources.some((source) => /nivå1|nivå_1|\b1\b|owd|alle/.test(source))) return 1;
+  return null;
+}
+
+function normalizeCategory(value: string) {
+  return value
+    .toLocaleLowerCase("nb-NO")
+    .replaceAll("_", "")
+    .replace(/\s+/g, "")
+    .trim();
 }
 
 function makeExcerpt(text: string) {

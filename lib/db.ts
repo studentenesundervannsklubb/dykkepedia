@@ -13,8 +13,11 @@ export type SiteSummary = {
   imagePath: string | null;
   excerpt: string | null;
   level: string | null;
+  levelRank: number | null;
   depth: string | null;
   accessibility: string | null;
+  hasGasFilling: boolean;
+  categories: string[];
 };
 
 export type WikiPage = {
@@ -46,11 +49,13 @@ export function getDb() {
 }
 
 export const getSiteSummaries = cache((): SiteSummary[] => {
-  return getDb()
+  const rows = getDb()
     .prepare(
       `select p.id, p.title, p.slug, p.kind, p.lat, p.lon,
               mf.path as imagePath,
-              p.excerpt, p.level, p.depth, p.accessibility
+              p.excerpt, p.level, p.level_rank as levelRank, p.depth, p.accessibility,
+              p.has_gas_filling as hasGasFilling,
+              p.categories_json as categoriesJson
        from pages p
        left join page_images pi on pi.page_id = p.id and pi.position = 0
        left join media_files mf on mf.filename_norm = pi.filename_norm
@@ -59,7 +64,13 @@ export const getSiteSummaries = cache((): SiteSummary[] => {
          and p.kind in ('dive_site', 'wreck', 'club', 'shop')
        order by p.title collate nocase`
     )
-    .all() as SiteSummary[];
+    .all() as Array<Omit<SiteSummary, "hasGasFilling" | "categories"> & { hasGasFilling: 0 | 1; categoriesJson: string }>;
+
+  return rows.map(({ categoriesJson, ...row }) => ({
+    ...row,
+    hasGasFilling: Boolean(row.hasGasFilling),
+    categories: JSON.parse(categoriesJson || "[]") as string[],
+  }));
 });
 
 export const getPageBySlug = cache((slug: string): WikiPage | null => {
