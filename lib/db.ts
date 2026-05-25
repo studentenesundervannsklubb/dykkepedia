@@ -107,7 +107,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<WikiPage | null
                    select mf.path
                    from media_files mf
                    where mf.filename_norm = pi.filename_norm
-                   order by mf.filename = pi.filename desc, mf.path
+                   order by mf.path
                    limit 1
                  ) as path,
                  (
