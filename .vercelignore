@@ -1,0 +1,11 @@
+images/
+data/
+wiki-pages.xml
+scripts/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+auth
+auth-wal
+seed-turso.mjs
+.codex/
