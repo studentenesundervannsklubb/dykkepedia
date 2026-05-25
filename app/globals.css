@@ -1,0 +1,52 @@
+@import "leaflet/dist/leaflet.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 204 33% 97%;
+  --foreground: 214 47% 13%;
+  --card: 0 0% 100%;
+  --card-foreground: 214 47% 13%;
+  --primary: 199 89% 31%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 205 24% 91%;
+  --muted-foreground: 212 18% 36%;
+  --accent: 35 74% 54%;
+  --accent-foreground: 214 47% 13%;
+  --border: 204 22% 84%;
+  --input: 204 22% 84%;
+  --ring: 199 89% 31%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    linear-gradient(180deg, rgba(230, 242, 248, 0.88), rgba(248, 251, 252, 0.95)),
+    radial-gradient(circle at 18% 0%, rgba(45, 127, 170, 0.14), transparent 34%);
+  color: hsl(var(--foreground));
+}
+
+a {
+  color: hsl(var(--primary));
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  font: inherit;
+}
+
+.wiki-body a {
+  font-weight: 600;
+}
+
+.wiki-body p {
+  margin: 0;
+}

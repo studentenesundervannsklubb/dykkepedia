@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+.next/
+out/
+coverage/
+tsconfig.tsbuildinfo
+data/*.sqlite
+data/*.sqlite-*
+images/
+wiki-pages.xml
+.env*
+!.env.example
