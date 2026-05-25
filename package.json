@@ -16,8 +16,6 @@
   "dependencies": {
     "@libsql/client": "^0.17.3",
     "@tailwindcss/typography": "^0.5.19",
-    "@types/better-sqlite3": "^7.6.13",
-    "better-sqlite3": "^12.10.0",
     "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
@@ -46,8 +44,5 @@
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.2",
     "vitest": "^2.1.8"
-  },
-  "trustedDependencies": [
-    "better-sqlite3"
-  ]
+  }
 }
