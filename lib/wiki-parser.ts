@@ -4,7 +4,8 @@ export type ContentBlock =
   | { type: "heading"; level: number; text: string }
   | { type: "paragraph"; html: string }
   | { type: "list"; items: string[] }
-  | { type: "image"; filename: string; caption?: string };
+  | { type: "image"; filename: string; caption?: string }
+  | { type: "youtube"; videoId: string };
 
 export type ParsedWikiText = {
   infoboxType: string | null;
@@ -108,6 +109,15 @@ function parseBlocks(text: string): ContentBlock[] {
       continue;
     }
 
+    const youtube = line.match(/^\{\{#ev:youtube\|([^}]+)\}\}$/i);
+    if (youtube) {
+      flushParagraph();
+      flushList();
+      const videoId = extractYoutubeId(youtube[1].trim());
+      if (videoId) blocks.push({ type: "youtube", videoId });
+      continue;
+    }
+
     const image = line.match(/^\[\[(?:Fil|File|Bilde|Image):([^\]|]+)(?:\|([^\]]+))?\]\]$/i);
     if (image) {
       flushParagraph();
@@ -138,12 +148,17 @@ function parseBlocks(text: string): ContentBlock[] {
   return blocks;
 }
 
+function extractYoutubeId(url: string): string | null {
+  const m = url.match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m?.[1] ?? null;
+}
+
 function stripMeta(text: string) {
   return text
     .replace(/__NOTOC__/g, "")
     .replace(CATEGORY_RE, "")
     .replace(/\{\{kart\}\}/gi, "")
-    .replace(/\{\{[^}\n]+\}\}/g, "")
+    .replace(/\{\{(?!#ev:)[^}\n]+\}\}/g, "")
     .replace(/<ref[^>]*>[\s\S]*?<\/ref>/gi, "")
     .replace(/<br\s*\/?>/gi, "\n");
 }

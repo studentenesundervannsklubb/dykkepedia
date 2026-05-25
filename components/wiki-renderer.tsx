@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ContentBlock } from "@/lib/wiki-parser";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl } from "@/lib/media-url";
 
 export function WikiRenderer({
   blocks,
@@ -12,7 +12,7 @@ export function WikiRenderer({
   const imageByName = new Map(images.map((image) => [image.filename.toLowerCase(), image]));
 
   return (
-    <div className="wiki-body space-y-5 text-base leading-7 text-foreground">
+    <div className="prose max-w-none">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           const Heading = `h${Math.min(block.level + 1, 4)}` as "h2" | "h3" | "h4";
@@ -25,6 +25,21 @@ export function WikiRenderer({
                 <li key={itemIndex} dangerouslySetInnerHTML={{ __html: item }} />
               ))}
             </ul>
+          );
+        }
+        if (block.type === "youtube") {
+          return (
+            <div key={index} className="overflow-hidden rounded-lg border border-border">
+              <div className="relative" style={{ paddingBottom: "56.25%" }}>
+                <iframe
+                  src={`https://www.youtube.com/embed/${block.videoId}`}
+                  title="YouTube video"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="absolute inset-0 h-full w-full"
+                />
+              </div>
+            </div>
           );
         }
         if (block.type === "image") {

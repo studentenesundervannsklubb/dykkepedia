@@ -1,79 +1,87 @@
 "use client";
 
 import L from "leaflet";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CircleMarker, MapContainer, TileLayer, useMap } from "react-leaflet";
+import { Marker, MapContainer, TileLayer, ZoomControl, useMap } from "react-leaflet";
 import type { SiteSummary } from "@/lib/db";
 
 type SiteWithDistance = SiteSummary & { distance?: number | null };
 type StoredMapView = { center: [number, number]; zoom: number };
+const iconCache = new Map<string, L.DivIcon>();
 
-const CATEGORY_SYMBOLS: Record<string, string> = {
-  flower: "✿",
-  wreck: "⚓",
-  club: "●●",
-  shop: "$",
-  lodging: "▰",
-  boat_ramp: "▰",
-  gas: "◆",
-  cave: "◆",
+const DIVER_ICON = L.divIcon({
+  className: "",
+  html: `<span style="font-size:26px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,25,71,.45))">🤿</span>`,
+  iconSize: [28, 28],
+  iconAnchor: [14, 14],
+});
+
+const LEVEL_COLORS = ["oklch(0.62 0.19 145)", "oklch(0.68 0.19 75)", "oklch(0.50 0.22 20)"] as const;
+
+function parseLevelRanks(level: string | null, levelRank: number | null): number[] {
+  if (!level) return levelRank ? [levelRank] : [];
+  const lo = level.toLowerCase();
+  if (lo.includes("alle") || lo.includes("all")) return [1, 2, 3];
+  const ranks = new Set<number>();
+  if (/\b1\b/.test(level) || lo === "owd") ranks.add(1);
+  if (/\b2\b/.test(level) || lo === "avansert") ranks.add(2);
+  if (/\b3\b/.test(level) || lo === "trimix") ranks.add(3);
+  if (ranks.size === 0 && levelRank) ranks.add(levelRank);
+  return [...ranks].sort((a, b) => a - b);
+}
+
+function levelBackground(ranks: number[]): string {
+  if (ranks.length === 0) return LEVEL_COLORS[0];
+  if (ranks.length === 1) return LEVEL_COLORS[ranks[0] - 1];
+  const stops = ranks.map((r, i) => {
+    const p1 = Math.round((i * 100) / ranks.length);
+    const p2 = Math.round(((i + 1) * 100) / ranks.length);
+    return `${LEVEL_COLORS[r - 1]} ${p1}% ${p2}%`;
+  });
+  return `linear-gradient(135deg, ${stops.join(", ")})`;
+}
+
+// Lucide SVG paths (24x24 viewBox) matching the filter chip icons
+const CATEGORY_SVG: Record<string, string> = {
+  flower: '<circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/>',
+  wreck: '<circle cx="12" cy="5" r="3"/><line x1="12" x2="12" y1="22" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/>',
+  club: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  shop: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/>',
+  lodging: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>',
+  boat_ramp: '<path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/>',
+  gas: '<line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+  cave: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+  trimix: '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 17.8A2 2 0 0 0 6.52 21h10.96a2 2 0 0 0 1.8-3.2l-5.069-7.377A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
 };
 
 export function DiveMap({ sites, userPosition }: { sites: SiteWithDistance[]; userPosition: [number, number] | null }) {
-  const [selected, setSelected] = useState<SiteWithDistance | null>(null);
   const [initialView] = useState<StoredMapView>(() => readStoredMapView() ?? { center: [63.7, 10.6], zoom: 5 });
   const center = userPosition ?? initialView.center;
   const zoom = userPosition ? 10 : initialView.zoom;
 
   return (
-    <>
-      <MapContainer center={center} zoom={zoom} scrollWheelZoom className="z-0">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapPersistence />
-        <MapSync userPosition={userPosition} />
-        {userPosition ? <CircleMarker center={userPosition} radius={7} pathOptions={{ color: "#0b6f9b", fillOpacity: 0.8 }} /> : null}
-        <ClusteredMarkers sites={sites} onSelect={setSelected} />
-      </MapContainer>
-      {selected ? (
-        <div className="absolute bottom-3 left-3 right-3 z-[600] rounded-lg border border-border bg-white p-4 shadow-panel sm:left-auto sm:w-96">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{labelFor(selected.kind)}</p>
-              <h2 className="mt-1 text-lg font-bold">{selected.title}</h2>
-            </div>
-            <button className="rounded-md px-2 py-1 text-sm font-semibold text-muted-foreground" onClick={() => setSelected(null)}>
-              Lukk
-            </button>
-          </div>
-          {selected.excerpt ? <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted-foreground">{selected.excerpt}</p> : null}
-          <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-muted-foreground">
-            {selected.distance !== null && selected.distance !== undefined ? <span>{selected.distance.toFixed(1)} km unna</span> : null}
-            {selected.level ? <span>Nivå {selected.level}</span> : null}
-            {selected.depth ? <span>{selected.depth}</span> : null}
-          </div>
-          <Link
-            href={`/wiki/${encodeURIComponent(selected.slug)}`}
-            className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground"
-          >
-            Åpne
-          </Link>
-        </div>
-      ) : null}
-    </>
+    <MapContainer
+      center={center}
+      zoom={zoom}
+      scrollWheelZoom
+      zoomControl={false}
+      className="z-0"
+      style={{ height: "100%", width: "100%" }}
+    >
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      <ZoomControl position="bottomright" />
+      <MapPersistence />
+      <MapSync userPosition={userPosition} />
+      {userPosition ? <Marker position={userPosition} icon={DIVER_ICON} /> : null}
+      <ClusteredMarkers sites={sites} />
+    </MapContainer>
   );
 }
 
-function ClusteredMarkers({
-  sites,
-  onSelect,
-}: {
-  sites: SiteWithDistance[];
-  onSelect: (site: SiteWithDistance) => void;
-}) {
+function ClusteredMarkers({ sites }: { sites: SiteWithDistance[] }) {
   const map = useMap();
 
   useEffect(() => {
@@ -86,7 +94,10 @@ function ClusteredMarkers({
 
       markerGroup = L.markerClusterGroup({
         chunkedLoading: true,
+        chunkInterval: 120,
+        chunkDelay: 30,
         showCoverageOnHover: false,
+        animate: false,
         maxClusterRadius: 42,
         iconCreateFunction: (cluster) =>
           L.divIcon({
@@ -99,9 +110,15 @@ function ClusteredMarkers({
 
       for (const site of sites) {
         const category = markerCategory(site);
-        const marker = L.marker([site.lat, site.lon], { icon: markerIcon(category), title: site.title });
-        marker.on("click", () => onSelect(site));
-        marker.bindPopup(`<strong>${escapeHtml(site.title)}</strong><br><a href="/wiki/${encodeURIComponent(site.slug)}">Åpne side</a>`);
+        const levelRanks = site.kind === "dive_site" && category === "flower" ? parseLevelRanks(site.level, site.levelRank) : [];
+        const icon = levelRanks.length > 0
+          ? markerIconWithBackground(category, levelBackground(levelRanks))
+          : markerIcon(category);
+        const marker = L.marker([site.lat, site.lon], { icon });
+        marker.on("click", () => {
+          window.location.href = `/wiki/${encodeURIComponent(site.slug)}`;
+        });
+        if (!isCoarsePointer()) marker.bindTooltip(site.title, { direction: "top", offset: [0, -16], opacity: 0.95 });
         markerGroup.addLayer(marker);
       }
 
@@ -113,7 +130,7 @@ function ClusteredMarkers({
       cancelled = true;
       if (markerGroup) map.removeLayer(markerGroup);
     };
-  }, [map, onSelect, sites]);
+  }, [map, sites]);
 
   return null;
 }
@@ -122,6 +139,7 @@ function MapPersistence() {
   const map = useMap();
 
   useEffect(() => {
+    const resizeTimer = window.setTimeout(() => map.invalidateSize(), 80);
     const save = () => {
       const center = map.getCenter();
       localStorage.setItem(
@@ -133,6 +151,7 @@ function MapPersistence() {
     save();
     map.on("moveend zoomend", save);
     return () => {
+      window.clearTimeout(resizeTimer);
       map.off("moveend zoomend", save);
     };
   }, [map]);
@@ -168,26 +187,47 @@ function readStoredMapView(): StoredMapView | null {
   }
 }
 
-function labelFor(kind: string) {
-  if (kind === "dive_site") return "Dykkeplass";
-  if (kind === "wreck") return "Vrak";
-  if (kind === "club") return "Klubb";
-  if (kind === "shop") return "Butikk";
-  return "Artikkel";
+function markerSvg(category: string) {
+  const paths = CATEGORY_SVG[category] ?? '<circle cx="12" cy="12" r="4"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 }
 
 function markerIcon(category: string) {
-  return L.divIcon({
+  const cacheKey = `category:${category}`;
+  const cached = iconCache.get(cacheKey);
+  if (cached) return cached;
+  const icon = L.divIcon({
     className: "",
-    html: `<span class="dykke-marker dykke-marker--${category}">${CATEGORY_SYMBOLS[category] ?? "•"}</span>`,
+    html: `<span class="dykke-marker dykke-marker--${category}">${markerSvg(category)}</span>`,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
   });
+  iconCache.set(cacheKey, icon);
+  return icon;
+}
+
+function markerIconWithBackground(category: string, background: string) {
+  const cacheKey = `background:${category}:${background}`;
+  const cached = iconCache.get(cacheKey);
+  if (cached) return cached;
+  const icon = L.divIcon({
+    className: "",
+    html: `<span class="dykke-marker" style="background:${background}">${markerSvg(category)}</span>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
+  iconCache.set(cacheKey, icon);
+  return icon;
+}
+
+function isCoarsePointer() {
+  return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 }
 
 function markerCategory(site: SiteSummary) {
   const categories = new Set(site.categories.map(normalizeCategory));
   if (site.hasGasFilling) return "gas";
+  if (categories.has("trimix") || site.level?.toLowerCase().includes("trimix")) return "trimix";
   if (categories.has("båtrampe") || site.accessibility?.toLocaleLowerCase("nb-NO").includes("båtrampe")) return "boat_ramp";
   if (categories.has("grottedykking")) return "cave";
   if (site.kind === "shop" || categories.has("dykkebutikker")) return "shop";
@@ -199,8 +239,4 @@ function markerCategory(site: SiteSummary) {
 
 function normalizeCategory(value: string) {
   return value.toLocaleLowerCase("nb-NO").replaceAll("_", "").replace(/\s+/g, "").trim();
-}
-
-function escapeHtml(value: string) {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }

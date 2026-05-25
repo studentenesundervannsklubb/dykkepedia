@@ -6,7 +6,7 @@ export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonE
   return (
     <button
       className={cn(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-125 active:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
         className
       )}
       {...props}
@@ -14,11 +14,20 @@ export function Button({ className, ...props }: ButtonHTMLAttributes<HTMLButtonE
   );
 }
 
-export function GhostLink({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+type GhostLinkVariant = "light" | "ghost";
+
+interface GhostLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  href: string;
+  variant?: GhostLinkVariant;
+}
+
+export function GhostLink({ className, variant = "light", ...props }: GhostLinkProps) {
   return (
     <Link
       className={cn(
-        "inline-flex h-10 items-center justify-center rounded-md border border-border bg-white/80 px-3 text-sm font-semibold text-foreground shadow-sm transition hover:bg-white",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition",
+        variant === "light" && "border border-border bg-white/80 text-foreground shadow-sm hover:bg-white",
+        variant === "ghost" && "text-primary-foreground/75 hover:bg-white/10 hover:text-primary-foreground",
         className
       )}
       {...props}

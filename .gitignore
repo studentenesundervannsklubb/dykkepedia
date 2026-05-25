@@ -10,3 +10,11 @@ images/
 wiki-pages.xml
 .env*
 !.env.example
+auth
+auth-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+seed-turso.mjs
+.codex/
+package-lock.json

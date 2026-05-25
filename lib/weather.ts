@@ -10,12 +10,13 @@ export async function fetchForecast(lat: number, lon: number): Promise<Forecast 
   const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
   const response = await fetch(url, {
     headers: {
-      "user-agent": process.env.MET_USER_AGENT ?? "dykkepedia-reimplementation/0.1 contact@example.com",
+      "user-agent": process.env.MET_USER_AGENT ?? "dykkepedia.no/0.1 dykking@nif.idrett.no",
       accept: "application/json",
     },
     next: { revalidate: 1800 },
-  });
-  if (!response.ok) return null;
+    signal: AbortSignal.timeout(6000),
+  }).catch(() => null);
+  if (!response?.ok) return null;
 
   const data = await response.json();
   const first = data?.properties?.timeseries?.[0];

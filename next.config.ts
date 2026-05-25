@@ -1,9 +1,12 @@
-import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  outputFileTracingRoot: path.join(process.cwd()),
-  serverExternalPackages: [],
+  allowedDevOrigins: ["192.168.0.9"],
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "dykkepedia.com", pathname: "/mediawiki/**" },
+    ],
+  },
 };
 
 export default nextConfig;

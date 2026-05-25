@@ -6,19 +6,25 @@
 @tailwind utilities;
 
 :root {
-  --background: 204 33% 97%;
-  --foreground: 214 47% 13%;
-  --card: 0 0% 100%;
-  --card-foreground: 214 47% 13%;
-  --primary: 199 89% 31%;
-  --primary-foreground: 0 0% 100%;
-  --muted: 205 24% 91%;
-  --muted-foreground: 212 18% 36%;
-  --accent: 35 74% 54%;
-  --accent-foreground: 214 47% 13%;
-  --border: 204 22% 84%;
-  --input: 204 22% 84%;
-  --ring: 199 89% 31%;
+  /* oklch L C H channel triplets — #001947 navy as primary */
+  --primary: 0.18 0.09 265;
+  --primary-foreground: 0.99 0 0;
+
+  --background: 0.975 0.008 235;
+  --foreground: 0.15 0.06 265;
+
+  --card: 1 0 0;
+  --card-foreground: 0.15 0.06 265;
+
+  --muted: 0.93 0.012 235;
+  --muted-foreground: 0.50 0.04 240;
+
+  --accent: 0.62 0.19 198;
+  --accent-foreground: 1 0 0;
+
+  --border: 0.89 0.015 235;
+  --input: 0.89 0.015 235;
+  --ring: 0.18 0.09 265;
 }
 
 * {
@@ -27,16 +33,36 @@
 
 body {
   min-height: 100vh;
-  background:
-    linear-gradient(180deg, rgba(230, 242, 248, 0.88), rgba(248, 251, 252, 0.95)),
-    radial-gradient(circle at 18% 0%, rgba(45, 127, 170, 0.14), transparent 34%);
-  color: hsl(var(--foreground));
+  background-color: oklch(var(--background));
+  color: oklch(var(--foreground));
 }
 
 a {
-  color: hsl(var(--primary));
+  color: oklch(var(--accent));
   text-decoration-thickness: 0.08em;
   text-underline-offset: 0.18em;
+}
+
+/* Site header — atmospheric depth on the navy bar */
+.site-header {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 0% 120%, oklch(0.26 0.11 255 / 0.55) 0%, transparent 55%),
+    radial-gradient(ellipse at 100% -20%, oklch(0.22 0.09 280 / 0.35) 0%, transparent 45%),
+    oklch(var(--primary));
+  border-bottom: 1px solid oklch(0.30 0.08 265 / 0.40);
+}
+
+/* Grain overlay on the header */
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: 0.04;
+  mix-blend-mode: overlay;
 }
 
 .leaflet-container {
@@ -45,14 +71,143 @@ a {
   font: inherit;
 }
 
-.wiki-body a {
+
+
+/* Hover preview tooltip */
+.dive-tooltip-wrapper {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.dive-tooltip-wrapper::before {
+  display: none !important;
+}
+
+.dive-tooltip {
+  display: flex;
+  flex-direction: column;
+  width: 250px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid oklch(var(--border));
+  box-shadow:
+    0 2px 4px oklch(0.12 0.08 265 / 0.06),
+    0 8px 20px oklch(0.12 0.08 265 / 0.14),
+    0 20px 40px oklch(0.12 0.08 265 / 0.08);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.dive-tooltip__img-wrap {
+  position: relative;
+  width: 100%;
+  height: 120px;
+  overflow: hidden;
+  background: oklch(var(--muted));
+  border-radius: 11px 11px 0 0;
+}
+
+.dive-tooltip__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dive-tooltip__img-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 50%, oklch(0.12 0.08 265 / 0.25));
+}
+
+.dive-tooltip__body {
+  padding: 11px 13px 12px;
+}
+
+.dive-tooltip__kind {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: oklch(var(--muted-foreground));
+  margin-bottom: 3px;
+}
+
+.dive-tooltip__title {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: oklch(var(--foreground));
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.dive-tooltip__stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  row-gap: 3px;
+  margin-top: 9px;
+}
+
+.dive-tooltip__stat-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: oklch(var(--muted-foreground));
+  white-space: nowrap;
+}
+
+.dive-tooltip__stat-value {
+  font-size: 10px;
+  font-weight: 700;
+  color: oklch(var(--foreground));
+}
+
+.dive-tooltip__cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.dive-tooltip__cat {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9.5px;
   font-weight: 600;
+  color: oklch(var(--primary));
+  background: oklch(0.18 0.09 265 / 0.07);
+  border-radius: 999px;
+  padding: 2px 7px;
+  letter-spacing: 0.01em;
 }
 
-.wiki-body p {
-  margin: 0;
+.dive-tooltip__excerpt {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: oklch(var(--muted-foreground));
+  border-top: 1px solid oklch(var(--border));
+  padding-top: 7px;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
+.dive-tooltip__footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid oklch(var(--border));
+  font-size: 10px;
+  font-weight: 500;
+  color: oklch(var(--muted-foreground));
+}
+
+/* Dive site markers */
 .dykke-marker {
   display: grid;
   place-items: center;
@@ -63,40 +218,18 @@ a {
   color: white;
   font-size: 16px;
   font-weight: 800;
-  box-shadow: 0 10px 24px rgba(15, 45, 70, 0.28);
+  box-shadow: 0 4px 12px oklch(0.10 0.08 265 / 0.35);
 }
 
-.dykke-marker--flower {
-  background: #047d8b;
-}
-
-.dykke-marker--wreck {
-  background: #ba2737;
-}
-
-.dykke-marker--club {
-  background: #2f5f9f;
-}
-
-.dykke-marker--shop {
-  background: #202a33;
-}
-
-.dykke-marker--lodging {
-  background: #597083;
-}
-
-.dykke-marker--boat_ramp {
-  background: #269160;
-}
-
-.dykke-marker--gas {
-  background: #dc2626;
-}
-
-.dykke-marker--cave {
-  background: #6b7280;
-}
+.dykke-marker--flower    { background: oklch(0.52 0.18 196); }
+.dykke-marker--wreck     { background: oklch(0.47 0.17 27); }
+.dykke-marker--club      { background: oklch(0.32 0.10 265); }
+.dykke-marker--shop      { background: oklch(0.23 0.06 265); }
+.dykke-marker--lodging   { background: oklch(0.50 0.07 240); }
+.dykke-marker--boat_ramp { background: oklch(0.52 0.16 155); }
+.dykke-marker--gas       { background: oklch(0.54 0.21 29); }
+.dykke-marker--cave      { background: oklch(0.44 0.04 240); }
+.dykke-marker--trimix    { background: oklch(0.38 0.12 300); }
 
 .dykke-cluster {
   display: grid;
@@ -105,8 +238,8 @@ a {
   height: 42px;
   border: 3px solid white;
   border-radius: 999px;
-  background: #0b6f9b;
+  background: oklch(0.27 0.09 265);
   color: white;
   font-weight: 800;
-  box-shadow: 0 12px 28px rgba(15, 45, 70, 0.3);
+  box-shadow: 0 6px 20px oklch(0.10 0.08 265 / 0.40);
 }

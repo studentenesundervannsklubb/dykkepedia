@@ -78,9 +78,10 @@ function createSchema() {
     );
 
     create table media_files (
-      filename_norm text primary key,
+      id integer primary key autoincrement,
+      filename_norm text not null,
       filename text not null,
-      path text not null
+      path text not null unique
     );
 
     create table media_thumbs (
@@ -94,12 +95,14 @@ function createSchema() {
     create index pages_coordinates_idx on pages(lat, lon);
     create index categories_category_idx on categories(category);
     create index page_images_filename_idx on page_images(filename_norm);
+    create index media_files_filename_norm_idx on media_files(filename_norm);
   `);
 }
 
 function indexMediaFiles() {
   const originals = new Map<string, { filename: string; path: string }>();
-  const insertMedia = db.prepare("insert or replace into media_files (filename_norm, filename, path) values (?, ?, ?)");
+  let originalFileCount = 0;
+  const insertMedia = db.prepare("insert or ignore into media_files (filename_norm, filename, path) values (?, ?, ?)");
   const insertThumb = db.prepare("insert or ignore into media_thumbs (filename_norm, width, path) values (?, ?, ?)");
   const mediaTx = db.transaction(() => {
     for (const filePath of walk(IMAGE_ROOT)) {
@@ -119,12 +122,13 @@ function indexMediaFiles() {
 
       if (["archive", "deleted", "temp"].includes(parts[1] ?? "")) continue;
       const normalized = mediaKey(filename);
+      originalFileCount += 1;
       originals.set(normalized, { filename, path: relative.split(path.sep).join("/") });
       insertMedia.run(normalized, filename, relative.split(path.sep).join("/"));
     }
   });
   mediaTx();
-  console.log(`Indexed ${originals.size} original media files`);
+  console.log(`Indexed ${originalFileCount} original media files (${originals.size} lookup keys)`);
   return originals;
 }
 

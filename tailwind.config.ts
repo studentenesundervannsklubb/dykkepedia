@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import typography from "@tailwindcss/typography";
 
 const config: Config = {
   darkMode: ["class"],
@@ -10,37 +11,60 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
+        border: "oklch(var(--border) / <alpha-value>)",
+        input: "oklch(var(--input) / <alpha-value>)",
+        ring: "oklch(var(--ring) / <alpha-value>)",
+        background: "oklch(var(--background) / <alpha-value>)",
+        foreground: "oklch(var(--foreground) / <alpha-value>)",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: "oklch(var(--primary) / <alpha-value>)",
+          foreground: "oklch(var(--primary-foreground) / <alpha-value>)",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          DEFAULT: "oklch(var(--muted) / <alpha-value>)",
+          foreground: "oklch(var(--muted-foreground) / <alpha-value>)",
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: "oklch(var(--accent) / <alpha-value>)",
+          foreground: "oklch(var(--accent-foreground) / <alpha-value>)",
         },
         card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+          DEFAULT: "oklch(var(--card) / <alpha-value>)",
+          foreground: "oklch(var(--card-foreground) / <alpha-value>)",
         },
       },
       fontFamily: {
         sans: ["ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        panel: "0 18px 60px rgba(10, 37, 64, 0.12)",
+        panel: "0 4px 24px oklch(0.12 0.08 265 / 0.14), 0 1px 4px oklch(0.12 0.08 265 / 0.08)",
+        float: "0 8px 32px oklch(0.12 0.08 265 / 0.18), 0 2px 8px oklch(0.12 0.08 265 / 0.10)",
+      },
+      typography: {
+        DEFAULT: {
+          css: {
+            "--tw-prose-body": "oklch(var(--foreground))",
+            "--tw-prose-headings": "oklch(var(--foreground))",
+            "--tw-prose-links": "oklch(var(--accent))",
+            "--tw-prose-bold": "oklch(var(--foreground))",
+            "--tw-prose-counters": "oklch(var(--muted-foreground))",
+            "--tw-prose-bullets": "oklch(var(--muted-foreground))",
+            "--tw-prose-hr": "oklch(var(--border))",
+            "--tw-prose-quotes": "oklch(var(--foreground))",
+            "--tw-prose-quote-borders": "oklch(var(--border))",
+            "--tw-prose-captions": "oklch(var(--muted-foreground))",
+            "--tw-prose-code": "oklch(var(--foreground))",
+            "--tw-prose-pre-code": "oklch(var(--foreground))",
+            "--tw-prose-pre-bg": "oklch(var(--muted))",
+            "--tw-prose-th-borders": "oklch(var(--border))",
+            "--tw-prose-td-borders": "oklch(var(--border))",
+            maxWidth: "none",
+          },
+        },
       },
     },
   },
-  plugins: [],
+  plugins: [typography],
 };
 
 export default config;

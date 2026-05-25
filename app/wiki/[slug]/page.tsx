@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { WikiRenderer } from "@/components/wiki-renderer";
 import { WeatherPanel } from "@/components/weather-panel";
+import { Footer } from "@/components/footer";
 import { GhostLink, Pill, Surface } from "@/components/ui";
 import { getPageBySlug } from "@/lib/db";
 import { formatCoordinate, slugifyTitle } from "@/lib/utils";
@@ -11,13 +12,13 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const page = getPageBySlug(slug);
+  const page = await getPageBySlug(slug);
   return { title: page ? `${page.title} | Dykkepedia` : "Dykkepedia" };
 }
 
 export default async function WikiPage({ params }: Props) {
   const { slug } = await params;
-  const page = getPageBySlug(slug);
+  const page = await getPageBySlug(slug);
   if (!page) notFound();
   if (page.redirectTitle) redirect(`/wiki/${encodeURIComponent(slugifyTitle(page.redirectTitle))}`);
 
@@ -25,12 +26,12 @@ export default async function WikiPage({ params }: Props) {
 
   return (
     <main className="min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <GhostLink href="/" className="gap-2">
+      <header className="site-header flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <GhostLink href="/" variant="ghost" className="gap-2">
           <ArrowLeft className="size-4" aria-hidden />
           Kart
         </GhostLink>
-        <GhostLink href="/wiki/Forside">Forside</GhostLink>
+        <GhostLink href="/wiki/Forside" variant="ghost">Om</GhostLink>
       </header>
       <article className="mx-auto grid max-w-6xl gap-5 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
@@ -43,7 +44,7 @@ export default async function WikiPage({ params }: Props) {
               </span>
             ) : null}
           </div>
-          <h1 className="text-4xl font-bold tracking-normal sm:text-5xl">{page.title}</h1>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{page.title}</h1>
           {page.lat && page.lon ? (
             <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
               <MapPin className="size-4" aria-hidden />
@@ -81,6 +82,7 @@ export default async function WikiPage({ params }: Props) {
           ) : null}
         </aside>
       </article>
+      <Footer />
     </main>
   );
 }
