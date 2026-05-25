@@ -1,13 +1,28 @@
+# dependencies (Vercel installs these during build)
 node_modules/
+
+# local build output
 .next/
+out/
+build/
+dist/
+coverage/
+
+# project-specific large assets not needed at build time
 images/
 data/
 wiki-pages.xml
 scripts/
+
+# sqlite artifacts
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
 auth
 auth-wal
+
+# misc
 seed-turso.mjs
 .codex/
+*.pem
+.DS_Store
