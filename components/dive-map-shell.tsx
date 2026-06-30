@@ -5,6 +5,7 @@ import { Anchor, Bed, FlaskConical, Flower2, Fuel, LocateFixed, Mountain, Search
 import { useMemo, useState } from "react";
 import type { SiteSummary } from "@/lib/db";
 import { Button, Pill } from "@/components/ui";
+import { normalizeCategory } from "@/lib/utils";
 
 const DiveMap = dynamic(() => import("@/components/dive-map").then((mod) => mod.DiveMap), {
   ssr: false,
@@ -68,6 +69,7 @@ export function DiveMapShell({ sites }: { sites: SiteSummary[] }) {
           <label className="flex flex-1 items-center gap-2 rounded-xl border border-border/60 bg-white/96 px-3 shadow-float backdrop-blur-md">
             <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             <input
+              aria-label="Søk etter sted, vrak, klubb eller gass"
               className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -87,13 +89,15 @@ export function DiveMapShell({ sites }: { sites: SiteSummary[] }) {
             <LocateFixed className="size-4" aria-hidden />
           </Button>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="radiogroup" aria-label="Filtrer etter kategori" className="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map(({ value, label, icon: Icon, color }) => {
             const isActive = kind === value;
             return (
               <button
                 key={value}
                 type="button"
+                role="radio"
+                aria-checked={isActive}
                 onClick={() => setKind(value)}
                 style={color ? {
                   borderColor: color,
@@ -126,6 +130,7 @@ export function DiveMapShell({ sites }: { sites: SiteSummary[] }) {
               <button
                 key={rank}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => toggleLevel(rank)}
                 style={{
                   borderColor: color,
@@ -164,10 +169,6 @@ function matchesCategoryFilter(site: SiteSummary, filter: string) {
   if (filter === "cave") return categories.has("grottedykking");
   if (filter === "trimix") return categories.has("trimix") || site.level?.toLowerCase().includes("trimix");
   return false;
-}
-
-function normalizeCategory(value: string) {
-  return value.toLocaleLowerCase("nb-NO").replaceAll("_", "").replace(/\s+/g, "").trim();
 }
 
 function haversineKm([lat1, lon1]: [number, number], lat2: number, lon2: number): number {

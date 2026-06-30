@@ -24,6 +24,10 @@ export function mediaKey(name: string) {
   return normalizeFilename(name).toLocaleLowerCase("nb-NO");
 }
 
+export function normalizeCategory(value: string) {
+  return value.toLocaleLowerCase("nb-NO").replaceAll("_", "").replace(/\s+/g, "").trim();
+}
+
 export function formatCoordinate(value: number, axis: "lat" | "lon") {
   const suffix = axis === "lat" ? (value >= 0 ? "N" : "S") : value >= 0 ? "E" : "W";
   return `${Math.abs(value).toFixed(5)}° ${suffix}`;

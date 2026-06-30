@@ -1,9 +1,11 @@
 "use client";
 
 import L from "leaflet";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Marker, MapContainer, TileLayer, ZoomControl, useMap } from "react-leaflet";
 import type { SiteSummary } from "@/lib/db";
+import { normalizeCategory } from "@/lib/utils";
 
 type SiteWithDistance = SiteSummary & { distance?: number | null };
 type StoredMapView = { center: [number, number]; zoom: number };
@@ -83,6 +85,9 @@ export function DiveMap({ sites, userPosition }: { sites: SiteWithDistance[]; us
 
 function ClusteredMarkers({ sites }: { sites: SiteWithDistance[] }) {
   const map = useMap();
+  const router = useRouter();
+  const routerRef = useRef(router);
+  routerRef.current = router;
 
   useEffect(() => {
     let markerGroup: L.MarkerClusterGroup | null = null;
@@ -116,7 +121,7 @@ function ClusteredMarkers({ sites }: { sites: SiteWithDistance[] }) {
           : markerIcon(category);
         const marker = L.marker([site.lat, site.lon], { icon });
         marker.on("click", () => {
-          window.location.href = `/wiki/${encodeURIComponent(site.slug)}`;
+          routerRef.current.push(`/wiki/${encodeURIComponent(site.slug)}`);
         });
         if (!isCoarsePointer()) marker.bindTooltip(site.title, { direction: "top", offset: [0, -16], opacity: 0.95 });
         markerGroup.addLayer(marker);
@@ -237,6 +242,3 @@ function markerCategory(site: SiteSummary) {
   return "flower";
 }
 
-function normalizeCategory(value: string) {
-  return value.toLocaleLowerCase("nb-NO").replaceAll("_", "").replace(/\s+/g, "").trim();
-}

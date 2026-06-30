@@ -1,6 +1,7 @@
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { WikiRenderer } from "@/components/wiki-renderer";
 import { WeatherPanel } from "@/components/weather-panel";
 import { Footer } from "@/components/footer";
@@ -33,8 +34,8 @@ export default async function WikiPage({ params }: Props) {
         </GhostLink>
         <GhostLink href="/wiki/Forside" variant="ghost">Om</GhostLink>
       </header>
-      <article className="mx-auto grid max-w-6xl gap-5 px-4 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0">
+      <article className="mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="order-last min-w-0 lg:order-first">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <Pill>{labelFor(page.kind)}</Pill>
             {page.updatedAt ? (
@@ -52,10 +53,10 @@ export default async function WikiPage({ params }: Props) {
             </p>
           ) : null}
           <div className="mt-8 rounded-lg border border-border bg-white p-5 shadow-sm sm:p-7">
-            <WikiRenderer blocks={page.content as never} images={page.images} />
+            <WikiRenderer blocks={page.content} images={page.images} />
           </div>
         </div>
-        <aside className="space-y-4">
+        <aside className="order-first space-y-4 lg:order-last">
           {facts.length > 0 ? (
             <Surface className="p-4">
               <h2 className="text-lg font-bold">Fakta</h2>
@@ -69,7 +70,11 @@ export default async function WikiPage({ params }: Props) {
               </dl>
             </Surface>
           ) : null}
-          {page.lat && page.lon ? <WeatherPanel lat={page.lat} lon={page.lon} /> : null}
+          {page.lat && page.lon ? (
+            <Suspense fallback={null}>
+              <WeatherPanel lat={page.lat} lon={page.lon} />
+            </Suspense>
+          ) : null}
           {page.categories.length > 0 ? (
             <Surface className="p-4">
               <h2 className="text-lg font-bold">Kategorier</h2>
@@ -112,5 +117,6 @@ function labelFor(kind: string) {
   if (kind === "wreck") return "Vrak";
   if (kind === "club") return "Klubb";
   if (kind === "shop") return "Butikk";
+  if (kind === "lodging") return "Overnatting";
   return "Artikkel";
 }

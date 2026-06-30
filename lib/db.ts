@@ -1,6 +1,7 @@
 import { createClient } from "@libsql/client";
 import { cache } from "react";
 import { titleFromSlug } from "@/lib/utils";
+import type { ContentBlock } from "@/lib/wiki-parser";
 
 export type SiteSummary = {
   id: number;
@@ -28,7 +29,7 @@ export type WikiPage = {
   infoboxType: string | null;
   infobox: Record<string, string>;
   categories: string[];
-  content: unknown[];
+  content: ContentBlock[];
   lat: number | null;
   lon: number | null;
   redirectTitle: string | null;
@@ -36,15 +37,12 @@ export type WikiPage = {
   images: Array<{ filename: string; path: string | null; thumbPath: string | null; caption: string | null }>;
 };
 
-function getDb() {
-  return createClient({
-    url: process.env.TURSO_DATABASE_URL ?? "file:data/dykkepedia.sqlite",
-    authToken: process.env.TURSO_AUTH_TOKEN,
-  });
-}
+const db = createClient({
+  url: process.env.TURSO_DATABASE_URL ?? "file:data/dykkepedia.sqlite",
+  authToken: process.env.TURSO_AUTH_TOKEN,
+});
 
 export const getSiteSummaries = cache(async (): Promise<SiteSummary[]> => {
-  const db = getDb();
   const result = await db.execute(
     `select p.id, p.title, p.slug, p.kind, p.lat, p.lon,
             (
@@ -84,7 +82,6 @@ export const getSiteSummaries = cache(async (): Promise<SiteSummary[]> => {
 });
 
 export const getPageBySlug = cache(async (slug: string): Promise<WikiPage | null> => {
-  const db = getDb();
   const title = titleFromSlug(slug);
 
   const pageResult = await db.execute({
@@ -142,7 +139,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<WikiPage | null
     infoboxType: page.infoboxType as string | null,
     infobox: JSON.parse((page.infoboxJson as string) || "{}"),
     categories: JSON.parse((page.categoriesJson as string) || "[]"),
-    content: JSON.parse((page.contentJson as string) || "[]"),
+    content: JSON.parse((page.contentJson as string) || "[]") as ContentBlock[],
     lat: page.lat as number | null,
     lon: page.lon as number | null,
     redirectTitle: page.redirectTitle as string | null,

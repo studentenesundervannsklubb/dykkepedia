@@ -3,12 +3,10 @@ import { DiveMapShell } from "@/components/dive-map-shell";
 import { GhostLink } from "@/components/ui";
 import { getSiteSummaries } from "@/lib/db";
 
-const TAGLINES: [string, string][] = [
-  ["ingen dykkar", "som deg"],
-];
+const TAGLINE: [string, string] = ["ingen dykkar", "som deg"];
 
 function Tagline() {
-  const [line1, line2] = TAGLINES[Math.floor(Math.random() * TAGLINES.length)];
+  const [line1, line2] = TAGLINE;
   return (
     <div className="ml-auto text-right">
       <p className="text-[9px] font-bold uppercase tracking-widest text-primary-foreground/60 leading-tight">{line1}</p>

@@ -43,12 +43,12 @@ export function WikiRenderer({
           );
         }
         if (block.type === "image") {
-          const resolved = imageByName.get(block.filename.toLowerCase()) ?? images.find((image) => image.filename.toLowerCase() === block.filename.toLowerCase());
+          const resolved = imageByName.get(block.filename.toLowerCase());
           const src = mediaUrl(resolved?.thumbPath ?? resolved?.path);
           if (!src) return null;
           return (
             <figure key={index} className="overflow-hidden rounded-lg border border-border bg-white">
-              <Image src={src} alt={block.caption || block.filename} width={900} height={600} className="h-auto w-full object-cover" unoptimized />
+              <Image src={src} alt={block.caption || block.filename} width={900} height={600} className="max-h-[60vh] w-full object-cover sm:max-h-none" unoptimized />
               {block.caption ? <figcaption className="px-3 py-2 text-sm text-muted-foreground">{block.caption}</figcaption> : null}
             </figure>
           );

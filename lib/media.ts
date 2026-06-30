@@ -1,17 +1,20 @@
-import fs from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 
 const ROOT = process.env.DYKKEPEDIA_IMAGES_DIR
   ? path.resolve(process.env.DYKKEPEDIA_IMAGES_DIR)
   : path.resolve(process.cwd(), "images");
 
-export function resolveMediaPath(parts: string[]) {
+export async function resolveMediaPath(parts: string[]) {
   const requested = path.normalize(path.join(ROOT, ...parts));
   if (!requested.startsWith(ROOT + path.sep)) return null;
-  if (!fs.existsSync(requested)) return null;
-  const stat = fs.statSync(requested);
-  if (!stat.isFile()) return null;
-  return requested;
+  try {
+    const stat = await fs.stat(requested);
+    if (!stat.isFile()) return null;
+    return requested;
+  } catch {
+    return null;
+  }
 }
 
 export function contentTypeFor(filePath: string) {

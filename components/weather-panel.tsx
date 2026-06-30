@@ -12,12 +12,12 @@ export async function WeatherPanel({ lat, lon }: { lat: number; lon: number }) {
         Vær
       </div>
       {forecast ? (
-        <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
           <Fact label="Luft" value={forecast.airTemperature !== undefined ? `${forecast.airTemperature}°C` : "Ukjent"} />
           <Fact label="Vind" value={forecast.windSpeed !== undefined ? `${forecast.windSpeed} m/s` : "Ukjent"} />
           <Fact label="Retning" value={forecast.windDirection !== undefined ? `${Math.round(forecast.windDirection)}°` : "Ukjent"} />
           <Fact label="Varsel" value={forecast.symbol ?? "Ukjent"} />
-        </div>
+        </dl>
       ) : (
         <p className="mt-3 text-sm leading-6 text-muted-foreground">Værdata er ikke tilgjengelig akkurat nå.</p>
       )}
