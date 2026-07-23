@@ -52,3 +52,6 @@ auth
 auth-wal
 seed-turso.mjs
 .codex/
+
+# The standalone Dykkepedia database is intentionally versioned through Git LFS.
+!data/dykkepedia.sqlite

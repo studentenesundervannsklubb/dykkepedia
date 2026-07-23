@@ -1,15 +1,14 @@
-import fs from "node:fs/promises";
 import { NextRequest, NextResponse } from "next/server";
-import { contentTypeFor, resolveMediaPath } from "@/lib/media";
+import { getMedia } from "@/lib/media";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
-  const filePath = await resolveMediaPath(path.map(decodeURIComponent));
-  if (!filePath) return new NextResponse("Not found", { status: 404 });
-  const file = await fs.readFile(filePath);
-  return new NextResponse(file, {
+  const media = await getMedia(path.map(decodeURIComponent));
+  if (!media) return new NextResponse("Not found", { status: 404 });
+
+  return new NextResponse(media.content, {
     headers: {
-      "content-type": contentTypeFor(filePath),
+      "content-type": media.contentType,
       "cache-control": "public, max-age=31536000, immutable",
     },
   });

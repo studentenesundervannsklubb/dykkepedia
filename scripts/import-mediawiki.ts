@@ -26,7 +26,7 @@ for (const suffix of ["", "-wal", "-shm"]) {
 }
 
 const db = new Database(DB_PATH);
-db.exec("pragma journal_mode = WAL");
+db.exec("pragma journal_mode = DELETE");
 db.exec("pragma synchronous = NORMAL");
 
 createSchema();
@@ -81,14 +81,8 @@ function createSchema() {
       id integer primary key autoincrement,
       filename_norm text not null,
       filename text not null,
-      path text not null unique
-    );
-
-    create table media_thumbs (
-      filename_norm text not null,
-      width integer not null,
-      path text not null,
-      primary key (filename_norm, width, path)
+      path text not null unique,
+      content blob not null
     );
 
     create index pages_kind_idx on pages(kind);
@@ -102,8 +96,9 @@ function createSchema() {
 function indexMediaFiles() {
   const originals = new Map<string, { filename: string; path: string }>();
   let originalFileCount = 0;
-  const insertMedia = db.prepare("insert or ignore into media_files (filename_norm, filename, path) values (?, ?, ?)");
-  const insertThumb = db.prepare("insert or ignore into media_thumbs (filename_norm, width, path) values (?, ?, ?)");
+  const insertMedia = db.prepare(
+    "insert or ignore into media_files (filename_norm, filename, path, content) values (?, ?, ?, ?)"
+  );
   const mediaTx = db.transaction(() => {
     for (const filePath of walk(IMAGE_ROOT)) {
       const relative = path.relative(ROOT, filePath);
@@ -112,19 +107,12 @@ function indexMediaFiles() {
       const filename = parts.at(-1);
       if (!filename || !isSupportedMedia(filename)) continue;
 
-      if (parts[1] === "thumb") {
-        const originalName = parts.at(-2);
-        const rendered = filename.match(/^(\d+)px-/);
-        if (!originalName || !rendered) continue;
-        insertThumb.run(mediaKey(originalName), Number(rendered[1]), relative.split(path.sep).join("/"));
-        continue;
-      }
-
-      if (["archive", "deleted", "temp"].includes(parts[1] ?? "")) continue;
+      if (["archive", "deleted", "temp", "thumb"].includes(parts[1] ?? "")) continue;
       const normalized = mediaKey(filename);
+      const portablePath = relative.split(path.sep).join("/");
       originalFileCount += 1;
-      originals.set(normalized, { filename, path: relative.split(path.sep).join("/") });
-      insertMedia.run(normalized, filename, relative.split(path.sep).join("/"));
+      originals.set(normalized, { filename, path: portablePath });
+      insertMedia.run(normalized, filename, portablePath, fs.readFileSync(filePath));
     }
   });
   mediaTx();

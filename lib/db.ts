@@ -107,16 +107,7 @@ export const getPageBySlug = cache(async (slug: string): Promise<WikiPage | null
                    order by mf.path
                    limit 1
                  ) as path,
-                 (
-                   select mt.path
-                   from media_thumbs mt
-                   where mt.filename_norm = pi.filename_norm
-                     and mt.width = (
-                       select min(width) from media_thumbs where filename_norm = pi.filename_norm and width >= 600
-                     )
-                   order by mt.path
-                   limit 1
-                 ) as thumbPath
+                 null as thumbPath
           from page_images pi
           where pi.page_id = ?
           order by pi.position`,

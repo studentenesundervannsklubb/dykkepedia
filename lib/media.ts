@@ -1,20 +1,26 @@
-import fs from "node:fs/promises";
 import path from "node:path";
+import { createClient } from "@libsql/client";
 
-const ROOT = process.env.DYKKEPEDIA_IMAGES_DIR
-  ? path.resolve(process.env.DYKKEPEDIA_IMAGES_DIR)
-  : path.resolve(process.cwd(), "images");
+const db = createClient({
+  url: process.env.TURSO_DATABASE_URL ?? "file:data/dykkepedia.sqlite",
+  authToken: process.env.TURSO_AUTH_TOKEN,
+});
 
-export async function resolveMediaPath(parts: string[]) {
-  const requested = path.normalize(path.join(ROOT, ...parts));
-  if (!requested.startsWith(ROOT + path.sep)) return null;
-  try {
-    const stat = await fs.stat(requested);
-    if (!stat.isFile()) return null;
-    return requested;
-  } catch {
-    return null;
-  }
+export async function getMedia(parts: string[]) {
+  const requested = parts.join("/");
+  if (!requested.startsWith("images/") || requested.includes("..")) return null;
+
+  const result = await db.execute({
+    sql: "select path, content from media_files where path = ? limit 1",
+    args: [requested],
+  });
+  const row = result.rows[0];
+  if (!row || !(row.content instanceof ArrayBuffer)) return null;
+
+  return {
+    content: row.content,
+    contentType: contentTypeFor(row.path as string),
+  };
 }
 
 export function contentTypeFor(filePath: string) {

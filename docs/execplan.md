@@ -16,6 +16,10 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
 - [x] (2026-05-25 12:15Z) Committed the first coherent milestone as `5f5c9ac feat: scaffold dykkepedia archive app`.
 - [x] (2026-05-25 12:30Z) Added gas filling, level, old legend category filters, map clustering, marker category icons, map-position persistence, and improved internal category link normalization.
 - [ ] Commit the map-filter and clustering follow-up.
+- [x] (2026-07-23 16:10Z) Measured the full media archive and confirmed that originals occupy 1.324 GiB while generated thumbnails push the full tree to 2.246 GiB.
+- [x] (2026-07-23 16:20Z) Changed the importer and media route so original media bytes live in `data/dykkepedia.sqlite` and are served from SQLite through `/media/...`.
+- [x] (2026-07-23 16:06Z) Built the standalone 1.43 GB database, verified exact image bytes over HTTP, passed tests/typecheck/lint/build, and removed filesystem images from the pending Git snapshot.
+- [ ] Publish the private `kluvin/scuba` repository with the database as its single LFS object.
 
 ## Surprises & Discoveries
 
@@ -33,6 +37,9 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
 
 - Observation: Some internal links point to targets that are not actual imported pages.
   Evidence: a raw-link audit found 3,866 imported pages and 407 unique missing internal targets; the largest is `skovheim.org`, linked internally by 284 pages, followed by category casing/alias variants and template/property pseudo-links.
+
+- Observation: Storing all originals and generated thumbnails in one GitHub LFS object would exceed the 2 GiB per-file limit on GitHub Free and Pro.
+  Evidence: the full image tree contains 15,922 files and 2.246 GiB, while the 2,082 originals referenced by `media_files` contain 1.324 GiB.
 
 ## Decision Log
 
@@ -60,17 +67,25 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
   Rationale: The map has 865 positioned entries, and clustering keeps the mobile map readable without inventing custom map aggregation behavior.
   Date/Author: 2026-05-25 / Codex
 
+- Decision: Replace filesystem media with original-image BLOBs in the main SQLite database and omit generated thumbnails.
+  Rationale: One approximately 1.34 GiB database remains under GitHub's 2 GiB LFS limit, is genuinely standalone, avoids nearly 16,000 LFS objects, and retains every original image. The 13,791 omitted thumbnails are derivative data and can be regenerated.
+  Date/Author: 2026-07-23 / Codex
+
 ## Outcomes & Retrospective
 
 The first milestone now produces a working read-only archive application. The importer indexed 2,079 original media filenames after case-insensitive normalization, imported 3,866 pages, classified 392 dive sites, 470 wrecks, 145 clubs, 53 shops, and found 865 coordinate-bearing pages. `bun test`, `bun run typecheck`, `bun run lint`, and `bun run build` pass. HTTP checks returned 200 for `/`, `/wiki/Gravdalsneset`, `/wiki/Anglevik`, and `/wiki/SUB-BSI`. Playwright mobile screenshots confirmed that the map and the Gravdalsneset page render. The map now clusters dense marker regions, exposes the legacy category filters with modern icons, supports gas-filling and level filters, and remembers the last map center/zoom in browser local storage.
 
+The archive packaging follow-up is in progress. Its intended outcome is one LFS-managed `data/dykkepedia.sqlite` file containing both page records and every original media file, with the Next.js media route reading BLOBs from that database. Generated MediaWiki thumbnails are intentionally excluded because they duplicate originals and would move the database over GitHub's per-file limit.
+
+The local implementation now satisfies that outcome. `data/dykkepedia.sqlite` is 1,432,965,120 bytes, passes `pragma integrity_check`, and contains 2,082 non-null media BLOBs totaling 1,421,852,927 bytes. The complete verification suite passed five tests plus typecheck, lint, and production build. A production server request for `/media/images/0/03/Storvika.JPG` returned HTTP 200 with `image/jpeg`; its SHA-256 exactly matched the original filesystem file. Publishing to the recreated private GitHub repository remains.
+
 ## Context and Orientation
 
-The repository starts with `wiki-pages.xml`, a MediaWiki XML export of pages; `images/`, a MediaWiki upload directory containing original files under `images/[0-f]/[00-ff]/filename` plus generated thumbnails under `images/thumb`; `logo.png`; and `PLANS.MD`, which defines how living execution plans must be maintained. A MediaWiki infobox is a template at the top of a page, such as `{{Infoboks dykkested ...}}`, whose pipe-delimited fields contain structured facts. The importer stores both raw wikitext and parsed render data so the first delivery can preserve content while allowing later parser improvements.
+The repository starts with `wiki-pages.xml`, a MediaWiki XML export of pages; `images/`, a MediaWiki upload directory containing original files under `images/[0-f]/[00-ff]/filename` plus generated thumbnails under `images/thumb`; `logo.png`; and `PLANS.MD`, which defines how living execution plans must be maintained. A MediaWiki infobox is a template at the top of a page, such as `{{Infoboks dykkested ...}}`, whose pipe-delimited fields contain structured facts. The importer stores both raw wikitext and parsed render data. For the portable archive, `scripts/import-mediawiki.ts` writes original file bytes into `media_files.content`; `app/media/[...path]/route.ts` retrieves that BLOB through `lib/media.ts`; and `lib/media-url.ts` makes rendered pages use the local `/media/...` route.
 
 ## Plan of Work
 
-The implementation creates a Bun-managed Next.js App Router project. The import script in `scripts/import-mediawiki.ts` reads the XML dump, extracts pages and common wikitext structures, indexes local media files by filename, and writes `data/dykkepedia.sqlite`. The app reads that SQLite database through `lib/db.ts`, serves media safely through `/media/...`, renders the front page as a mobile map UI, and renders individual pages at `/wiki/[slug]`.
+The implementation creates a Bun-managed Next.js App Router project. The import script in `scripts/import-mediawiki.ts` reads the XML dump, extracts pages and common wikitext structures, indexes local media files by filename, embeds each original file as a SQLite BLOB, and writes `data/dykkepedia.sqlite`. The app reads that SQLite database through `lib/db.ts`, serves embedded media safely through `/media/...`, renders the front page as a mobile map UI, and renders individual pages at `/wiki/[slug]`.
 
 The first delivery must not include edit mode, admin views, or in-app copy that announces unfinished work. Each iteration should behave like a delivery.
 
@@ -102,7 +117,7 @@ The import source data is intentionally local and untracked:
     wiki-pages.xml
     images/
 
-The generated database is also untracked:
+The generated standalone database is tracked with Git LFS:
 
     data/dykkepedia.sqlite
 
@@ -110,4 +125,4 @@ The generated database is also untracked:
 
 Use Bun as the package manager and script runner. Use Next.js App Router, TypeScript, Tailwind, shadcn-compatible UI primitives, Leaflet for maps, SQLite for imported content, and MET Norway Locationforecast for weather. The weather route must identify the application with a `User-Agent`.
 
-Revision note: Initial implementation plan committed into the repo so future agents can restart from this file and the working tree alone.
+Revision note: Initial implementation plan committed into the repo so future agents can restart from this file and the working tree alone. Revised 2026-07-23 to record the standalone SQLite media-BLOB packaging work and its GitHub LFS size constraint.
