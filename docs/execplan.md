@@ -20,7 +20,7 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
 - [x] (2026-07-23 16:20Z) Changed the importer and media route so original media bytes live in `data/dykkepedia.sqlite` and are served from SQLite through `/media/...`.
 - [x] (2026-07-23 16:06Z) Built the standalone 1.43 GB database, verified exact image bytes over HTTP, passed tests/typecheck/lint/build, and removed filesystem images from the pending Git snapshot.
 - [x] (2026-07-23 16:09Z) Published private `kluvin/scuba` on `develop` with the database as its single 1.43 GB LFS object.
-- [ ] Push the verified SQLite-backed media implementation to `studentenesundervannsklubb/scuba:develop`, the source repository for the existing deployment.
+- [x] (2026-07-23 16:18Z) Pushed the verified SQLite-backed media implementation and its 1.43 GB LFS database to `studentenesundervannsklubb/scuba:develop`.
 
 ## Surprises & Discoveries
 
@@ -82,7 +82,7 @@ The first milestone now produces a working read-only archive application. The im
 
 The archive packaging follow-up is in progress. Its intended outcome is one LFS-managed `data/dykkepedia.sqlite` file containing both page records and every original media file, with the Next.js media route reading BLOBs from that database. Generated MediaWiki thumbnails are intentionally excluded because they duplicate originals and would move the database over GitHub's per-file limit.
 
-The implementation now satisfies that outcome and is published privately at `https://github.com/kluvin/scuba` on `develop`. `data/dykkepedia.sqlite` is 1,432,965,120 bytes, passes `pragma integrity_check`, and contains 2,082 non-null media BLOBs totaling 1,421,852,927 bytes. The complete verification suite passed five tests plus typecheck, lint, and production build. A production server request for `/media/images/0/03/Storvika.JPG` returned HTTP 200 with `image/jpeg`; its SHA-256 exactly matched the original filesystem file. Git LFS accepted the database as one object and the Git branch push completed successfully.
+The implementation now satisfies that outcome and is published privately at both `https://github.com/kluvin/scuba` and `https://github.com/studentenesundervannsklubb/scuba` on `develop`. `data/dykkepedia.sqlite` is 1,432,965,120 bytes, passes `pragma integrity_check`, and contains 2,082 non-null media BLOBs totaling 1,421,852,927 bytes. The complete verification suite passed five tests plus typecheck, lint, and production build. A production server request for `/media/images/0/03/Storvika.JPG` returned HTTP 200 with `image/jpeg`; its SHA-256 exactly matched the original filesystem file. Git LFS accepted the database as one object on both repositories, and the organization branch now contains the self-hosted `/media/...` implementation without a legacy MediaWiki image allowlist.
 
 ## Context and Orientation
 
