@@ -20,6 +20,7 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
 - [x] (2026-07-23 16:20Z) Changed the importer and media route so original media bytes live in `data/dykkepedia.sqlite` and are served from SQLite through `/media/...`.
 - [x] (2026-07-23 16:06Z) Built the standalone 1.43 GB database, verified exact image bytes over HTTP, passed tests/typecheck/lint/build, and removed filesystem images from the pending Git snapshot.
 - [x] (2026-07-23 16:09Z) Published private `kluvin/scuba` on `develop` with the database as its single 1.43 GB LFS object.
+- [ ] Push the verified SQLite-backed media implementation to `studentenesundervannsklubb/scuba:develop`, the source repository for the existing deployment.
 
 ## Surprises & Discoveries
 
@@ -69,6 +70,10 @@ This work replaces the existing MediaWiki presentation of Dykkepedia with a mobi
 
 - Decision: Replace filesystem media with original-image BLOBs in the main SQLite database and omit generated thumbnails.
   Rationale: One approximately 1.34 GiB database remains under GitHub's 2 GiB LFS limit, is genuinely standalone, avoids nearly 16,000 LFS objects, and retains every original image. The 13,791 omitted thumbnails are derivative data and can be regenerated.
+  Date/Author: 2026-07-23 / Codex
+
+- Decision: Remove the legacy `dykkepedia.com/mediawiki/**` image allowlist and use only the application-owned `/media/...` route.
+  Rationale: The new renderer must not silently depend on the old MediaWiki host. Every rendered archive image should resolve through the same application and be loaded from `media_files.content`.
   Date/Author: 2026-07-23 / Codex
 
 ## Outcomes & Retrospective
