@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { getConditions } from "@/lib/conditions";
-import { getEntry } from "@/lib/content/load";
+import { getLivePage } from "@/lib/content/live";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const entry = getEntry(decodeURIComponent(slug));
+  const live = await getLivePage(slug);
+  const entry = live && "page" in live ? live.entry : null;
   if (!entry || entry.lat === null || entry.lon === null) {
     return NextResponse.json({ error: "Ukjent sted eller mangler posisjon" }, { status: 404 });
   }

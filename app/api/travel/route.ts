@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getEntry } from "@/lib/content/load";
+import { getLivePage } from "@/lib/content/live";
 import { validCoordinates } from "@/lib/content/normalize";
 
 /**
@@ -11,13 +11,15 @@ import { validCoordinates } from "@/lib/content/normalize";
  * light use, so run your own instance if traffic grows.
  */
 const ROUTING_URL = (process.env.ROUTING_URL ?? "https://router.project-osrm.org").replace(/\/$/, "");
-const USER_AGENT = process.env.ROUTING_USER_AGENT ?? process.env.MET_USER_AGENT ?? "dykkepedia-archive/0.2";
+// Deliberately not MET_USER_AGENT: that one carries the owner's contact address, which the routing server does not need.
+const USER_AGENT = process.env.ROUTING_USER_AGENT ?? "dykkepedia/1.0";
 
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("to") ?? "";
   const lat = Math.round(Number(request.nextUrl.searchParams.get("lat")) * 100) / 100;
   const lon = Math.round(Number(request.nextUrl.searchParams.get("lon")) * 100) / 100;
-  const entry = getEntry(slug);
+  const live = slug ? await getLivePage(slug) : null;
+  const entry = live && "page" in live ? live.entry : null;
   if (!entry || entry.lat === null || entry.lon === null || !validCoordinates(lat, lon)) {
     return NextResponse.json({ error: "Ugyldig forespørsel" }, { status: 400 });
   }

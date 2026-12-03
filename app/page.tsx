@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { MapView } from "@/components/map/map-view";
-import { getEntries } from "@/lib/content/load";
+import { getLiveEntries } from "@/lib/content/live";
 
-export default function MapPage() {
-  const entries = getEntries().filter((entry) => entry.lat !== null && entry.lon !== null);
+export default async function MapPage() {
+  const entries = (await getLiveEntries()).filter((entry) => entry.lat !== null && entry.lon !== null);
   return (
     <main className="flex-1">
       <h1 className="sr-only">Kart over dykkesteder, vrak, klubber og butikker</h1>

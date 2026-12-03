@@ -17,6 +17,7 @@ function readJson<T>(file: string, fallback: T): T {
 }
 
 type Store = {
+  enrichment: Record<string, Enrichment>;
   entries: EntrySummary[];
   entryBySlug: Map<string, EntrySummary>;
   articles: ArticleSummary[];
@@ -31,12 +32,7 @@ let store: Store | null = null;
 function load(): Store {
   if (store) return store;
   const enrichment = readJson<Record<string, Enrichment>>("enrichment.json", {});
-  const entries = readJson<EntrySummary[]>("entries.json", []).map((entry) => {
-    const extra = enrichment[entry.slug];
-    // Enrichment computed for other coordinates is stale; ignore it.
-    if (!extra || extra.lat !== entry.lat || extra.lon !== entry.lon) return entry;
-    return { ...entry, region: extra.region, travel: extra.travel };
-  });
+  const entries = readJson<EntrySummary[]>("entries.json", []).map((entry) => withEnrichment(entry, enrichment));
   const pages = readJson<Record<string, EntryDetail>>("pages.json", {});
   const redirects = readJson<Record<string, string>>("redirects.json", {});
   const lookup = new Map<string, string>();
@@ -47,6 +43,7 @@ function load(): Store {
   for (const [from, to] of Object.entries(redirects)) if (!lookup.has(lookupKey(from))) lookup.set(lookupKey(from), to);
 
   store = {
+    enrichment,
     entries,
     entryBySlug: new Map(entries.map((entry) => [entry.slug, entry])),
     articles: readJson<ArticleSummary[]>("articles.json", []),
@@ -55,6 +52,31 @@ function load(): Store {
     lookup,
   };
   return store;
+}
+
+function withEnrichment(entry: EntrySummary, enrichment: Record<string, Enrichment>): EntrySummary {
+  const extra = enrichment[entry.slug];
+  // Enrichment computed for other coordinates is stale; ignore it.
+  if (!extra || extra.lat !== entry.lat || extra.lon !== entry.lon) return entry;
+  return { ...entry, region: extra.region, travel: extra.travel };
+}
+
+/** Add county and drive time to an entry built after the content build (an edit). */
+export function enrichEntry(entry: EntrySummary): EntrySummary {
+  return withEnrichment(entry, load().enrichment);
+}
+
+/** Slug for a page title or link target, following redirects; null for missing pages. */
+export function findSlug(title: string): string | null {
+  return load().lookup.get(lookupKey(title)) ?? null;
+}
+
+let mediaIndex: Map<string, [string, number, number] | [string]> | null = null;
+
+/** Normalised file name → stored path and pixel size, from content/media.json. */
+export function getMediaIndex() {
+  mediaIndex ??= new Map(Object.entries(readJson<Record<string, [string, number, number] | [string]>>("media.json", {})));
+  return mediaIndex;
 }
 
 function lookupKey(value: string) {
