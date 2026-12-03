@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatLength, lineLength } from "@/lib/drawing";
 import { cn } from "@/lib/utils";
 import type { MapPoint } from "@/components/map/gl";
+import { MapBoundary } from "@/components/map/map-boundary";
 import type { PlanLine } from "@/components/map/site-map-canvas";
 
 const SiteMapCanvas = dynamic(() => import("@/components/map/site-map-canvas").then((mod) => mod.SiteMapCanvas), {
@@ -78,6 +79,7 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
   const [tool, setTool] = useState<"pan" | "draw">("pan");
   const [color, setColor] = useState(COLORS[0].value);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [failed, setFailed] = useState(false);
   const lines = usePlan(point.slug);
   const expanded = view === "large";
   const total = lines.reduce((sum, line) => sum + lineLength(line.coordinates), 0);
@@ -175,15 +177,17 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
       ) : null}
 
       <div className={cn("relative", expanded ? "min-h-0 flex-1" : "aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted")}>
-        <SiteMapCanvas
-          point={point}
-          nearby={nearby}
-          expanded={expanded}
-          drawing={expanded && tool === "draw"}
-          color={color}
-          lines={lines}
-          onAddLine={(line) => writePlan(point.slug, [...lines, line])}
-        />
+        <MapBoundary onFail={() => setFailed(true)}>
+          <SiteMapCanvas
+            point={point}
+            nearby={nearby}
+            expanded={expanded}
+            drawing={expanded && tool === "draw"}
+            color={color}
+            lines={lines}
+            onAddLine={(line) => writePlan(point.slug, [...lines, line])}
+          />
+        </MapBoundary>
         {expanded ? (
           <>
             <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[16rem] rounded-lg bg-card/95 px-3 py-2 text-xs leading-5 text-muted-foreground shadow-panel">
@@ -198,7 +202,7 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
               {tool === "draw" ? "Dra for å tegne. " : null}Lagres bare i denne nettleseren.
             </p>
           </>
-        ) : (
+        ) : failed ? null : (
           <button
             type="button"
             onClick={open}

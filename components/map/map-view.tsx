@@ -17,6 +17,7 @@ import { KindBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
 import { type Bounds, type MapView as View, readStoredView } from "@/components/map/layers";
 import { JumpSearch } from "@/components/map/jump-search";
+import { MapBoundary } from "@/components/map/map-boundary";
 import type { PlaceName } from "@/app/api/steder/route";
 
 const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mod) => mod.ExploreMap), {
@@ -160,17 +161,25 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
       </aside>
 
       <div className="relative min-w-0 flex-1">
-        <ExploreMap
-          entries={filtered}
-          selected={selected}
-          onSelect={select}
-          onOpen={open}
-          onHover={setHovered}
-          onBoundsChange={setBounds}
-          initialView={initialView}
-          focus={focus}
-          userPosition={userPosition}
-        />
+        <MapBoundary
+          note={
+            <Link href="/oversikt" className="font-semibold text-link underline underline-offset-2">
+              Se alle stedene i Oversikt
+            </Link>
+          }
+        >
+          <ExploreMap
+            entries={filtered}
+            selected={selected}
+            onSelect={select}
+            onOpen={open}
+            onHover={setHovered}
+            onBoundsChange={setBounds}
+            initialView={initialView}
+            focus={focus}
+            userPosition={userPosition}
+          />
+        </MapBoundary>
 
         {/* Mobile search and chips */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] space-y-2 p-3 lg:hidden">

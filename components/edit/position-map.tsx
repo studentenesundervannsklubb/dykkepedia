@@ -3,11 +3,22 @@
 import { Marker } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { createMap, type MapLibreMap } from "@/components/map/gl";
+import { MapBoundary } from "@/components/map/map-boundary";
 
 const NORWAY: [number, number] = [64.5, 12];
 
+type Props = { lat: number | null; lon: number | null; onChange: (lat: number, lon: number) => void };
+
 /** Click or drag the pin to set a place's position. Load with `ssr: false`. */
-export default function PositionMap({ lat, lon, onChange }: { lat: number | null; lon: number | null; onChange: (lat: number, lon: number) => void }) {
+export default function PositionMap(props: Props) {
+  return (
+    <MapBoundary className="h-72 rounded-lg border border-dashed border-border">
+      <PinMap {...props} />
+    </MapBoundary>
+  );
+}
+
+function PinMap({ lat, lon, onChange }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const marker = useRef<Marker | null>(null);
