@@ -107,11 +107,13 @@ export function matchesFilters(entry: EntrySummary, filters: Filters): boolean {
   return true;
 }
 
-export type SortKey = "fylke" | "navn" | "avstand" | "kjoretid";
+export type SortKey = "fylke" | "navn" | "avstand" | "kjoretid" | "anbefalt";
 
-export function sortEntries<T extends EntrySummary>(entries: T[], sort: SortKey, position: [number, number] | null): T[] {
+/** `votes`: thumbs up minus down per slug, for "anbefalt". */
+export function sortEntries<T extends EntrySummary>(entries: T[], sort: SortKey, position: [number, number] | null, votes: Record<string, number> = {}): T[] {
   const byTitle = (a: T, b: T) => a.title.localeCompare(b.title, "nb");
   const list = [...entries];
+  if (sort === "anbefalt") return list.sort((a, b) => (votes[b.slug] ?? 0) - (votes[a.slug] ?? 0) || byTitle(a, b));
   if (sort === "avstand" && position) {
     const distance = (entry: T) => (entry.lat === null || entry.lon === null ? Infinity : haversineKm(position[0], position[1], entry.lat, entry.lon));
     return list.sort((a, b) => distance(a) - distance(b) || byTitle(a, b));

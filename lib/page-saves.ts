@@ -1,6 +1,6 @@
-/** Helpers shared by the routes that save pages. */
+/** Helpers shared by the routes that save pages, votes and comments. */
 import { revalidatePath } from "next/cache";
-import { findLiveSlug } from "@/lib/content/live";
+import { findLiveSlug, getLivePage } from "@/lib/content/live";
 
 /** Refresh the cached page and the lists that show it. */
 export function revalidatePage(slug: string) {
@@ -22,4 +22,10 @@ export async function pageResolver(doc: unknown): Promise<(target: string) => st
   const found = new Map<string, string | null>();
   await Promise.all([...targets].map(async (target) => found.set(target, await findLiveSlug(target))));
   return (target) => found.get(target) ?? null;
+}
+
+/** The slug of a place (not an article) that exists, for votes and comments. */
+export async function placeSlug(requested: string): Promise<string | null> {
+  const live = await getLivePage(requested);
+  return live && !("redirect" in live) && live.entry ? live.page.slug : null;
 }

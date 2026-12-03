@@ -15,6 +15,8 @@ import { InlineContent, WikiContent } from "@/components/wiki-content";
 import { Breadcrumbs, FactTable, HeroImage, SectionHeading } from "@/components/detail/parts";
 import { TravelFromMe } from "@/components/detail/travel-from-me";
 import { SiteMap } from "@/components/map/site-map";
+import { Comments } from "@/components/community/comments";
+import { VoteButtons } from "@/components/community/vote-buttons";
 import type { MapPoint } from "@/components/map/gl";
 
 /** Drop the hero image from the body so it is not shown twice. */
@@ -84,10 +86,13 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
           </p>
         </div>
         {preview ? null : (
-          <Link href={editHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
-            <Pencil className="size-4" aria-hidden />
-            Rediger
-          </Link>
+          <div className="flex flex-wrap items-start gap-2">
+            <VoteButtons slug={page.slug} />
+            <Link href={editHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
+              <Pencil className="size-4" aria-hidden />
+              Rediger
+            </Link>
+          </div>
         )}
       </header>
 
@@ -141,6 +146,8 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
               <WikiContent blocks={blocks} className="[&>h2:first-child]:mt-0" />
             </section>
           ) : null}
+
+          {preview ? null : <Comments slug={page.slug} />}
 
           {preview ? null : <PageFooter page={page} />}
         </div>

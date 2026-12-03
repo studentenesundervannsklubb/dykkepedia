@@ -73,6 +73,8 @@ Last reviewed: 2026-12-03 (after the release).
 - `lib/doc/validate.ts`: the reasons a save is refused.
 - `components/edit/new-page.tsx` (`/ny`): "Legg til en side", the intro, the five kinds and their one-line descriptions, example names, the name rules ("Navnet blir adressen …"), the taken and similar-name notices, the position help and "Finnes det allerede? …".
 - `lib/doc/new-page.ts`: what a name may not contain. `app/api/pages/route.ts`: the create errors.
+- `components/community/vote-buttons.tsx`: the vote button labels ("Anbefal", "Anbefaler ikke"). `components/community/comments.tsx`: "Kommentarer", the line on what comments are for, the example comment, the form labels and notices. `components/community/moderation.tsx` (`/moderering`): its heading, intro and buttons. The API errors are in `app/api/pages/[slug]/stemmer`, `app/api/pages/[slug]/kommentarer` and `app/api/moderering`.
+- `components/overview/overview-view.tsx`: the "Mest anbefalt" sort.
 - `components/site-header.tsx`: the "Legg til" menu item. `app/not-found.tsx`: "Legg til en side".
 - `app/wiki/[slug]/historikk/page.tsx`: "Nyeste først. Gjenopprett lager en ny versjon, så ingenting slettes."
   - Row labels: "Første versjon" with "Fra den gamle Dykkepedia" for imported pages, "Siden ble opprettet" for pages made on the site, "Uten kommentar", "Nå". "Vis" shows a version as the page looked.

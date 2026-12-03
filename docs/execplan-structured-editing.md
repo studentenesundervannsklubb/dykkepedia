@@ -15,7 +15,7 @@ How to see it working: run `bun run dev`, open `/wiki/Gravdalsneset/rediger`, ch
 - [x] (2026-12-03 19:00Z) Milestone 2: the Tiptap editor for existing pages (facts form, one editor per section, toolbar with links, sources and videos), the save check (`lib/doc/validate.ts`), preview, history and restore. The gate also saves every page unchanged through the save check, through the editor's own form code, and through copy and paste: 0 differences.
 - [x] (2026-12-03 18:20Z) Owner requests during Milestone 2, committed separately: Norway-only access (`proxy.ts`), OpenStreetMap as the only map with depth always on, longer caching of weather and tide data, map search that jumps to places and place names.
 - [x] (2026-12-03 19:30Z) Milestone 3: new pages (`/ny`, "Legg til" in the header): kind, name and position with checks for taken and similar names and places within 500 m, then the same editor; the first save creates the page (`POST /api/pages`), with the county from Geonorge. Verified on a production build: a name visited before it existed (404) shows after creation, and it is listed on Kart and Oversikt.
-- [ ] Milestone 4: votes and comments, with a moderation page.
+- [x] (2026-12-03 20:15Z) Milestone 4: thumbs up and down on places (one vote per browser, changeable), comments (the writer can delete their own), "Mest anbefalt" sort and counts in Oversikt, and `/moderering` for hiding comments behind `MODERATION_TOKEN`. Verified on a production build, including that place pages are still served from the cache.
 - [ ] Remove the wikitext parser, the import scripts and the derived content files.
 
 ## Surprises & Discoveries
@@ -34,6 +34,7 @@ How to see it working: run `bun run dev`, open `/wiki/Gravdalsneset/rediger`, ch
 - Observation: copy, cut, paste and dragging between section editors go through HTML, and the custom attributes (link kind, footnote text, formulas, locked blocks) were not written to HTML. Footnotes also came back as plain superscript because the superscript mark claimed `<sup>` first.
   Evidence: the HTML round trip in the gate failed on 92 pages, then 26, then 4 (line breaks inside text, which render as spaces). All attributes are now `data-*`, the footnote rule has priority, and text line breaks load as spaces.
 - Observation: the typed wreck facts (`fields.wreck`) are never displayed; the page's "Skipet" table is built from the fact rows. The form therefore edits the fact rows and leaves `wreck` as stored.
+- Observation: Chrome applies `stale-while-revalidate` to its own cache too, so the vote counts for the lists showed the old order for minutes after a vote. `/api/stemmer` now tells browsers not to keep it and leaves the one-minute cache to the CDN (`CDN-Cache-Control`).
 - Observation: SQLite's `lower()` only folds A–Z, so a created page named "Øvre …" would not be found by its lower-cased key. `createdSlug` now compares names in JavaScript.
 - Observation: the SQLITE_BUSY seen in the first build came from nine prerender workers each creating tables in `data/edits.sqlite`, not from another server. `lib/db.ts` now reads the schema first and waits on a busy file; the build passes.
 
@@ -81,7 +82,7 @@ Milestone 2, the editor. Add Tiptap. `lib/doc/tiptap.ts` holds the extension lis
 
 Milestone 3, new places. `/ny` uses the same editor with kind, name and position fields. `POST /api/pages` creates the first revision of a new slug. `getLivePage`, the edit page and the history page also find slugs that exist only in the database. The county comes from Geonorge when a place is saved with a new position.
 
-Milestone 4, votes and comments. Tables `votes` and `comments` in the edits database; routes under `app/api/places/[slug]/`; components on the place page; vote counts and a sort option in Oversikt; `/moderering` for the owner.
+Milestone 4, votes and comments. Tables `votes` and `comments` in the edits database (`lib/community.ts`); routes `app/api/pages/[slug]/stemmer` and `app/api/pages/[slug]/kommentarer`, counts for the lists at `app/api/stemmer`; `components/community/` on the place page, fetched by the browser so the page stays static; vote counts and a sort option in Oversikt; `/moderering` and `app/api/moderering` for the owner.
 
 Last, delete `lib/wikitext/`, `lib/content/build-page.ts`, `lib/content/normalize.ts` (keeping what is still used), the import scripts, their tests, and the derived `content/pages.json`, `content/entries.json` and `content/articles.json`.
 

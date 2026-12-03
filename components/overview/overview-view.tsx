@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, ThumbsUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";
 import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
@@ -21,7 +21,10 @@ const SORTS: Array<{ value: SortKey; label: string }> = [
   { value: "navn", label: "Navn" },
   { value: "avstand", label: "Nærmest meg" },
   { value: "kjoretid", label: "Kjøretid fra nærmeste by" },
+  { value: "anbefalt", label: "Mest anbefalt" },
 ];
+
+type Votes = Record<string, { up: number; down: number }>;
 
 const WARNING_TAGS = ["diving_banned", "not_diveable", "not_found", "closed"] as const;
 const UNKNOWN_COUNTY = "Ukjent fylke";
@@ -59,6 +62,20 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
   const sort: SortKey = SORTS.some((item) => item.value === sortParam) ? (sortParam as SortKey) : "fylke";
   const [position, setPosition] = useState<[number, number] | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [votes, setVotes] = useState<Votes>({});
+
+  // Votes change all the time, so they are fetched rather than built into the page.
+  useEffect(() => {
+    let live = true;
+    fetch("/api/stemmer")
+      .then((response) => (response.ok ? (response.json() as Promise<Votes>) : {}))
+      .then((data) => live && setVotes(data))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const scores = useMemo(() => Object.fromEntries(Object.entries(votes).map(([slug, count]) => [slug, count.up - count.down])), [votes]);
 
   const counts = useMemo(() => {
     const result = {} as Record<OverviewTab, number>;
@@ -102,8 +119,8 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
 
   const results = useMemo(() => {
     const matching = tabEntries.filter((entry) => matchesFilters(entry, tabFilters(filters, tabDef.kinds)));
-    return sortEntries(matching, sort, position);
-  }, [tabEntries, filters, tabDef, sort, position]);
+    return sortEntries(matching, sort, position, scores);
+  }, [tabEntries, filters, tabDef, sort, position, scores]);
 
   const groups = useMemo(() => {
     if (sort !== "fylke") return [{ name: null as string | null, entries: results }];
@@ -196,7 +213,7 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
                     ) : null}
                     <ul className="mt-1 grid gap-x-6 xl:grid-cols-2">
                       {group.entries.map((entry) => (
-                        <EntryRow key={entry.slug} entry={entry} position={sort === "avstand" ? position : null} />
+                        <EntryRow key={entry.slug} entry={entry} position={sort === "avstand" ? position : null} recommended={votes[entry.slug]?.up ?? 0} />
                       ))}
                     </ul>
                   </section>
@@ -210,7 +227,7 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
   );
 }
 
-function EntryRow({ entry, position }: { entry: EntrySummary; position: [number, number] | null }) {
+function EntryRow({ entry, position, recommended }: { entry: EntrySummary; position: [number, number] | null; recommended: number }) {
   const src = mediaUrl(entry.image?.src);
   const place = entry.region.municipality ?? entry.region.county;
   const distance = position && entry.lat !== null && entry.lon !== null ? haversineKm(position[0], position[1], entry.lat, entry.lon) : null;
@@ -228,7 +245,15 @@ function EntryRow({ entry, position }: { entry: EntrySummary; position: [number,
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-3">
             <span className="truncate font-semibold text-ink group-hover:underline">{entry.title}</span>
-            {distance !== null ? <span className="shrink-0 text-xs font-semibold text-muted-foreground tabular">{formatDistanceKm(distance)}</span> : null}
+            <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-foreground tabular">
+              {recommended > 0 ? (
+                <span className="inline-flex items-center gap-1" title={`${recommended} anbefaler`} aria-label={`${recommended} anbefaler`}>
+                  <ThumbsUp className="size-3.5" aria-hidden />
+                  {recommended}
+                </span>
+              ) : null}
+              {distance !== null ? <span>{formatDistanceKm(distance)}</span> : null}
+            </span>
           </p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
             {isBusiness ? <KindBadge kind={entry.kind} className="mr-2 align-middle" /> : null}
