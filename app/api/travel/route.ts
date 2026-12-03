@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLivePage } from "@/lib/content/live";
-import { validCoordinates } from "@/lib/content/normalize";
+import { validCoordinates } from "@/lib/geo";
 
 /**
  * Driving time from the visitor's position to a site, on request only.

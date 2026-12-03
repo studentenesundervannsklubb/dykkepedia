@@ -1,31 +1,31 @@
 /**
- * The round-trip gate for the move from wikitext to page documents.
+ * The round-trip gate for the editor, over every page in content/docs.json.
  *
- * For every imported page: rendered page → document → the editor's own
- * schema (each section and field as Tiptap JSON, checked) → document →
- * rendered page. Every fact and every block of text must survive. Headings
- * may change: matched headings become the fixed section titles.
+ * 1. Stored document → the editor's own schema (each section and field as
+ *    Tiptap JSON, checked, and through HTML as copy and paste does it) →
+ *    document. The rendered page must say the same: every fact, block of
+ *    text, heading and footnote.
+ * 2. Opening the page in the editor and saving it unchanged must send and
+ *    store the same document (lib/doc/edit-state.ts, lib/doc/validate.ts).
+ *
+ * (Until the wikitext importer was removed, gate 1 started from the pages
+ * rendered from wikitext; the documents were checked against them then.)
  *
  *   bun run scripts/check-docs.ts            # summary
  *   bun run scripts/check-docs.ts --verbose  # every difference
  */
-import fs from "node:fs";
-import path from "node:path";
 import { getSchema } from "@tiptap/core";
 import { DOMParser as PMDOMParser, DOMSerializer, type Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { JSDOM } from "jsdom";
-import type { EntryDetail, EntrySummary, PageKind } from "../lib/content/types";
+import type { EntryDetail, PageKind } from "../lib/content/types";
 import type { Block, Inline } from "../lib/doc/model";
-import { type PageDoc, buildFromDoc, docFromDetail } from "../lib/doc/page-doc";
+import { type PageDoc, buildFromDoc } from "../lib/doc/page-doc";
 import { NoteCollector, blocksToTiptap, bodyExtensions, inlineDoc, inlineExtensions, inlineFromDoc, tiptapToBlocks } from "../lib/doc/tiptap";
-import { getImportedDoc, getMediaIndex, resolveSlug } from "../lib/content/load";
+import { getImportedDoc, getMediaIndex, getPageSlugs, resolveSlug } from "../lib/content/load";
 import { validateDoc } from "../lib/doc/validate";
 import { finishEditing, startEditing } from "../lib/doc/edit-state";
 
-const ROOT = path.join(import.meta.dirname, "..");
-const pages = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "pages.json"), "utf8")) as Record<string, EntryDetail>;
-const entries = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "entries.json"), "utf8")) as EntrySummary[];
-const entryBySlug = new Map(entries.map((entry) => [entry.slug, entry]));
+const slugs = getPageSlugs().sort();
 const verbose = process.argv.includes("--verbose");
 
 const schemas = new Map<string, ReturnType<typeof getSchema>>();
@@ -152,11 +152,18 @@ const problems = new Map<string, string[]>();
 const counts = { pages: 0, excerptChanged: 0, headingsMerged: 0, notesReferenced: 0, orphanNotes: 0 };
 const note = (slug: string, message: string) => problems.set(slug, [...(problems.get(slug) ?? []), message]);
 
-for (const [slug, original] of Object.entries(pages)) {
+for (const slug of slugs) {
   counts.pages += 1;
+  const imported = getImportedDoc(slug);
+  if (!imported) {
+    note(slug, "no stored document");
+    continue;
+  }
+  const stored = buildFromDoc(slug, imported.doc, imported.updatedAt);
+  const original = stored.detail;
   let built;
   try {
-    built = buildFromDoc(slug, throughEditor(docFromDetail(original), true), original.updatedAt);
+    built = buildFromDoc(slug, throughEditor(imported.doc, true), imported.updatedAt);
   } catch (error) {
     note(slug, `editor rejected the page: ${error instanceof Error ? error.message : String(error)}`);
     continue;
@@ -203,9 +210,12 @@ for (const [slug, original] of Object.entries(pages)) {
   counts.notesReferenced += beforeRefs.length;
   if (!same(beforeRefs, afterRefs)) note(slug, `footnotes changed: ${beforeRefs.length} → ${afterRefs.length}`);
 
-  const entry = entryBySlug.get(slug);
+  const entry = stored.entry;
   if (entry && built.entry) {
-    if (entry.excerpt !== built.entry.excerpt) counts.excerptChanged += 1;
+    if (entry.excerpt !== built.entry.excerpt) {
+      counts.excerptChanged += 1;
+      note(slug, `list excerpt changed: ${JSON.stringify(entry.excerpt)} → ${JSON.stringify(built.entry.excerpt)}`);
+    }
     for (const key of ["level", "depth", "access", "tags", "lat", "lon", "image", "kind", "title"] as const) {
       if (!same(entry[key], built.entry[key])) note(slug, `summary ${key} changed`);
     }
@@ -223,7 +233,7 @@ const resolvePage = (target: string) => {
   return found ? ("redirect" in found ? found.redirect : found.page.slug) : null;
 };
 let unchangedSaves = 0;
-for (const slug of Object.keys(pages)) {
+for (const slug of slugs) {
   const stored = getImportedDoc(slug)?.doc;
   if (!stored) {
     note(slug, "no stored document");
@@ -260,5 +270,5 @@ for (const slug of Object.keys(pages)) {
 }
 
 for (const [slug, list] of problems) console.log(`${slug}\n  ${list.join("\n  ")}`);
-console.log(`\n${counts.pages} pages, ${problems.size} with differences. ${counts.headingsMerged} section headings became fixed titles; ${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked; ${counts.orphanNotes} unreferenced footnotes moved to source lists. ${unchangedSaves} pages saved unchanged through the save check; ${htmlChecked} sections and facts survived copy and paste.`);
+console.log(`\n${counts.pages} pages, ${problems.size} with differences (${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked). ${unchangedSaves} pages saved unchanged through the save check; ${htmlChecked} sections and facts survived copy and paste.`);
 process.exit(problems.size > 0 ? 1 : 0);

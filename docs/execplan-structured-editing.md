@@ -11,12 +11,12 @@ How to see it working: run `bun run dev`, open `/wiki/Gravdalsneset/rediger`, ch
 ## Progress
 
 - [x] (2026-12-03 17:30Z) Round one (OpenStreetMap default, Om copy, one-click places) committed on branch `feat/structured-editing`.
-- [x] (2026-12-03 18:35Z) Milestone 1: the page document model (`lib/doc/`), `content/docs.json` for all 1,232 pages, the site loading from it, and the round-trip gate (`bun run content:check`: 0 pages with differences).
-- [x] (2026-12-03 19:00Z) Milestone 2: the Tiptap editor for existing pages (facts form, one editor per section, toolbar with links, sources and videos), the save check (`lib/doc/validate.ts`), preview, history and restore. The gate also saves every page unchanged through the save check, through the editor's own form code, and through copy and paste: 0 differences.
+- [x] (2026-12-03 17:30Z) Milestone 1: the page document model (`lib/doc/`), `content/docs.json` for all 1,232 pages, the site loading from it, and the round-trip gate (`bun run content:check`: 0 pages with differences).
+- [x] (2026-12-03 18:00Z) Milestone 2: the Tiptap editor for existing pages (facts form, one editor per section, toolbar with links, sources and videos), the save check (`lib/doc/validate.ts`), preview, history and restore. The gate also saves every page unchanged through the save check, through the editor's own form code, and through copy and paste: 0 differences.
 - [x] (2026-12-03 18:20Z) Owner requests during Milestone 2, committed separately: Norway-only access (`proxy.ts`), OpenStreetMap as the only map with depth always on, longer caching of weather and tide data, map search that jumps to places and place names.
-- [x] (2026-12-03 19:30Z) Milestone 3: new pages (`/ny`, "Legg til" in the header): kind, name and position with checks for taken and similar names and places within 500 m, then the same editor; the first save creates the page (`POST /api/pages`), with the county from Geonorge. Verified on a production build: a name visited before it existed (404) shows after creation, and it is listed on Kart and Oversikt.
-- [x] (2026-12-03 20:15Z) Milestone 4: thumbs up and down on places (one vote per browser, changeable), comments (the writer can delete their own), "Mest anbefalt" sort and counts in Oversikt, and `/moderering` for hiding comments behind `MODERATION_TOKEN`. Verified on a production build, including that place pages are still served from the cache.
-- [ ] Remove the wikitext parser, the import scripts and the derived content files.
+- [x] (2026-12-03 18:05Z) Milestone 3: new pages (`/ny`, "Legg til" in the header): kind, name and position with checks for taken and similar names and places within 500 m, then the same editor; the first save creates the page (`POST /api/pages`), with the county from Geonorge. Verified on a production build: a name visited before it existed (404) shows after creation, and it is listed on Kart and Oversikt.
+- [x] (2026-12-03 18:20Z) Milestone 4: thumbs up and down on places (one vote per browser, changeable), comments (the writer can delete their own), "Mest anbefalt" sort and counts in Oversikt, and `/moderering` for hiding comments behind `MODERATION_TOKEN`. Verified on a production build, including that place pages are still served from the cache.
+- [x] (2026-12-03 18:35Z) Removed the wikitext parser (`lib/wikitext/`), `lib/content/build-page.ts` and `normalize.ts`, the import, build and migration scripts and their tests, `content/pages.json`, `entries.json`, `articles.json` and `report.md`, and the `katex` and `image-size` packages. `content/docs.json` is now the source for imported pages; `content:enrich` reads it (its output was byte-identical). The content check's first gate now starts from the stored documents: the rendered page must be the same after a pass through the editor. It found one real bug, fixed: `inlineText` trimmed the inside of bold and linked text, so "på **hjemmesiden**" lost its space in the list excerpt.
 
 ## Surprises & Discoveries
 
@@ -105,7 +105,7 @@ From the repository root:
 
 ## Idempotence and Recovery
 
-`scripts/migrate-to-docs.ts` can be rerun; it overwrites `content/docs.json`. The database changes only add tables, so old code keeps working against a migrated database. Before deploying, copy the production Turso database (as was done at launch).
+`content/docs.json` is the source for imported pages; the wikitext importer that produced it is gone (it is in git history before the commit that removed it). The database changes only add tables, so old code keeps working against a migrated database. Before deploying, copy the production Turso database (as was done at launch).
 
 ## Artifacts and Notes
 

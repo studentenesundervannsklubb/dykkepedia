@@ -54,7 +54,7 @@ Last reviewed: 2026-12-03 (after the release).
 - Fact labels. Infobox fields use the label from the template's own label table where it has one, for example "Dypgående (m)" and "Dato forlis".
 - Tag labels such as Barnevennlig, Ferskvann, Dykkeforbud, Ikke dykkbart, Nedlagt, Gassfylling, Nitrox and Luftbank.
 - County names and their order.
-- Article themes on `/oversikt`: Dykketeori, Dykketeknikk, Utstyr, Havet, Vrak, Regioner, Reisemål, Miljø og organisasjoner, Annet. Both the grouping and the names are authored; `articleTheme()` in `lib/content/build-page.ts` assigns them from title and categories.
+- Article themes on `/oversikt`: Dykketeori, Dykketeknikk, Utstyr, Havet, Vrak, Regioner, Reisemål, Miljø og organisasjoner, Annet. Both the grouping and the names are authored; `articleTheme()` in `lib/doc/page-doc.ts` assigns them from title and categories.
 - Weather descriptions for MET's symbol codes.
 
 ### Lists and filters

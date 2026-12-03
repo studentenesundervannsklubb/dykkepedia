@@ -3,7 +3,9 @@
  *
  *   bun run content:enrich
  *
- * Reads content/entries.json and writes content/enrichment.json, keyed by slug.
+ * Reads the places in content/docs.json and writes content/enrichment.json,
+ * keyed by slug. Places created on the site get their county when they are
+ * saved (lib/region.ts); they have no drive time.
  * Results are cached: an entry is only looked up again when its coordinates
  * change, so re-running is cheap and does not hammer the public services.
  *
@@ -16,19 +18,19 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { normalizeKey } from "../lib/content/normalize";
+import { getEntries } from "../lib/content/load";
 import type { Enrichment, EntrySummary, Region, Travel } from "../lib/content/types";
 import { TOWNS } from "../lib/towns";
 import { haversineKm } from "../lib/geo";
 
 const ROOT = process.cwd();
-const ENTRIES = path.join(ROOT, "content", "entries.json");
 const OUT = path.join(ROOT, "content", "enrichment.json");
 const ROUTING_URL = (process.env.ROUTING_URL ?? "https://router.project-osrm.org").replace(/\/$/, "");
 const USER_AGENT = process.env.CONTENT_USER_AGENT ?? "dykkepedia-content-build/0.2";
 const MAX_ROAD_DISTANCE = 3000;
 
-const entries = JSON.parse(fs.readFileSync(ENTRIES, "utf8")) as EntrySummary[];
+const entries = getEntries();
+const normalizeKey = (value: string) => value.toLocaleLowerCase("nb-NO").replaceAll("_", " ").replace(/\s+/g, " ").trim();
 const cache: Record<string, Enrichment> = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : {};
 const force = process.argv.includes("--force");
 

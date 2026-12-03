@@ -1,3 +1,8 @@
+/** A position that can be on the earth; 0,0 is a missing one written as numbers. */
+export function validCoordinates(lat: number, lon: number) {
+  return Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && !(lat === 0 && lon === 0);
+}
+
 export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
