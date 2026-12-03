@@ -50,6 +50,7 @@ Last reviewed: 2026-12-03 (after the release).
 - `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
 - The drawing note "Lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
 - The depth credit "ikke for navigasjon" in the map attribution.
+- `map-boundary.tsx`: "Kartet kan ikke vises i denne nettleseren." where a map cannot start (no WebGL2), and on the big map also "Se alle stedene i Oversikt".
 
 ### Labels and groupings (`lib/labels.ts`, `lib/weather-symbols.ts`)
 
@@ -135,3 +136,5 @@ Last reviewed: 2026-12-03 (after the release).
 - One click opens a place. On Kart a click on a marker or a list row opens its page, and hovering shows the card. On `/oversikt` each row shows the page's excerpt and "Sist oppdatert". The card's button now says "Åpne hele siden" instead of "Se stedet".
 - Place pages: the text comes right after the key facts, before the detailed fact tables. "Forhold nå" moved to the sidebar under the map. On a phone it is one row that opens in place. Its longer parts (tide, forecast, last seven days, sea temperature) fold, with the tide open. The "Akkurat nå" heading is gone.
 - The directions button says "Google Maps" instead of "Rute", and the map card's button says "Åpne" instead of "Åpne hele siden".
+- A map that cannot start no longer takes its page down; a note takes its place, and "Planlegg" is hidden.
+- Six lake sites were marked Ferskvann (tag and category), so they no longer show tide and sea data: Aardal, Hornindalsvatnet, Høvdingen, Hydro, Kilde2 and Tinn. This corrects their imported version in `content/docs.json`.
