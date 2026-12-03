@@ -59,7 +59,7 @@ export function Comments({ slug }: { slug: string }) {
       <h2 id="kommentarer" className="scroll-mt-20 font-display text-2xl font-bold tracking-tight text-ink">
         Kommentarer{comments && comments.length > 0 ? <span className="ml-2 text-base font-semibold text-muted-foreground tabular">{comments.length}</span> : null}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Ferske erfaringer: sikt, forhold, endringer på stedet. Varig informasjon hører hjemme i teksten over (trykk Rediger).</p>
+      <p className="mt-1 text-sm text-muted-foreground">Ferske erfaringer som sikt og forhold. Varig informasjon hører hjemme i teksten over.</p>
 
       {comments === null ? (
         <p className="mt-4 text-sm text-muted-foreground">Henter kommentarer …</p>
@@ -86,7 +86,7 @@ export function Comments({ slug }: { slug: string }) {
         </ol>
       )}
 
-      <form onSubmit={send} className="mt-5 grid gap-3 rounded-xl border border-border bg-card p-4">
+      <form onSubmit={send} className="mt-6 grid gap-3">
         <div className="grid gap-1">
           <label htmlFor={ids.body} className="text-sm font-semibold text-ink">
             Skriv en kommentar
@@ -98,7 +98,7 @@ export function Comments({ slug }: { slug: string }) {
             rows={3}
             maxLength={MAX_BODY}
             placeholder="Dykket her i går: 8 m sikt, mye sei ved kanten."
-            className="resize-y rounded-lg border border-border bg-background p-3 text-[15px] focus:border-ring focus:outline-none"
+            className="resize-y rounded-lg border border-border bg-card p-3 text-[15px] focus:border-ring focus:outline-none"
           />
           {body.length > MAX_BODY - 200 ? <p className="text-right text-xs text-muted-foreground tabular">{MAX_BODY - body.length} tegn igjen</p> : null}
         </div>
@@ -113,7 +113,7 @@ export function Comments({ slug }: { slug: string }) {
               onChange={(event) => setAuthor(event.target.value)}
               maxLength={60}
               autoComplete="nickname"
-              className="h-10 rounded-lg border border-border bg-background px-3 text-sm focus:border-ring focus:outline-none"
+              className="h-10 rounded-lg border border-border bg-card px-3 text-sm focus:border-ring focus:outline-none"
             />
           </div>
           <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
@@ -129,7 +129,6 @@ export function Comments({ slug }: { slug: string }) {
             {error}
           </p>
         ) : null}
-        <p className="text-xs text-muted-foreground">Kommentarer vises for alle. Du kan slette dine egne fra denne nettleseren.</p>
       </form>
     </section>
   );

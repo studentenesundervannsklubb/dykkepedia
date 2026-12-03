@@ -27,12 +27,19 @@ export type KnownPlace = {
   lon: number | null;
 };
 
-const KIND_HINT: Record<PageKind, string> = {
-  dive_site: "Et sted å dykke, fra land eller båt.",
+/** Said only where the name alone leaves room for doubt. */
+const KIND_HINT: Partial<Record<PageKind, string>> = {
   wreck: "Et skip, fly eller annet vrak under vann.",
-  club: "En dykkeklubb.",
   shop: "En dykkebutikk, et dykkesenter eller en fyllestasjon.",
   article: "En artikkel om dykking: teknikk, utstyr, sikkerhet.",
+};
+
+const POSITION_HINT: Record<PageKind, string> = {
+  dive_site: "Der man går i vannet.",
+  wreck: "Der vraket ligger.",
+  club: "Der klubben holder til.",
+  shop: "Der butikken holder til.",
+  article: "",
 };
 
 const EXAMPLE_NAME: Record<PageKind, string> = {
@@ -128,28 +135,25 @@ export function NewPage({ places, titles, canSave }: { places: KnownPlace[]; tit
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Legg til en side</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">Kjenner du et dykkested, et vrak, en klubb eller en butikk som mangler? Begynn med navnet og hvor det er.</p>
 
       <fieldset className="mt-8">
         <legend className="text-sm font-semibold text-ink">Hva vil du legge til?</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {NEW_KINDS.map((option) => (
             <label
               key={option}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-3 transition-colors",
-                kind === option ? "border-ink ring-1 ring-ink" : "border-border hover:border-foreground/30",
+                "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
+                kind === option ? "border-ink bg-ink text-white" : "border-border bg-card text-foreground hover:border-foreground/30",
               )}
             >
               <input type="radio" name="kind" value={option} checked={kind === option} onChange={() => setKind(option)} className="sr-only" />
-              <KindIcon kind={option} className="mt-0.5 size-5 shrink-0" />
-              <span>
-                <span className="block text-sm font-semibold text-ink">{KIND_LABEL[option]}</span>
-                <span className="block text-xs text-muted-foreground">{KIND_HINT[option]}</span>
-              </span>
+              <KindIcon kind={option} className={cn("size-4 shrink-0", kind === option && "text-white")} />
+              {KIND_LABEL[option]}
             </label>
           ))}
         </div>
+        {KIND_HINT[kind] ? <p className="mt-2 text-xs text-muted-foreground">{KIND_HINT[kind]}</p> : null}
       </fieldset>
 
       <div className="mt-6">
@@ -197,10 +201,7 @@ export function NewPage({ places, titles, canSave }: { places: KnownPlace[]; tit
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-ink">Posisjon</p>
-              <p className="text-xs text-muted-foreground">
-                {kind === "club" || kind === "shop" ? "Der klubben eller butikken holder til." : "Der man går i vannet, eller der vraket ligger."} Klikk i kartet; zoom inn for å
-                treffe nøyaktig.
-              </p>
+              <p className="text-xs text-muted-foreground">{POSITION_HINT[kind]} Zoom inn og klikk i kartet.</p>
             </div>
             <button
               type="button"

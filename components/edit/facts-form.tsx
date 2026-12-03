@@ -119,16 +119,24 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
   );
 }
 
-function LineField({ id, label, hint, kind, initial, registry }: { id: string; label: string; hint: string; kind: PageKind; initial: Map<string, JSONContent>; registry: Registry }) {
+/** A one-line formatted field. `showLabel` is off when the group's title already names it. */
+function LineField({ id, label, hint, kind, initial, registry, showLabel = true }: { id: string; label: string; hint: string; kind: PageKind; initial: Map<string, JSONContent>; registry: Registry; showLabel?: boolean }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <div className="mt-1 rounded-lg border border-border bg-card focus-within:border-ring">
+      {showLabel ? <p className="mb-1 text-xs font-semibold text-muted-foreground">{label}</p> : null}
+      <div className="rounded-lg border border-border bg-card focus-within:border-ring">
         <TextEditor id={id} kind={kind} variant="line" content={initial.get(id)} placeholder={hint} label={label} registry={registry} />
       </div>
     </div>
   );
 }
+
+const POSITION_HINT: Record<Exclude<PageKind, "article">, string> = {
+  dive_site: "Der man går i vannet.",
+  wreck: "Der vraket ligger.",
+  club: "Der klubben holder til.",
+  shop: "Der butikken holder til.",
+};
 
 const EMPTY_GAS: GasInfo = { air: false, nitrox: false, trimix: false, argon: false, continuous: false, notes: null };
 const EMPTY_CONTACT: Contact = { website: null, facebook: null, phone: null, email: null, visitAddress: null, postAddress: null, orgNumber: null };
@@ -195,7 +203,7 @@ export function FactsForm({
   return (
     <div className="grid gap-5">
       {place ? (
-        <Group title="Posisjon" hint="Der man går i vannet, eller der vraket ligger. Klikk i kartet eller skriv inn koordinatene.">
+        <Group title="Posisjon" hint={POSITION_HINT[kind]}>
           <div className="flex flex-wrap items-end gap-3">
             <NumberField label="Breddegrad (nord)" value={draft.lat} onChange={(lat) => update({ lat })} onValidity={validity("lat")} className="w-40" />
             <NumberField label="Lengdegrad (øst)" value={draft.lon} onChange={(lon) => update({ lon })} onValidity={validity("lon")} className="w-40" />
@@ -235,7 +243,7 @@ export function FactsForm({
 
       {dive ? (
         <>
-          <Group title="Nivå" hint="Hvilken sertifisering dykket krever. Velg flere hvis deler av stedet er for andre nivåer.">
+          <Group title="Nivå" hint="Velg flere hvis deler av stedet er for andre nivåer.">
             <div className="flex flex-wrap gap-1.5">
               {LEVEL_ORDER.map((level) => (
                 <Chip key={level} active={draft.level?.levels.includes(level) ?? false} onClick={() => toggleLevel(level)} title={CMAS_LEVELS[level].description ?? undefined}>
@@ -246,7 +254,7 @@ export function FactsForm({
             {draft.level?.raw && draft.level.levels.length === 0 ? <p className="mt-1 text-xs text-muted-foreground">Står nå: «{draft.level.raw}»</p> : null}
           </Group>
 
-          <Group title="Dybde" hint="Grunneste og dypeste punkt der man vanligvis dykker.">
+          <Group title="Dybde">
             <div className="flex flex-wrap items-end gap-3">
               <NumberField label="Grunnest" unit="m" value={draft.depth?.min ?? null} onChange={(min) => setDepth({ min })} onValidity={validity("depthMin")} className="w-28" />
               <NumberField label="Dypest" unit="m" value={draft.depth?.max ?? null} onChange={(max) => setDepth({ max })} onValidity={validity("depthMax")} className="w-28" />
@@ -266,16 +274,16 @@ export function FactsForm({
               <Check label="Fra båt" checked={draft.access?.boat ?? false} onChange={(boat) => setAccess({ boat })} />
             </div>
             {draft.access?.raw && !draft.access.shore && !draft.access.boat ? <p className="mt-1 text-xs text-muted-foreground">Står nå: «{draft.access.raw}»</p> : null}
-          </Group>
-
-          <Group title="Parkering og merknader">
-            <div className="grid gap-3">
+            <div className="mt-3">
               <LineField id="parking" label="Parkering" hint="Hvor parkerer man, og hvor mange plasser er det?" kind={kind} initial={initial} registry={registry} />
-              <LineField id="notes" label="Merknader" hint="Viktig å vite før dykket: båttrafikk, strøm, forbud." kind={kind} initial={initial} registry={registry} />
             </div>
           </Group>
 
-          <Group title="Liv" hint="Arter man ofte ser her. Skill flere med komma.">
+          <Group title="Merknader">
+            <LineField id="notes" label="Merknader" showLabel={false} hint="Viktig å vite før dykket: båttrafikk, strøm, forbud." kind={kind} initial={initial} registry={registry} />
+          </Group>
+
+          <Group title="Liv" hint="Skill flere med komma.">
             <div className="flex flex-wrap gap-1.5">
               {draft.life.map((name) => (
                 <span key={name} className="inline-flex h-8 items-center gap-1 rounded-full border border-border bg-card pl-3 pr-1 text-[13px]">
@@ -362,7 +370,7 @@ export function FactsForm({
       ) : null}
 
       {place || shownFacts.length > 0 ? (
-        <Group title={kind === "wreck" ? "Skipet, forliset og dykket" : "Andre fakta"} hint={kind === "wreck" ? "Vises i faktatabellene på siden. Velg et vanlig felt eller skriv ditt eget." : "Korte opplysninger som ikke passer over, som bunnforhold eller strøm."}>
+        <Group title={kind === "wreck" ? "Skipet, forliset og dykket" : "Andre fakta"} hint={kind === "dive_site" ? "Korte opplysninger, som bunnforhold eller strøm." : undefined}>
           <datalist id={suggestionsId}>
             {suggestions.map((item) => (
               <option key={item.key} value={item.label} />
@@ -377,7 +385,7 @@ export function FactsForm({
                   placeholder={kind === "wreck" ? "Lengde (m)" : "Type bunn"}
                   list={suggestionsId}
                   aria-label="Hva"
-                  className={inputClass}
+                  className={cn(inputClass, "-ml-[9px] border-transparent bg-transparent px-2 font-semibold text-ink hover:border-border focus:bg-card")}
                 />
                 <div className="rounded-lg border border-border bg-card focus-within:border-ring">
                   <TextEditor id={`fact:${fact.id}`} kind={kind} variant="line" content={initial.get(`fact:${fact.id}`)} placeholder="Sand og stein" label={fact.label || "Verdi"} registry={registry} />

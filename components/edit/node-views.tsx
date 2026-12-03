@@ -140,7 +140,6 @@ export function LockedView({ node, deleteNode, selected, editor }: ReactNodeView
           </span>
         ) : null}
         <span className="font-semibold text-ink">{LOCKED_LABEL[block.type]}</span>
-        <span className="hidden sm:inline">· kan flyttes eller fjernes</span>
         {editor.isEditable ? (
           <button type="button" onClick={deleteNode} className="ml-auto inline-flex h-7 items-center gap-1 rounded px-2 font-semibold text-danger-ink hover:bg-danger-soft">
             <Trash2 className="size-3.5" aria-hidden />

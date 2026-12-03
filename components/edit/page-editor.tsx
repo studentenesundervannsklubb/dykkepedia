@@ -180,7 +180,7 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
       </div>
       {creating ? (
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Fyll inn det du vet. Siden lages når du lagrer, og alle kan rette og fylle på senere. Tomme deler vises ikke.
+          Fyll inn det du vet; andre kan fylle på senere. Siden lages når du lagrer.
         </p>
       ) : null}
 
@@ -206,7 +206,7 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
 
       {/* Hidden, not removed, during preview: the text boxes keep their content and undo history. */}
       <div className={cn("mt-6", tab !== "edit" && "hidden")}>
-        <section aria-labelledby="fakta" className="rounded-xl border border-border bg-background p-4 sm:p-5">
+        <section aria-labelledby="fakta">
           <h2 id="fakta" className="font-display text-xl font-bold text-ink">
             Fakta
           </h2>
@@ -224,12 +224,9 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
           </div>
         </section>
 
-        <div className="mt-8">
+        <div className="mt-12">
           <Toolbar editor={active?.editor ?? null} kind={kind} line={Boolean(active && !active.id.startsWith("section:"))} titles={titles} />
-          <p className="mt-2 text-xs text-muted-foreground">
-            Skriv <kbd className="font-mono">**fet**</kbd>, <kbd className="font-mono">*kursiv*</kbd> eller <kbd className="font-mono">- </kbd> for punktliste. Overskriftene er like på alle
-            sider av denne typen; tomme deler vises ikke.
-          </p>
+          <p className="mt-2 text-xs text-muted-foreground">Overskriftene er faste. Tomme deler vises ikke på siden.</p>
           <div className="mt-4 grid gap-6">
             {outline.map((section) => (
               <section key={section.key} aria-label={section.title || "Tekst"}>

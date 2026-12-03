@@ -66,14 +66,14 @@ Last reviewed: 2026-12-03 (after the release).
 ### Editing
 
 - `lib/doc/page-doc.ts`: the fixed section titles per kind and the hint shown in each empty section (`SECTION_OUTLINES`).
-- `components/edit/page-editor.tsx`: the tabs, the typing tip under the toolbar, the save bar and its messages.
-- `components/edit/facts-form.tsx`: the group titles and hints of the facts form (Posisjon, Bilde, Nivå, Dybde, Adkomst, Parkering og merknader, Liv, Kontakt, Gassfylling, Åpningstider, fact rows, Merker) and the placeholders.
+- `components/edit/page-editor.tsx`: the tabs, the line under the toolbar ("Overskriftene er faste. Tomme deler vises ikke på siden."), the intro for a new page, the save bar and its messages.
+- `components/edit/facts-form.tsx`: the group titles and hints of the facts form (Posisjon with a hint per kind, Bilde, Nivå, Dybde, Adkomst with Parkering, Merknader, Liv, Kontakt, Gassfylling, Åpningstider, fact rows, Merker) and the placeholders. Hints are kept only where they state a rule the fields do not show.
 - `components/edit/toolbar.tsx`: button names, the link, source and video panels and their hints ("Ingen side heter …").
-- `components/edit/node-views.tsx`: the footnote ("kilde") popover and the labels on pictures, tables and videos ("kan flyttes eller fjernes").
+- `components/edit/node-views.tsx`: the footnote ("kilde") popover and the labels on pictures, tables and videos (their kind, "Fjern" and "Dra for å flytte").
 - `lib/doc/validate.ts`: the reasons a save is refused.
-- `components/edit/new-page.tsx` (`/ny`): "Legg til en side", the intro, the five kinds and their one-line descriptions, example names, the name rules ("Navnet blir adressen …"), the taken and similar-name notices, the position help and "Finnes det allerede? …".
+- `components/edit/new-page.tsx` (`/ny`): "Legg til en side", the five kinds (chips) and the line under them for vrak, butikk and artikkel, example names, the name rules ("Navnet blir adressen …"), the taken and similar-name notices, the position help per kind ("Der man går i vannet. Zoom inn og klikk i kartet.") and "Finnes det allerede? …".
 - `lib/doc/new-page.ts`: what a name may not contain. `app/api/pages/route.ts`: the create errors.
-- `components/community/vote-buttons.tsx`: the vote button labels ("Anbefal", "Anbefaler ikke"). `components/community/comments.tsx`: "Kommentarer", the line on what comments are for, the example comment, the form labels and notices. `components/community/moderation.tsx` (`/moderering`): its heading, intro and buttons. The API errors are in `app/api/pages/[slug]/stemmer`, `app/api/pages/[slug]/kommentarer` and `app/api/moderering`.
+- `components/community/vote-buttons.tsx`: the vote button labels ("Anbefal", "Anbefaler ikke"). `components/community/comments.tsx`: "Kommentarer", the line on what comments are for ("Ferske erfaringer som sikt og forhold. …"), the example comment, the form labels and errors. `components/community/moderation.tsx` (`/moderering`): its heading, intro and buttons. The API errors are in `app/api/pages/[slug]/stemmer`, `app/api/pages/[slug]/kommentarer` and `app/api/moderering`.
 - `components/overview/overview-view.tsx`: the "Mest anbefalt" sort.
 - `components/site-header.tsx`: the "Legg til" menu item. `app/not-found.tsx`: "Legg til en side".
 - `app/wiki/[slug]/historikk/page.tsx`: "Nyeste først. Gjenopprett lager en ny versjon, så ingenting slettes."
