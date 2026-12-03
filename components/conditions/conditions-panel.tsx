@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, RefreshCw, Waves } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronDown, RefreshCw } from "lucide-react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { Conditions, ForecastHour, HistoryDay, OceanHour, Tide } from "@/lib/conditions";
 import { compassPoint } from "@/lib/geo";
 import { formatNumber } from "@/lib/format";
@@ -52,16 +52,36 @@ export function ConditionsPanel({ slug, coastal }: { slug: string; coastal: bool
   }
 
   const { data } = state;
+  const totalRain = data.history?.reduce((sum, day) => sum + (day.precip ?? 0), 0) ?? 0;
+  const seaChange = data.seaTemp && data.seaTemp.length > 1 ? data.seaTemp[data.seaTemp.length - 1].mean - data.seaTemp[0].mean : null;
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <NowTiles data={data} coastal={coastal} />
       <RunoffNote history={data.history} />
-      {data.tide ? <TideSection tide={data.tide} /> : coastal && data.notes.tide ? <Note>{data.notes.tide}</Note> : null}
-      {data.forecast ? <ForecastTable forecast={data.forecast} ocean={data.ocean} /> : <Note>Værvarsel: {data.notes.forecast ?? "ikke tilgjengelig."}</Note>}
-      <div className="grid gap-8 lg:grid-cols-2">
-        {data.history ? <HistorySection days={data.history} /> : null}
-        {data.seaTemp ? <SeaTempSection days={data.seaTemp} /> : null}
+      <div className="divide-y divide-border border-y border-border">
+        {data.tide ? (
+          <Fold title="Tidevann" open>
+            <TideSection tide={data.tide} />
+          </Fold>
+        ) : null}
+        {data.forecast ? (
+          <Fold title="Varsel neste to døgn">
+            <ForecastTable forecast={data.forecast} ocean={data.ocean} />
+          </Fold>
+        ) : null}
+        {data.history ? (
+          <Fold title="Siste sju døgn" meta={`${fmt(totalRain, 0)} mm nedbør`}>
+            <HistorySection days={data.history} />
+          </Fold>
+        ) : null}
+        {data.seaTemp ? (
+          <Fold title="Sjøtemperatur siste 30 døgn" meta={seaChange === null ? undefined : `${seaChange >= 0 ? "+" : "−"}${fmt(Math.abs(seaChange))} °C`}>
+            <SeaTempSection days={data.seaTemp} />
+          </Fold>
+        ) : null}
       </div>
+      {!data.tide && coastal && data.notes.tide ? <Note>{data.notes.tide}</Note> : null}
+      {data.forecast ? null : <Note>Værvarsel: {data.notes.forecast ?? "ikke tilgjengelig."}</Note>}
       <p className="text-xs leading-5 text-muted-foreground">
         Kilder: værvarsel og havvarsel fra{" "}
         <a href="https://api.met.no/" className="underline">
@@ -81,6 +101,20 @@ export function ConditionsPanel({ slug, coastal }: { slug: string; coastal: bool
   );
 }
 
+/** One part of the conditions that opens in place. Native, so it works before the page's scripts load. */
+function Fold({ title, meta, open = false, children }: { title: string; meta?: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details open={open} className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-2 py-3 [&::-webkit-details-marker]:hidden">
+        <h3 className="flex-1 text-sm font-semibold text-ink">{title}</h3>
+        {meta ? <span className="text-xs text-muted-foreground tabular">{meta}</span> : null}
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
+
 function Note({ children }: { children: ReactNode }) {
   return <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">{children}</p>;
 }
@@ -88,7 +122,7 @@ function Note({ children }: { children: ReactNode }) {
 function ConditionsSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true" aria-label="Henter forhold">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
         {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className="h-[84px] animate-pulse rounded-xl bg-muted" />
         ))}
@@ -126,11 +160,8 @@ function NowTiles({ data, coastal }: { data: Conditions; coastal: boolean }) {
   const Icon = symbol?.icon;
 
   return (
-    <section aria-labelledby="forhold-na">
-      <h3 id="forhold-na" className="mb-3 text-sm font-semibold text-ink">
-        Akkurat nå
-      </h3>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <section aria-label="Akkurat nå">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
         {coastal ? (
           <Tile label="Sjøtemperatur" value={ocean?.seaTemp != null ? `${fmt(ocean.seaTemp)} °C` : "–"} detail={ocean ? "i overflaten" : data.notes.ocean} />
         ) : null}
@@ -235,13 +266,8 @@ function TideSection({ tide }: { tide: Tide }) {
   }
 
   return (
-    <section aria-labelledby="tidevann">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 id="tidevann" className="text-sm font-semibold text-ink">
-          Tidevann
-        </h3>
-        <span className="text-xs text-muted-foreground">Målestasjon: {tide.station} · cm over sjøkartnull</span>
-      </div>
+    <div>
+      <p className="mb-2 text-xs text-muted-foreground">Målestasjon: {tide.station} · cm over sjøkartnull</p>
       <LineChart
         series={series}
         unit="cm"
@@ -253,7 +279,7 @@ function TideSection({ tide }: { tide: Tide }) {
         now={now}
         annotations={annotations}
       />
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
         {[...byDay.entries()].slice(0, 3).map(([key, extremes]) => (
           <table key={key} className="w-full self-start text-sm">
             <caption className="pb-1 text-left text-xs font-semibold text-muted-foreground first-letter:uppercase">{fmtDay(extremes[0].time)}</caption>
@@ -271,7 +297,7 @@ function TideSection({ tide }: { tide: Tide }) {
           </table>
         ))}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -284,35 +310,32 @@ function ForecastTable({ forecast, ocean }: { forecast: ForecastHour[]; ocean: O
   let lastDay = "";
 
   return (
-    <section aria-labelledby="varsel">
-      <h3 id="varsel" className="mb-3 text-sm font-semibold text-ink">
-        Varsel neste to døgn
-      </h3>
+    <section aria-label="Varsel neste to døgn">
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full min-w-[520px] text-sm">
+        <table className="w-full min-w-[300px] text-sm lg:text-xs">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">
+              <th scope="col" className="px-3 py-2 lg:px-2 font-medium">
                 Tid
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
+              <th scope="col" className="px-2 py-2 lg:px-1 font-medium">
                 Vær
               </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
+              <th scope="col" className="px-2 py-2 lg:px-1 text-right font-medium">
                 Luft
               </th>
-              <th scope="col" className="px-2 py-2 font-medium">
-                Vind (kast) m/s
+              <th scope="col" className="px-2 py-2 lg:px-1 font-medium">
+                Vind (kast)
               </th>
-              <th scope="col" className="px-2 py-2 text-right font-medium">
+              <th scope="col" className="px-2 py-2 lg:px-1 text-right font-medium">
                 Nedbør
               </th>
               {ocean ? (
                 <>
-                  <th scope="col" className="px-2 py-2 text-right font-medium">
+                  <th scope="col" className="px-2 py-2 lg:px-1 text-right font-medium">
                     Bølger
                   </th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">
+                  <th scope="col" className="px-3 py-2 lg:px-2 text-right font-medium">
                     Sjø
                   </th>
                 </>
@@ -328,28 +351,36 @@ function ForecastTable({ forecast, ocean }: { forecast: ForecastHour[]; ocean: O
               const symbol = weatherSymbol(hour.symbol);
               const Icon = symbol?.icon;
               return (
-                <tr key={hour.time} className={cn("border-b border-border/60 last:border-0", newDay && "border-t border-t-border")}>
-                  <th scope="row" className="whitespace-nowrap px-3 py-1.5 text-left font-normal">
-                    {newDay ? <span className="mr-2 inline-block text-xs font-semibold text-muted-foreground first-letter:uppercase">{weekdayFormat.format(new Date(hour.time))}</span> : null}
-                    <span className="tabular">{fmtTime(hour.time)}</span>
-                  </th>
-                  <td className="px-2 py-1.5">{Icon ? <Icon className="size-4 text-muted-foreground" aria-label={symbol?.label} /> : null}</td>
-                  <td className="px-2 py-1.5 text-right tabular">{fmt(hour.airTemp)}°</td>
-                  <td className="whitespace-nowrap px-2 py-1.5 tabular">
-                    <span className="inline-flex items-center gap-1">
-                      {hour.windFrom !== null ? <Direction degrees={hour.windFrom} kind="from" /> : null}
-                      {fmt(hour.windSpeed)}
-                      {hour.windGust !== null ? <span className="text-muted-foreground">({fmt(hour.windGust)})</span> : null}
-                    </span>
-                  </td>
-                  <td className="px-2 py-1.5 text-right tabular">{hour.precip ? `${fmt(hour.precip)} mm` : <span className="text-muted-foreground">–</span>}</td>
-                  {ocean ? (
-                    <>
-                      <td className="px-2 py-1.5 text-right tabular">{sea?.waveHeight != null ? `${fmt(sea.waveHeight)} m` : "–"}</td>
-                      <td className="px-3 py-1.5 text-right tabular">{sea?.seaTemp != null ? `${fmt(sea.seaTemp)}°` : "–"}</td>
-                    </>
+                <Fragment key={hour.time}>
+                  {newDay ? (
+                    <tr className="border-b border-border/60 bg-muted/50">
+                      <th scope="colgroup" colSpan={ocean ? 7 : 5} className="px-3 py-1 text-left text-xs font-semibold text-muted-foreground first-letter:uppercase lg:px-2">
+                        {fmtDay(hour.time)}
+                      </th>
+                    </tr>
                   ) : null}
-                </tr>
+                  <tr className="border-b border-border/60 last:border-0">
+                    <th scope="row" className="whitespace-nowrap px-3 py-1.5 text-left font-normal tabular lg:px-2">
+                      {fmtTime(hour.time)}
+                    </th>
+                    <td className="px-2 py-1.5 lg:px-1">{Icon ? <Icon className="size-4 text-muted-foreground" aria-label={symbol?.label} /> : null}</td>
+                    <td className="px-2 py-1.5 lg:px-1 text-right tabular">{fmt(hour.airTemp)}°</td>
+                    <td className="whitespace-nowrap px-2 py-1.5 lg:px-1 tabular">
+                      <span className="inline-flex items-center gap-1">
+                        {hour.windFrom !== null ? <Direction degrees={hour.windFrom} kind="from" /> : null}
+                        {fmt(hour.windSpeed)}
+                        {hour.windGust !== null ? <span className="text-muted-foreground">({fmt(hour.windGust)})</span> : null}
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5 lg:px-1 text-right tabular">{hour.precip ? `${fmt(hour.precip)} mm` : <span className="text-muted-foreground">–</span>}</td>
+                    {ocean ? (
+                      <>
+                        <td className="px-2 py-1.5 lg:px-1 text-right tabular">{sea?.waveHeight != null ? `${fmt(sea.waveHeight)} m` : "–"}</td>
+                        <td className="px-3 py-1.5 lg:px-2 text-right tabular">{sea?.seaTemp != null ? `${fmt(sea.seaTemp)}°` : "–"}</td>
+                      </>
+                    ) : null}
+                  </tr>
+                </Fragment>
               );
             })}
           </tbody>
@@ -373,53 +404,44 @@ function InlineBar({ value, max }: { value: number | null; max: number }) {
 function HistorySection({ days }: { days: HistoryDay[] }) {
   const maxPrecip = Math.max(10, ...days.map((day) => day.precip ?? 0));
   const maxWind = Math.max(10, ...days.map((day) => day.windMax ?? 0));
-  const totalRain = days.reduce((sum, day) => sum + (day.precip ?? 0), 0);
   return (
-    <section aria-labelledby="historikk">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h3 id="historikk" className="text-sm font-semibold text-ink">
-          Siste sju døgn
-        </h3>
-        <span className="text-xs text-muted-foreground tabular">{fmt(totalRain, 0)} mm nedbør totalt</span>
-      </div>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-muted-foreground">
-            <th scope="col" className="pb-1.5 font-medium">
-              Dag
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-left text-xs text-muted-foreground">
+          <th scope="col" className="pb-1.5 font-medium">
+            Dag
+          </th>
+          <th scope="col" className="pb-1.5 font-medium" colSpan={2}>
+            Nedbør
+          </th>
+          <th scope="col" className="pb-1.5 font-medium" colSpan={2}>
+            Maks vind
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {days.map((day) => (
+          <tr key={day.date}>
+            <th scope="row" className="whitespace-nowrap py-1 pr-3 text-left font-normal first-letter:uppercase">
+              {weekdayFormat.format(new Date(`${day.date}T12:00:00Z`))} {Number(day.date.slice(8))}.
             </th>
-            <th scope="col" className="pb-1.5 font-medium" colSpan={2}>
-              Nedbør
-            </th>
-            <th scope="col" className="pb-1.5 font-medium" colSpan={2}>
-              Maks vind
-            </th>
+            <td className="w-1/4 py-1 pr-2">
+              <InlineBar value={day.precip} max={maxPrecip} />
+            </td>
+            <td className="whitespace-nowrap py-1 pr-4 text-right tabular">{fmt(day.precip)} mm</td>
+            <td className="w-1/4 py-1 pr-2">
+              <InlineBar value={day.windMax} max={maxWind} />
+            </td>
+            <td className="whitespace-nowrap py-1 text-right tabular">
+              <span className="inline-flex items-center gap-1">
+                {day.windFrom !== null ? <Direction degrees={day.windFrom} kind="from" /> : null}
+                {fmt(day.windMax)} m/s
+              </span>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {days.map((day) => (
-            <tr key={day.date}>
-              <th scope="row" className="whitespace-nowrap py-1 pr-3 text-left font-normal first-letter:uppercase">
-                {weekdayFormat.format(new Date(`${day.date}T12:00:00Z`))} {Number(day.date.slice(8))}.
-              </th>
-              <td className="w-1/4 py-1 pr-2">
-                <InlineBar value={day.precip} max={maxPrecip} />
-              </td>
-              <td className="whitespace-nowrap py-1 pr-4 text-right tabular">{fmt(day.precip)} mm</td>
-              <td className="w-1/4 py-1 pr-2">
-                <InlineBar value={day.windMax} max={maxWind} />
-              </td>
-              <td className="whitespace-nowrap py-1 text-right tabular">
-                <span className="inline-flex items-center gap-1">
-                  {day.windFrom !== null ? <Direction degrees={day.windFrom} kind="from" /> : null}
-                  {fmt(day.windMax)} m/s
-                </span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -428,29 +450,16 @@ function SeaTempSection({ days }: { days: Array<{ date: string; mean: number }> 
   const last = points[points.length - 1];
   const first = points[0];
   const ticks = points.filter((_, index) => index % 7 === 0).map((point) => ({ t: point.t, label: new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", timeZone: TZ }).format(point.t) }));
-  const change = last.v! - first.v!;
   return (
-    <section aria-labelledby="sjotemp">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h3 id="sjotemp" className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-          <Waves className="size-4 text-muted-foreground" aria-hidden />
-          Sjøtemperatur siste 30 døgn
-        </h3>
-        <span className="text-xs text-muted-foreground tabular">
-          {change >= 0 ? "+" : "−"}
-          {fmt(Math.abs(change))} °C på 30 døgn
-        </span>
-      </div>
-      <LineChart
-        series={[{ key: "sst", label: "Sjøtemperatur", color: PREDICTED, points }]}
-        unit="°C"
-        height={160}
-        summary={`Sjøtemperatur i overflaten siste 30 døgn, fra ${fmt(first.v)} til ${fmt(last.v)} grader.`}
-        xTicks={ticks}
-        formatTime={(t) => fmtDay(t)}
-        formatValue={(v) => formatNumber(v, 1)}
-        annotations={[{ t: last.t, v: last.v!, label: `${fmt(last.v)}°`, placement: "above" }]}
-      />
-    </section>
+    <LineChart
+      series={[{ key: "sst", label: "Sjøtemperatur", color: PREDICTED, points }]}
+      unit="°C"
+      height={160}
+      summary={`Sjøtemperatur i overflaten siste 30 døgn, fra ${fmt(first.v)} til ${fmt(last.v)} grader.`}
+      xTicks={ticks}
+      formatTime={(t) => fmtDay(t)}
+      formatValue={(v) => formatNumber(v, 1)}
+      annotations={[{ t: last.t, v: last.v!, label: `${fmt(last.v)}°`, placement: "above" }]}
+    />
   );
 }

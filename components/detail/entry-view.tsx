@@ -10,7 +10,7 @@ import { MAX_WALK_DISTANCE, directionsUrl, formatCoordinate, formatDegreesMinute
 import { DIVE_FIELDS, HANDLED_FIELDS, LOSS_FIELDS, SHOWN_ELSEWHERE, VESSEL_FIELDS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Callout, KindBadge, LevelRange, TagBadge } from "@/components/ui";
-import { ConditionsPanel } from "@/components/conditions/conditions-panel";
+import { ConditionsSection } from "@/components/conditions/conditions-section";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
 import { Breadcrumbs, FactTable, HeroImage, SectionHeading } from "@/components/detail/parts";
 import { TravelFromMe } from "@/components/detail/travel-from-me";
@@ -96,7 +96,8 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
         )}
       </header>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-12">
+      {/* The second row takes the sidebar's extra height, so the text starts right under the key facts. */}
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
         <div className="min-w-0 space-y-8 lg:col-start-1">
           <Warnings page={page} />
           {isDive ? <DiveFacts page={page} summary={preview ? null : summary} /> : <GasAndHours page={page} />}
@@ -109,10 +110,9 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
               ))}
             </ul>
           ) : null}
-          <FactSections page={page} />
         </div>
 
-        <aside className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Kart og kontakt">
+        <aside className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Kart, forhold og kontakt">
           {hasPosition ? (
             <PositionBlock page={page} summary={summary} nearby={nearby} preview={preview} />
           ) : preview ? null : (
@@ -126,26 +126,20 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
               </p>
             </div>
           )}
+          {isDive && hasPosition && !preview ? <ConditionsSection slug={page.slug} coastal={!freshwater} /> : null}
           {page.image ? <HeroImage image={page.image} caption={page.imageCaption} sizes="(min-width: 1024px) 340px, 100vw" preload={!hasPosition} /> : null}
           {page.contact ? <ContactBlock page={page} /> : null}
         </aside>
 
         <div className="min-w-0 space-y-12 lg:col-start-1">
-          {isDive && hasPosition && !preview ? (
-            <section aria-labelledby="forhold">
-              <SectionHeading id="forhold" className="mb-5">
-                Forhold nå
-              </SectionHeading>
-              <ConditionsPanel slug={page.slug} coastal={!freshwater} />
-            </section>
-          ) : null}
-
           {blocks.length > 0 ? (
             <section aria-label="Beskrivelse">
               {blocks[0]?.type !== "heading" ? <SectionHeading className="mb-4">Beskrivelse</SectionHeading> : null}
               <WikiContent blocks={blocks} className="[&>h2:first-child]:mt-0" />
             </section>
           ) : null}
+
+          <FactSections page={page} />
 
           {preview ? null : <Comments slug={page.slug} />}
 
@@ -324,7 +318,7 @@ function PositionBlock({ page, summary, nearby, preview }: { page: EntryDetail; 
         </p>
         <a href={directionsUrl(lat, lon)} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
           <Navigation className="size-3.5" aria-hidden />
-          Rute
+          Google Maps
         </a>
       </div>
       {gps ? (

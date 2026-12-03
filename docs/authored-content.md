@@ -34,8 +34,10 @@ Last reviewed: 2026-12-03 (after the release).
 - `components/detail/travel-from-me.tsx`: the "Kjøretid fra min posisjon" button and its four error messages.
 - `components/wiki-content.tsx`: "Kilder og fotnoter", "Tilbake til teksten", and the video and footnote titles for screen readers.
 
-### Forhold nå (`components/conditions/conditions-panel.tsx`)
+### Forhold nå (`components/conditions/conditions-section.tsx`, `conditions-panel.tsx`)
 
+- The phone button: "Forhold nå" with "Vær, vind, bølger og tidevann" (or "Vær og vind" inland).
+- The fold titles: Tidevann, Varsel neste to døgn, Siste sju døgn, Sjøtemperatur siste 30 døgn.
 - Labels, table headings and chart legends.
 - Source line, which includes "Modellverdier for nærmeste beregningspunkt – lokale forhold kan avvike."
 - Rain fact: "{n} mm nedbør siste tre døgn."
@@ -43,7 +45,7 @@ Last reviewed: 2026-12-03 (after the release).
 
 ### Maps (`components/map/*`)
 
-- `components/entry-preview.tsx` (the card on Kart, shown on hover and for a `?sted=` link): "Sist oppdatert {dato}", and for a link also "Åpne hele siden", Rute and Lukk.
+- `components/entry-preview.tsx` (the card on Kart, shown on hover and for a `?sted=` link): "Sist oppdatert {dato}", and for a link also "Åpne", "Google Maps" and Lukk.
 - `map-view.tsx` (big map): Søk og filtre, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
 - `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
 - The drawing note "Lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
@@ -131,3 +133,5 @@ Last reviewed: 2026-12-03 (after the release).
 - Visitors outside Norway get a short page saying the site is only available in Norway (`proxy.ts`).
 - Pages are edited in a structured editor with fixed sections and a facts form instead of wikitext. The "Slik skriver du" wikitext help is gone.
 - One click opens a place. On Kart a click on a marker or a list row opens its page, and hovering shows the card. On `/oversikt` each row shows the page's excerpt and "Sist oppdatert". The card's button now says "Åpne hele siden" instead of "Se stedet".
+- Place pages: the text comes right after the key facts, before the detailed fact tables. "Forhold nå" moved to the sidebar under the map. On a phone it is one row that opens in place. Its longer parts (tide, forecast, last seven days, sea temperature) fold, with the tide open. The "Akkurat nå" heading is gone.
+- The directions button says "Google Maps" instead of "Rute", and the map card's button says "Åpne" instead of "Åpne hele siden".

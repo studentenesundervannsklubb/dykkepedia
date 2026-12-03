@@ -74,7 +74,7 @@ export function EntryPreview({
           {onClose ? (
             <div className="mt-3 flex gap-2">
               <Link href={href} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground no-underline hover:bg-primary/90">
-                Åpne hele siden <ArrowRight className="size-4" aria-hidden />
+                Åpne <ArrowRight className="size-4" aria-hidden />
               </Link>
               {entry.lat !== null && entry.lon !== null ? (
                 <a
@@ -84,7 +84,7 @@ export function EntryPreview({
                   className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-foreground no-underline hover:bg-muted"
                 >
                   <Navigation className="size-4" aria-hidden />
-                  Rute
+                  Google Maps
                 </a>
               ) : null}
             </div>
