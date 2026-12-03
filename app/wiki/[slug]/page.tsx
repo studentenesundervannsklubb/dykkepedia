@@ -3,7 +3,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleView } from "@/components/detail/article-view";
 import { EntryView } from "@/components/detail/entry-view";
 import { Footer } from "@/components/footer";
-import { getArticles, getEntry, getPageSlugs, resolveSlug } from "@/lib/content/load";
+import type { MapPoint } from "@/components/map/gl";
+import { getPageSlugs } from "@/lib/content/load";
+import { getLiveArticles, getLiveEntries, getLivePage } from "@/lib/content/live";
+import { haversineKm } from "@/lib/geo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -15,9 +18,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const resolved = resolveSlug(slug);
-  if (!resolved || !("page" in resolved)) return {};
-  const { page } = resolved;
+  const live = await getLivePage(slug);
+  if (!live || "redirect" in live) return {};
+  const { page } = live;
   return {
     title: page.title,
     description: page.excerpt ?? undefined,
@@ -25,13 +28,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** Up to 40 other places within 25 km, nearest first. */
+async function nearbyPoints(slug: string, lat: number, lon: number): Promise<MapPoint[]> {
+  return (await getLiveEntries())
+    .flatMap((entry) => {
+      if (entry.slug === slug || entry.lat === null || entry.lon === null) return [];
+      const km = haversineKm(lat, lon, entry.lat, entry.lon);
+      return km <= 25 ? [{ km, point: { slug: entry.slug, title: entry.title, kind: entry.kind, level: entry.level?.min ?? null, lat: entry.lat, lon: entry.lon } }] : [];
+    })
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 40)
+    .map(({ point }) => point);
+}
+
 export default async function WikiPage({ params }: Props) {
   const { slug } = await params;
-  const resolved = resolveSlug(slug);
-  if (!resolved) notFound();
-  if ("redirect" in resolved) permanentRedirect(`/wiki/${encodeURIComponent(resolved.redirect)}`);
+  const live = await getLivePage(slug);
+  if (!live) notFound();
+  if ("redirect" in live) permanentRedirect(`/wiki/${encodeURIComponent(live.redirect)}`);
 
-  const { page } = resolved;
+  const { page, entry } = live;
   // The old wiki front page is replaced by the map and the overview.
   if (page.slug === "Forside") permanentRedirect("/oversikt");
 
@@ -39,13 +55,12 @@ export default async function WikiPage({ params }: Props) {
     <>
       <main id="innhold" className="flex-1">
         {page.kind === "article" ? (
-          <ArticleView page={page} summary={getArticles().find((article) => article.slug === page.slug) ?? null} />
+          <ArticleView page={page} summary={(await getLiveArticles()).find((article) => article.slug === page.slug) ?? null} />
         ) : (
-          <EntryView page={page} summary={getEntry(page.slug)} />
+          <EntryView page={page} summary={entry} nearby={page.lat !== null && page.lon !== null ? await nearbyPoints(page.slug, page.lat, page.lon) : []} />
         )}
       </main>
       <Footer />
     </>
   );
 }
-

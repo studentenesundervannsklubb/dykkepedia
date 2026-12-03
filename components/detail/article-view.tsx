@@ -1,12 +1,13 @@
-import { ExternalLink } from "lucide-react";
+import { Pencil } from "lucide-react";
+import Link from "next/link";
 import type { ArticleSummary, EntryDetail } from "@/lib/content/types";
-import { formatDate } from "@/lib/format";
 import { WikiContent } from "@/components/wiki-content";
 import { Breadcrumbs, HeroImage } from "@/components/detail/parts";
+import { PageFooter } from "@/components/detail/entry-view";
 
-export function ArticleView({ page, summary }: { page: EntryDetail; summary: ArticleSummary | null }) {
+export function ArticleView({ page, summary, preview = false }: { page: EntryDetail; summary: ArticleSummary | null; preview?: boolean }) {
   const headings = page.blocks.flatMap((block) => (block.type === "heading" && block.level <= 3 ? [{ id: block.id, text: block.text, level: block.level }] : []));
-  const updated = formatDate(page.updatedAt);
+  const editHref = `/wiki/${encodeURIComponent(page.slug)}/rediger`;
   const theme = summary?.theme;
   const showToc = headings.length >= 3;
 
@@ -23,13 +24,14 @@ export function ArticleView({ page, summary }: { page: EntryDetail; summary: Art
         <div className="min-w-0 max-w-3xl">
           <header>
             <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{page.title}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Fra Dykkepedia-arkivet{updated ? <>, sist endret {updated}</> : null} ·{" "}
-              <a href={`https://dykkepedia.com/wiki/${encodeURIComponent(page.slug)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
-                Originalsiden
-                <ExternalLink className="size-3" aria-hidden />
-              </a>
-            </p>
+            {preview ? null : (
+              <p className="mt-3">
+                <Link href={editHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
+                  <Pencil className="size-4" aria-hidden />
+                  Rediger
+                </Link>
+              </p>
+            )}
           </header>
           {showToc ? (
             <details className="mt-6 rounded-xl border border-border bg-card px-4 py-3 lg:hidden">
@@ -43,11 +45,16 @@ export function ArticleView({ page, summary }: { page: EntryDetail; summary: Art
             </div>
           ) : null}
           <WikiContent blocks={page.blocks} className="mt-8 [&>h2:first-child]:mt-0" />
+          {preview ? null : (
+            <div className="mt-12">
+              <PageFooter page={page} editHref={editHref} />
+            </div>
+          )}
         </div>
         {showToc ? (
           <nav aria-label="Innhold" className="hidden lg:block">
             <div className="sticky top-20">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">Innhold</p>
+              <p className="text-sm font-semibold text-ink">Innhold</p>
               <TocList headings={headings} />
             </div>
           </nav>

@@ -195,7 +195,7 @@ function RunoffNote({ history }: { history: HistoryDay[] | null }) {
   if (lastThree < 30) return null;
   return (
     <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm leading-6">
-      <strong className="font-semibold text-ink">{fmt(lastThree, 0)} mm nedbør siste tre døgn.</strong> Mye avrenning kan gi et ferskvannslag og dårligere sikt, særlig nær elve- og bekkeutløp.
+      <strong className="font-semibold text-ink">{fmt(lastThree, 0)} mm nedbør siste tre døgn.</strong>
     </p>
   );
 }

@@ -35,7 +35,7 @@ export function LevelBadge({ level, size = "md", className }: { level: CmasLevel
   const info = CMAS_LEVELS[level];
   return (
     <span
-      title={`${info.name}: ${info.description}`}
+      title={[info.name, info.cmas, info.description].filter(Boolean).join(" · ")}
       className={cn(
         "inline-flex shrink-0 items-center rounded font-bold leading-none text-white",
         size === "sm" ? "h-5 px-1.5 text-[11px]" : "h-6 px-2 text-xs",
@@ -101,7 +101,7 @@ export function Surface({ className, ...props }: HTMLAttributes<HTMLDivElement>)
 
 type CalloutTone = "info" | "warn" | "danger";
 
-export function Callout({ tone = "info", title, children, className }: { tone?: CalloutTone; title?: string; children: ReactNode; className?: string }) {
+export function Callout({ tone = "info", title, children, className }: { tone?: CalloutTone; title?: string; children?: ReactNode; className?: string }) {
   const Icon = tone === "danger" ? Ban : tone === "warn" ? AlertTriangle : Info;
   return (
     <div
@@ -117,7 +117,7 @@ export function Callout({ tone = "info", title, children, className }: { tone?: 
       <Icon className="mt-1 size-4 shrink-0" aria-hidden />
       <div className="min-w-0">
         {title ? <p className="font-semibold">{title}</p> : null}
-        <div className="[&_a]:font-semibold [&_a]:text-current [&_a]:underline">{children}</div>
+        {children ? <div className="[&_a]:font-semibold [&_a]:text-current [&_a]:underline">{children}</div> : null}
       </div>
     </div>
   );

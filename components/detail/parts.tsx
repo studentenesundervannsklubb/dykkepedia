@@ -28,7 +28,17 @@ export function Breadcrumbs({ items }: { items: Array<{ href: string; label: str
   );
 }
 
-export function HeroImage({ image, caption, preload = true }: { image: ImageInfo; caption: Inline[] | null; preload?: boolean }) {
+export function HeroImage({
+  image,
+  caption,
+  preload = true,
+  sizes = "(min-width: 1024px) 760px, 100vw",
+}: {
+  image: ImageInfo;
+  caption: Inline[] | null;
+  preload?: boolean;
+  sizes?: string;
+}) {
   const src = mediaUrl(image.src);
   if (!src) return null;
   const portrait = image.height > image.width;
@@ -40,7 +50,7 @@ export function HeroImage({ image, caption, preload = true }: { image: ImageInfo
           alt={image.alt}
           fill
           preload={preload}
-          sizes="(min-width: 1024px) 760px, 100vw"
+          sizes={sizes}
           className={portrait ? "object-contain" : "object-cover"}
         />
       </a>
@@ -86,7 +96,7 @@ export function FactTable({ title, rows }: { title: string; rows: Array<{ key: s
   if (rows.length === 0) return null;
   return (
     <section>
-      <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
+      <h3 className="text-sm font-semibold text-ink">{title}</h3>
       <dl className="mt-2 divide-y divide-border border-y border-border text-sm">
         {rows.map((row) => (
           <div key={row.key} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2">

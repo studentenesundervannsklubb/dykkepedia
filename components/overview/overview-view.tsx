@@ -120,7 +120,6 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
       <header>
         <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">Oversikt</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">Alle dykkesteder, vrak, klubber og artikler i arkivet. Filtrer etter sertifisering, adkomst og fylke, eller sorter etter hva som er nærmest deg.</p>
       </header>
 
       <nav aria-label="Visning" className="no-scrollbar -mx-4 mt-6 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">

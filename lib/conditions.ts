@@ -58,7 +58,7 @@ export type Conditions = {
 
 export type ConditionsOptions = { freshwater?: boolean; abroad?: boolean };
 
-const MET_UA = process.env.MET_USER_AGENT ?? "dykkepedia-archive/0.2";
+const MET_UA = process.env.MET_USER_AGENT ?? "dykkepedia/1.0";
 const TIMEZONE = "Europe/Oslo";
 
 async function fetchJson<T>(url: string, revalidate: number, headers: Record<string, string> = {}): Promise<T> {
