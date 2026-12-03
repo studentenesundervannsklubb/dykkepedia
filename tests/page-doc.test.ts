@@ -126,3 +126,16 @@ describe("page documents", () => {
     expect(entry?.excerpt).toBe("Torsk");
   });
 });
+
+describe("inlineText", () => {
+  it("keeps the space at the edge of bold or linked text", async () => {
+    const { inlineText } = await import("@/lib/doc/model");
+    expect(
+      inlineText([
+        { t: "strong", c: [{ t: "text", v: "Mer info på " }] },
+        { t: "link", kind: "external", href: "https://example.no/", c: [{ t: "strong", c: [{ t: "text", v: "hjemmesiden" }] }] },
+        { t: "text", v: ".  " },
+      ]),
+    ).toBe("Mer info på hjemmesiden.");
+  });
+});

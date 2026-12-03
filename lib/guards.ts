@@ -35,6 +35,12 @@ export function rateLimited(kind: string, address: string, max: number, windowMs
   return false;
 }
 
+/** How many hits `address` has had of `kind` within the window, without adding one. */
+export function recentHits(kind: string, address: string, windowMs: number) {
+  const now = Date.now();
+  return (windows.get(kind)?.get(address) ?? []).filter((time) => now - time < windowMs).length;
+}
+
 /** Parse a JSON body no larger than `maxBytes`; null when it is too large or not JSON. */
 export async function readJson<T>(request: NextRequest, maxBytes: number): Promise<T | null> {
   if (Number(request.headers.get("content-length") ?? 0) > maxBytes) return null;

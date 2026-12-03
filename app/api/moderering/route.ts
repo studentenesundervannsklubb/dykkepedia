@@ -8,16 +8,22 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { recentComments, setCommentHidden } from "@/lib/community";
-import { clientAddress, fail, rateLimited, readJson, sameOrigin } from "@/lib/guards";
+import { clientAddress, fail, rateLimited, readJson, recentHits, sameOrigin } from "@/lib/guards";
+
+const WRONG_KEY_LIMIT = 10;
+const WRONG_KEY_WINDOW = 10 * 60 * 1000;
 
 function allowed(request: NextRequest): NextResponse | null {
   const token = process.env.MODERATION_TOKEN;
   if (!token || token.length < 16) return fail(503, "Moderering er ikke satt opp (MODERATION_TOKEN mangler).");
-  if (rateLimited("moderation", clientAddress(request), 30, 10 * 60 * 1000)) return fail(429, "For mange forsøk. Vent litt.");
+  // Only wrong keys count, so the owner is never locked out while hiding a wave of spam.
+  const address = clientAddress(request);
+  if (recentHits("moderation-wrong-key", address, WRONG_KEY_WINDOW) >= WRONG_KEY_LIMIT) return fail(429, "For mange feil forsøk. Vent litt.");
   const given = Buffer.from(request.headers.get("x-moderation-token") ?? "");
   const wanted = Buffer.from(token);
-  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return fail(401, "Feil nøkkel.");
-  return null;
+  if (given.length === wanted.length && timingSafeEqual(given, wanted)) return null;
+  rateLimited("moderation-wrong-key", address, WRONG_KEY_LIMIT, WRONG_KEY_WINDOW);
+  return fail(401, "Feil nøkkel.");
 }
 
 export async function GET(request: NextRequest) {

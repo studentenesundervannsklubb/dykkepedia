@@ -23,7 +23,7 @@ export type Inline =
    */
   | { t: "math"; tex: string; text: string; tree: MathNode | null };
 
-/** One MathML element, as produced by `lib/wikitext/math.ts`. */
+/** One MathML element, as the old wiki's formulas were converted at import. */
 export type MathNode = { tag: string; attrs?: Record<string, string>; children: Array<MathNode | string> };
 
 /**
@@ -82,17 +82,20 @@ export const MATHML_ATTRS = new Set([
 
 /** Plain text of inline nodes, whitespace collapsed. Footnote markers are left out. */
 export function inlineText(nodes: Inline[]): string {
+  return rawText(nodes).replace(/\s+/g, " ").trim();
+}
+
+/** Spaces at the edges of bold or linked text are kept: "på <b>hjemmesiden</b>" needs the one before it. */
+function rawText(nodes: Inline[]): string {
   return nodes
     .map((node) => {
       if (node.t === "text" || node.t === "code") return node.v;
       if (node.t === "math") return node.text;
       if (node.t === "br") return " ";
       if (node.t === "ref") return "";
-      return inlineText(node.c);
+      return rawText(node.c);
     })
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim();
+    .join("");
 }
 
 /** Anchor id for a heading, as the imported pages had them. */
