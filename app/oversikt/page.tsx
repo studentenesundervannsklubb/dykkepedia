@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 };
 
 export default async function OverviewPage() {
-  // The list never shows excerpts; leaving them out keeps the page payload small.
-  const entries = (await getLiveEntries()).map((entry) => ({ ...entry, excerpt: null }));
+  // Each row shows its excerpt; together they add about 160 kB before compression.
+  const entries = await getLiveEntries();
   return (
     <>
       <main id="innhold" className="flex-1">

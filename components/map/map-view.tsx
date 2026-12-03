@@ -1,21 +1,21 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, LocateFixed, Navigation, SlidersHorizontal, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { LocateFixed, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EntrySummary } from "@/lib/content/types";
 import { activeFilterCount, matchesFilters } from "@/lib/filters";
-import { formatDistanceKm, haversineKm } from "@/lib/geo";
-import { mediaUrl } from "@/lib/media-url";
+import { haversineKm } from "@/lib/geo";
 import { COUNTY_ORDER } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
+import { EntryPreview } from "@/components/entry-preview";
 import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
-import { KindBadge, TagBadge } from "@/components/ui";
+import { KindBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
-import { type BaseLayer, type Bounds, type MapView as View, readStoredView } from "@/components/map/layers";
+import { type BaseLayer, type Bounds, DEFAULT_BASE_LAYER, type MapView as View, readStoredView } from "@/components/map/layers";
 import { LayerSwitcher } from "@/components/map/layer-switcher";
 
 const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mod) => mod.ExploreMap), {
@@ -24,12 +24,15 @@ const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mo
 });
 
 const NORWAY: View = { center: [64.6, 13.5], zoom: 5 };
-const WARNING_TAGS = ["diving_banned", "not_diveable", "not_found", "closed"] as const;
 
 export function MapView({ entries }: { entries: EntrySummary[] }) {
   const { filters, setFilters, setParam, params } = useUrlFilters();
-  const selected = params.get("sted");
-  const [layer, setLayer] = useState<BaseLayer>("enkel");
+  const router = useRouter();
+  // A place named by a link (?sted=) keeps its card open; hovering shows another for a moment.
+  const linked = params.get("sted");
+  const [hovered, setHovered] = useState<string | null>(null);
+  const selected = hovered ?? linked;
+  const [layer, setLayer] = useState<BaseLayer>(DEFAULT_BASE_LAYER);
   const [depth, setDepth] = useState(true);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -39,6 +42,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
 
   const bySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries]);
   const selectedEntry = selected ? (bySlug.get(selected) ?? null) : null;
+  const pinned = selectedEntry !== null && selectedEntry.slug === linked && hovered === null;
 
   const [initialView] = useState<View>(() => {
     if (typeof window === "undefined") return NORWAY;
@@ -69,11 +73,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   }, [filtered, bounds]);
 
   const select = useCallback((slug: string | null) => setParam("sted", slug), [setParam]);
-
-  const selectAndFocus = (entry: EntrySummary) => {
-    select(entry.slug);
-    if (entry.lat !== null && entry.lon !== null) setFocus({ lat: entry.lat, lon: entry.lon, zoom: 11, key: Date.now() });
-  };
+  const open = useCallback((slug: string) => router.push(`/wiki/${encodeURIComponent(slug)}`), [router]);
 
   const locate = () => {
     if (!navigator.geolocation) return;
@@ -126,10 +126,13 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
         <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           {inView.map((entry) => (
             <li key={entry.slug}>
-              <button
-                type="button"
-                onClick={() => selectAndFocus(entry)}
-                className={cn("w-full rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted", entry.slug === selected && "bg-muted")}
+              <Link
+                href={`/wiki/${encodeURIComponent(entry.slug)}`}
+                onMouseEnter={() => setHovered(entry.slug)}
+                onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(entry.slug)}
+                onBlur={() => setHovered(null)}
+                className={cn("block w-full rounded-lg px-2 py-2 text-left no-underline transition-colors hover:bg-muted", entry.slug === selected && "bg-muted")}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate font-semibold text-ink">{entry.title}</span>
@@ -139,7 +142,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
                   {[entry.region.municipality, entry.region.county].filter(Boolean).join(", ")}
                 </span>
                 <EntryMeta entry={entry} className="mt-1 text-xs" showTravel={false} />
-              </button>
+              </Link>
             </li>
           ))}
           {bounds && inView.length === 0 ? <li className="px-2 py-6 text-sm text-muted-foreground">Ingen treff her. Zoom ut eller endre filtrene.</li> : null}
@@ -151,6 +154,8 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           entries={filtered}
           selected={selected}
           onSelect={select}
+          onOpen={open}
+          onHover={setHovered}
           onBoundsChange={setBounds}
           initialView={initialView}
           focus={focus}
@@ -194,7 +199,17 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           {filtered.length} treff
         </span>
 
-        {selectedEntry ? <Preview entry={selectedEntry} userPosition={userPosition} onClose={() => select(null)} /> : null}
+        {selectedEntry ? (
+          <EntryPreview
+            entry={selectedEntry}
+            distanceKm={userPosition && selectedEntry.lat !== null && selectedEntry.lon !== null ? haversineKm(userPosition[0], userPosition[1], selectedEntry.lat, selectedEntry.lon) : null}
+            onClose={pinned ? () => select(null) : undefined}
+            className={cn(
+              "absolute inset-x-2 bottom-2 z-[600] max-h-[60%] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[360px] sm:max-h-[calc(100%-2rem)]",
+              !pinned && "pointer-events-none"
+            )}
+          />
+        ) : null}
       </div>
 
       {sheetOpen ? (
@@ -215,71 +230,5 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-function Preview({ entry, userPosition, onClose }: { entry: EntrySummary; userPosition: [number, number] | null; onClose: () => void }) {
-  const warnings = entry.tags.filter((tag) => (WARNING_TAGS as readonly string[]).includes(tag));
-  const distance = userPosition && entry.lat !== null && entry.lon !== null ? haversineKm(userPosition[0], userPosition[1], entry.lat, entry.lon) : null;
-  const href = `/wiki/${encodeURIComponent(entry.slug)}`;
-  const image = entry.image ? mediaUrl(entry.image.src) : null;
-
-  return (
-    <article
-      className="absolute inset-x-2 bottom-2 z-[600] max-h-[60%] overflow-y-auto rounded-2xl border border-border bg-card shadow-float sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[360px] sm:max-h-[calc(100%-2rem)]"
-      aria-label={entry.title}
-    >
-      <div className="flex gap-3 p-3 sm:block sm:p-0">
-        {image ? (
-          <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] sm:size-auto sm:w-full sm:rounded-none sm:rounded-t-2xl">
-            <Image src={image} alt={entry.image!.alt || entry.title} fill sizes="(min-width: 640px) 360px, 96px" className="object-cover" />
-          </div>
-        ) : null}
-        <div className="min-w-0 flex-1 sm:p-4">
-          <div className="flex items-start justify-between gap-2">
-            <h2 className="font-display text-xl font-bold leading-tight text-ink">
-              <Link href={href} className="text-ink no-underline hover:underline">
-                {entry.title}
-              </Link>
-            </h2>
-            <button type="button" onClick={onClose} className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-muted" aria-label="Lukk">
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-            <KindBadge kind={entry.kind} />
-            <span>
-              {[entry.region.municipality, entry.region.county].filter(Boolean).join(", ")}
-              {distance !== null ? ` · ${formatDistanceKm(distance)} unna` : null}
-            </span>
-          </p>
-          <EntryMeta entry={entry} className="mt-2" />
-          {warnings.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {warnings.map((tag) => (
-                <TagBadge key={tag} tag={tag} />
-              ))}
-            </div>
-          ) : null}
-          {entry.excerpt ? <p className="mt-2 line-clamp-3 hidden text-sm leading-6 text-foreground/85 sm:block">{entry.excerpt}</p> : null}
-          <div className="mt-3 flex gap-2">
-            <Link href={href} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground no-underline hover:bg-primary/90">
-              Se stedet <ArrowRight className="size-4" aria-hidden />
-            </Link>
-            {entry.lat !== null && entry.lon !== null ? (
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${entry.lat},${entry.lon}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold text-foreground no-underline hover:bg-muted"
-              >
-                <Navigation className="size-4" aria-hidden />
-                Rute
-              </a>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    </article>
   );
 }

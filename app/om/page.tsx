@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, LEVEL_ORDER } from "@/lib/cmas";
-import { formatNumber } from "@/lib/format";
-import { MAX_WALK_DISTANCE } from "@/lib/geo";
-import { TOWNS } from "@/lib/towns";
 import { Footer } from "@/components/footer";
-import { Callout, LevelBadge } from "@/components/ui";
+import { LevelBadge } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Om",
-  description: "Nivåene, hva dybde betyr, hvordan kjøretid og forhold beregnes, datakildene og kontakt.",
+  description: "Om Dykkepedia: nivåene, datakildene og kontakt.",
 };
 
-const CONTACT_EMAIL = "fjernet@example.invalid";
+/** Written as given. The e-mail addresses stay spelled out, out of reach of address harvesters. */
+const CONTACTS: Array<{ label: string; value: string; tel?: string }> = [
+  { label: "NDF sentralbord", value: "(+ 47) 21029000", tel: "+4721029000" },
+  { label: "NDF epost", value: "dykking [@] nif.idrett.no" },
+  { label: "Webmaster telefon", value: "(+ 47) 91 75 22 14", tel: "+4791752214" },
+  { label: "Webmaster epost", value: "skjefstad . joakim [@] gmail.com" },
+];
 
 const CC_BY = (
   <a href="https://creativecommons.org/licenses/by/4.0/deed.no" className="underline">
@@ -66,15 +69,12 @@ export default function AboutPage() {
           <header>
             <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">Om Dykkepedia</h1>
             <p className="mt-4 text-lg leading-8 text-muted-foreground">
-              En åpen wiki om dykkesteder, vrak, klubber og dykking i Norge. Alle kan rette og skrive: trykk <strong className="font-semibold text-ink">Rediger</strong> på en
-              side. Hver versjon lagres, så en endring kan alltid tas tilbake under <strong className="font-semibold text-ink">Historikk</strong>.
+              Vi håper at engasjerte dykkere vil ønske å dele sin kunnskap og erfaringer på Dykkepedia slik at siden kan bli en levende og nyttig dykkewiki. Spennende
+              dykkesteder, informasjon om dykkekurs eller ekspertråd angående dykkeutstyr er typisk godt wiki stoff som mange vil ha glede av.
             </p>
           </header>
 
-          <Callout tone="danger" title="Ved dykkerulykke: ring 113" />
-
           <Section id="nivaer" title="Nivåer">
-            <p>Hvert sted er merket med nivået dykket krever. Flere nivåer vises som et spenn, for eksempel <span className="whitespace-nowrap">★–★★</span>.</p>
             <ul className="divide-y divide-border border-y border-border">
               {LEVEL_ORDER.map((level) => {
                 const info = CMAS_LEVELS[level];
@@ -94,29 +94,6 @@ export default function AboutPage() {
                 );
               })}
             </ul>
-          </Section>
-
-          <Section id="dybde" title="Dybde">
-            <p>
-              Dybde skrives som <strong className="font-semibold text-ink">grunnest–dypest</strong>, for eksempel «5–30 m». «30+ m» betyr 30 meter og dypere. Står det bare
-              ett tall, er det uklart om det er grunnest eller dypest.
-            </p>
-          </Section>
-
-          <Section id="beregninger" title="Beregnede tall">
-            <p>
-              Disse tallene er regnet ut, ikke skrevet inn. De er <strong className="font-semibold text-ink">anslag</strong>.
-            </p>
-            <dl>
-              <Definition term="Kjøretid">
-                Med bil fra sentrum av nærmeste av {TOWNS.length} byer og tettsteder, på OpenStreetMaps veinett. Uten trafikk og ferjer.
-              </Definition>
-              <Definition term="Kjøretid fra deg">Regnes ut når du ber om det. Posisjonen din rundes av til omtrent 1 km i nettleseren før den sendes.</Definition>
-              <Definition term="Gange">
-                Luftlinje fra posisjonen til nærmeste bilvei, pluss 30 %, i 3 km/t. Vises bare for dykk fra land under {formatNumber(MAX_WALK_DISTANCE / 1000)} km fra vei.
-              </Definition>
-              <Definition term="Forhold nå">Modellverdier for nærmeste beregningspunkt. Lokale forhold kan avvike.</Definition>
-            </dl>
           </Section>
 
           <Section id="kilder" title="Data og lisenser">
@@ -152,15 +129,20 @@ export default function AboutPage() {
             </div>
           </Section>
 
-          <Section id="kontakt" title="Kontakt">
-            <p>
-              <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold underline">
-                {CONTACT_EMAIL}
-              </a>
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Feil på en side? Trykk <strong className="font-semibold text-ink">Rediger</strong> og rett den selv.
-            </p>
+          <Section id="kontakt" title="Kontakt oss">
+            <dl>
+              {CONTACTS.map((contact) => (
+                <Definition key={contact.label} term={contact.label}>
+                  {contact.tel ? (
+                    <a href={`tel:${contact.tel}`} className="underline">
+                      {contact.value}
+                    </a>
+                  ) : (
+                    contact.value
+                  )}
+                </Definition>
+              ))}
+            </dl>
           </Section>
         </div>
       </main>

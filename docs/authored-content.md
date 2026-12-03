@@ -2,22 +2,20 @@
 
 Everything a reader sees on the site is either page text from the wiki (the imported pages and every edit since) or text written for the site itself. This file lists the second kind, so it can be reviewed, rewritten or removed. Page text is not listed; it belongs to whoever wrote and edits the pages.
 
-Last reviewed: 2026-12-03.
+Last reviewed: 2026-12-03 (after the release).
 
 ## Still on the site
 
 ### Safety
 
-- `/om` and the footer: "Ved dykkerulykke: ring 113" and "Dykkerulykke? Ring 113". Kept on purpose; this is the only advice the site gives in its own voice.
+- The footer: "Dykkerulykke? Ring 113". This is the only advice the site gives in its own voice. The `/om` callout "Ved dykkerulykke: ring 113" was removed on 2026-12-03 at the owner's request.
 
 ### `/om` (`app/om/page.tsx`)
 
-- Intro: what the site is, that anyone can edit, and that every version is kept under Historikk.
-- Nivåer: one sentence on ranges (★–★★), then one row per level. The level names, depth limits and descriptions come from the wiki's own level category pages. Two parts are authored: the CMAS equivalents "CMAS ★ (P1)", "CMAS ★★ (P2)" and "CMAS ★★★ (P3)" (NDF's course names), and the name "Nivå 3 og opp" (the owner's choice).
-- Dybde: the definition "grunnest–dypest", what "30+ m" means, and what a single number means.
-- Beregnede tall: one definition each for Kjøretid, Kjøretid fra deg, Gange and Forhold nå.
+- Intro: the owner's text inviting divers to share what they know ("Vi håper at engasjerte dykkere …").
+- Nivåer: one row per level. The level names, depth limits and descriptions come from the wiki's own level category pages. Two parts are authored: the CMAS equivalents "CMAS ★ (P1)", "CMAS ★★ (P2)" and "CMAS ★★★ (P3)" (NDF's course names), and the name "Nivå 3 og opp" (the owner's choice).
 - Data og lisenser: the source, use and licence table.
-- Kontakt: the contact email and "Feil på en side? Trykk Rediger og rett den selv."
+- Kontakt oss: the owner's list, as given: NDF sentralbord and NDF epost, and the webmaster's phone and e-mail. The e-mail addresses stay written out ("[@]").
 
 ### Place pages (`components/detail/entry-view.tsx`)
 
@@ -45,6 +43,7 @@ Last reviewed: 2026-12-03.
 
 ### Maps (`components/map/*`)
 
+- `components/entry-preview.tsx` (the card on Kart, shown on hover and for a `?sted=` link): "Sist oppdatert {dato}", and for a link also "Åpne hele siden", Rute and Lukk.
 - `map-view.tsx` (big map): Søk og filtre, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
 - `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
 - The drawing note "Lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
@@ -61,7 +60,7 @@ Last reviewed: 2026-12-03.
 ### Lists and filters
 
 - `components/filter-controls.tsx`: "{nivå} og lettere. Steder uten nivå er skjult."
-- Search placeholders and empty states in `components/overview/overview-view.tsx`.
+- Search placeholders and empty states in `components/overview/overview-view.tsx`, and the row line "Sist oppdatert {dato}".
 - Short tab names on phones: Steder, Vrak, Klubber, Kunnskap (`lib/filters.ts`).
 
 ### Editing
@@ -113,3 +112,9 @@ Last reviewed: 2026-12-03.
 - The second "Rediger siden" link at the bottom of each page. The Rediger button at the top stays, as do "Sist endret" and Historikk.
 - The Kart, Oversikt and Om links in the site footer, which repeated the header.
 - Shortened wording: the 404 sentence, the history intro, the level filter note, the editor help, the save rate-limit error, and on `/om` the Nivåer, Dybde, Beregnede tall and Kontakt sentences.
+
+## Changed on 2026-12-03, after the release
+
+- `/om`: removed the intro, the 113 callout, the Nivåer range sentence ("Hvert sted er merket med nivået dykket krever …"), and the Dybde and Beregnede tall sections. The intro and Kontakt oss now hold the owner's text. The site owner's own e-mail address is no longer on the page.
+- Maps open on OpenStreetMap instead of Kartverket's "Enkel".
+- One click opens a place. On Kart a click on a marker or a list row opens its page, and hovering shows the card. On `/oversikt` each row shows the page's excerpt and "Sist oppdatert". The card's button now says "Åpne hele siden" instead of "Se stedet".

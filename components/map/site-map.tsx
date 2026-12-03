@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatLength, lineLength } from "@/lib/drawing";
 import { cn } from "@/lib/utils";
 import type { MapPoint } from "@/components/map/gl";
-import type { BaseLayer } from "@/components/map/layers";
+import { type BaseLayer, DEFAULT_BASE_LAYER } from "@/components/map/layers";
 import { LayerSwitcher } from "@/components/map/layer-switcher";
 import type { PlanLine } from "@/components/map/site-map-canvas";
 
@@ -79,7 +79,7 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
   const [view, setView] = useState<"inline" | "large">("inline");
   const [tool, setTool] = useState<"pan" | "draw">("pan");
   const [color, setColor] = useState(COLORS[0].value);
-  const [layer, setLayer] = useState<BaseLayer>("enkel");
+  const [layer, setLayer] = useState<BaseLayer>(DEFAULT_BASE_LAYER);
   const [depth, setDepth] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
   const lines = usePlan(point.slug);

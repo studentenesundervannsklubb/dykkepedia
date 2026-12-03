@@ -6,6 +6,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";
 import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
+import { formatDate } from "@/lib/format";
 import { formatDistanceKm, haversineKm } from "@/lib/geo";
 import { mediaUrl } from "@/lib/media-url";
 import { ARTICLE_THEMES, COUNTY_ORDER, TAG_LABEL } from "@/lib/labels";
@@ -216,6 +217,7 @@ function EntryRow({ entry, position }: { entry: EntrySummary; position: [number,
   const warnings = entry.tags.filter((tag) => (WARNING_TAGS as readonly string[]).includes(tag));
   const isBusiness = entry.kind === "club" || entry.kind === "shop";
   const gases = isBusiness ? (["gas", "nitrox", "trimix_gas"] as const).filter((tag) => entry.tags.includes(tag)) : [];
+  const updated = formatDate(entry.updatedAt);
 
   return (
     <li className="border-b border-border/70">
@@ -252,6 +254,8 @@ function EntryRow({ entry, position }: { entry: EntrySummary; position: [number,
               ))}
             </p>
           ) : null}
+          {entry.excerpt ? <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-foreground/85">{entry.excerpt}</p> : null}
+          {updated ? <p className="mt-1 text-xs text-muted-foreground">Sist oppdatert {updated}</p> : null}
         </div>
       </Link>
     </li>

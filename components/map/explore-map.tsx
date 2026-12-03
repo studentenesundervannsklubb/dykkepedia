@@ -8,8 +8,12 @@ import { USER_COLOR, storeView, type BaseLayer, type Bounds, type MapView } from
 
 type Props = {
   entries: EntrySummary[];
+  /** Drawn large: the hovered place, or the one a link named. */
   selected: string | null;
+  /** A click on empty map. */
   onSelect: (slug: string | null) => void;
+  onOpen: (slug: string) => void;
+  onHover: (slug: string | null) => void;
   onBoundsChange: (bounds: Bounds) => void;
   initialView: MapView;
   focus: { lat: number; lon: number; zoom: number; key: number } | null;
@@ -21,12 +25,12 @@ type Props = {
 const SYMBOL_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": true } as const;
 
 /** The big map: every entry as a GPU-drawn marker, clustered when zoomed out. */
-export function ExploreMap({ entries, selected, onSelect, onBoundsChange, initialView, focus, userPosition, layer, depth }: Props) {
+export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBoundsChange, initialView, focus, userPosition, layer, depth }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
-  const callbacks = useRef({ onSelect, onBoundsChange });
-  callbacks.current = { onSelect, onBoundsChange };
+  const callbacks = useRef({ onSelect, onOpen, onHover, onBoundsChange });
+  callbacks.current = { onSelect, onOpen, onHover, onBoundsChange };
   const settings = useRef({ initialView, layer, depth });
 
   useEffect(() => {
@@ -83,7 +87,7 @@ export function ExploreMap({ entries, selected, onSelect, onBoundsChange, initia
           .catch(() => undefined);
         return;
       }
-      callbacks.current.onSelect(String(hit.properties.slug));
+      callbacks.current.onOpen(String(hit.properties.slug));
     });
 
     for (const id of ["points", "selected", "clusters"]) {
@@ -91,12 +95,14 @@ export function ExploreMap({ entries, selected, onSelect, onBoundsChange, initia
       map.on("mouseleave", id, () => {
         map.getCanvas().style.cursor = "";
         hover.remove();
+        callbacks.current.onHover(null);
       });
     }
     for (const id of ["points", "selected"]) {
       map.on("mousemove", id, (event) => {
         const feature = event.features?.[0];
         if (!feature) return;
+        callbacks.current.onHover(String(feature.properties.slug));
         hover
           .setLngLat((feature.geometry as GeoJSON.Point).coordinates as [number, number])
           .setText(String(feature.properties.title))

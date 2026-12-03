@@ -9,7 +9,16 @@ export type BaseLayer = "enkel" | "topo" | "osm";
 
 const KARTVERKET = '© <a href="https://www.kartverket.no/">Kartverket</a>';
 
+/** The layer every map opens with. Listed first in the switcher. */
+export const DEFAULT_BASE_LAYER: BaseLayer = "osm";
+
 export const BASE_LAYERS: Record<BaseLayer, { label: string; tiles: string; attribution: string; maxzoom: number }> = {
+  osm: {
+    label: "OpenStreetMap",
+    tiles: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxzoom: 19,
+  },
   enkel: {
     label: "Enkel",
     tiles: "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png",
@@ -21,12 +30,6 @@ export const BASE_LAYERS: Record<BaseLayer, { label: string; tiles: string; attr
     tiles: "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png",
     attribution: KARTVERKET,
     maxzoom: 18,
-  },
-  osm: {
-    label: "OpenStreetMap",
-    tiles: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxzoom: 19,
   },
 };
 
