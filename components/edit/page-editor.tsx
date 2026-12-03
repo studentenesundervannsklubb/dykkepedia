@@ -15,13 +15,16 @@ import { type Registry, TextEditor } from "@/components/edit/text-editor";
 import { type PageTitle, Toolbar } from "@/components/edit/toolbar";
 
 type Props = {
-  slug: string;
+  /** The page being edited; null for a new page, which is created by the first save. */
+  slug: string | null;
   doc: PageDoc;
-  /** The version being edited; null when it is the imported one. */
+  /** The version being edited; null when it is the imported one (or a new page). */
   parentId: number | null;
   canSave: boolean;
   /** Every page, for links. */
   titles: PageTitle[];
+  /** For a new page: back to choosing its name and kind. */
+  onBack?: () => void;
 };
 
 type Status = { kind: "idle" } | { kind: "busy"; action: "preview" | "save" } | { kind: "error"; message: string } | { kind: "stale"; message: string };
@@ -38,10 +41,12 @@ const SAVE_BLOCKERS: Record<string, string> = {
   draughtM: "dypgåendet",
 };
 
-export function PageEditor({ slug, doc, parentId, canSave, titles }: Props) {
+export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Props) {
   const router = useRouter();
   const ids = { comment: useId(), trap: useId() };
-  const pageHref = `/wiki/${encodeURIComponent(slug)}`;
+  const creating = slug === null;
+  const pageHref = slug === null ? null : `/wiki/${encodeURIComponent(slug)}`;
+  const apiUrl = slug === null ? "/api/pages" : `/api/pages/${encodeURIComponent(slug)}`;
   const kind = doc.kind;
   const outline = SECTION_OUTLINES[kind];
 
@@ -75,13 +80,13 @@ export function PageEditor({ slug, doc, parentId, canSave, titles }: Props) {
 
   const json = useCallback((key: string) => editors.current.get(key)?.getJSON() ?? initial.get(key), [initial]);
   const assemble = useCallback((from: Draft) => finishEditing(doc, from, json), [doc, json]);
-  // What saving untouched would send; anything else is a change.
+  // What saving untouched would send; anything else is a change. A new page can always be saved.
   const baseline = useMemo(() => JSON.stringify(finishEditing(doc, startDraft, (key) => initial.get(key))), [doc, startDraft, initial]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDirty(JSON.stringify(assemble(draft)) !== baseline), 200);
+    const timer = window.setTimeout(() => setDirty(creating || JSON.stringify(assemble(draft)) !== baseline), 200);
     return () => window.clearTimeout(timer);
-  }, [assemble, baseline, draft, version]);
+  }, [assemble, baseline, creating, draft, version]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -112,12 +117,12 @@ export function PageEditor({ slug, doc, parentId, canSave, titles }: Props) {
   })();
 
   const post = async (body: Record<string, unknown>) => {
-    const response = await fetch(`/api/pages/${encodeURIComponent(slug)}`, {
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...body, website: trap }),
+      body: JSON.stringify({ ...body, ...(creating ? { kind: doc.kind, title: doc.title } : {}), website: trap }),
     });
-    const data = (await response.json().catch(() => ({}))) as { error?: string; detail?: EntryDetail; id?: number };
+    const data = (await response.json().catch(() => ({}))) as { error?: string; detail?: EntryDetail; id?: number; slug?: string };
     return { response, data };
   };
 
@@ -139,10 +144,10 @@ export function PageEditor({ slug, doc, parentId, canSave, titles }: Props) {
     setStatus({ kind: "busy", action: "save" });
     try {
       const { response, data } = await post({ doc: assemble(draft), comment, parent: parentId });
-      if (response.status === 409) return setStatus({ kind: "stale", message: data.error ?? "Siden er endret etter at du begynte å redigere." });
+      if (response.status === 409 && !creating) return setStatus({ kind: "stale", message: data.error ?? "Siden er endret etter at du begynte å redigere." });
       if (!response.ok) throw new Error(data.error ?? "Kunne ikke lagre.");
       setDirty(false);
-      router.push(pageHref);
+      router.push(pageHref ?? `/wiki/${encodeURIComponent(data.slug ?? doc.title.replace(/\s+/g, "_"))}`);
       router.refresh();
     } catch (error) {
       setStatus({ kind: "error", message: error instanceof Error ? error.message : "Kunne ikke lagre." });
@@ -155,16 +160,29 @@ export function PageEditor({ slug, doc, parentId, canSave, titles }: Props) {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6">
       <nav aria-label="Brødsmulesti" className="text-sm text-muted-foreground">
-        <Link href={pageHref} className="hover:text-foreground hover:underline">
-          ← {doc.title}
-        </Link>
+        {pageHref ? (
+          <Link href={pageHref} className="hover:text-foreground hover:underline">
+            ← {doc.title}
+          </Link>
+        ) : (
+          <button type="button" onClick={onBack} className="hover:text-foreground hover:underline">
+            ← Endre navn, type eller posisjon
+          </button>
+        )}
       </nav>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Rediger {doc.title}</h1>
-        <Link href={`${pageHref}/historikk`} className="text-sm font-semibold text-link underline underline-offset-2">
-          Historikk
-        </Link>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{creating ? `Ny side: ${doc.title}` : `Rediger ${doc.title}`}</h1>
+        {pageHref ? (
+          <Link href={`${pageHref}/historikk`} className="text-sm font-semibold text-link underline underline-offset-2">
+            Historikk
+          </Link>
+        ) : null}
       </div>
+      {creating ? (
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          Fyll inn det du vet. Siden lages når du lagrer, og alle kan rette og fylle på senere. Tomme deler vises ikke.
+        </p>
+      ) : null}
 
       <div className="mt-6 flex gap-1 border-b border-border" role="tablist" aria-label="Visning">
         {(
@@ -264,7 +282,7 @@ export function PageEditor({ slug, doc, parentId, canSave, titles }: Props) {
             <label htmlFor={ids.trap}>Ikke fyll ut</label>
             <input id={ids.trap} tabIndex={-1} autoComplete="off" value={trap} onChange={(event) => setTrap(event.target.value)} />
           </div>
-          <Link href={pageHref} className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
+          <Link href={pageHref ?? "/"} className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
             Avbryt
           </Link>
           <button
@@ -273,7 +291,7 @@ export function PageEditor({ slug, doc, parentId, canSave, titles }: Props) {
             disabled={busy || !dirty || !canSave}
             className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {status.kind === "busy" && status.action === "save" ? "Lagrer …" : "Lagre"}
+            {status.kind === "busy" && status.action === "save" ? "Lagrer …" : creating ? "Lag siden" : "Lagre"}
           </button>
         </div>
         {!canSave ? <p className="mt-2 text-sm text-danger-ink">Lagring er ikke satt opp på denne serveren.</p> : null}

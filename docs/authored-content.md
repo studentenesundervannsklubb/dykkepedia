@@ -71,6 +71,9 @@ Last reviewed: 2026-12-03 (after the release).
 - `components/edit/toolbar.tsx`: button names, the link, source and video panels and their hints ("Ingen side heter …").
 - `components/edit/node-views.tsx`: the footnote ("kilde") popover and the labels on pictures, tables and videos ("kan flyttes eller fjernes").
 - `lib/doc/validate.ts`: the reasons a save is refused.
+- `components/edit/new-page.tsx` (`/ny`): "Legg til en side", the intro, the five kinds and their one-line descriptions, example names, the name rules ("Navnet blir adressen …"), the taken and similar-name notices, the position help and "Finnes det allerede? …".
+- `lib/doc/new-page.ts`: what a name may not contain. `app/api/pages/route.ts`: the create errors.
+- `components/site-header.tsx`: the "Legg til" menu item. `app/not-found.tsx`: "Legg til en side".
 - `app/wiki/[slug]/historikk/page.tsx`: "Nyeste først. Gjenopprett lager en ny versjon, så ingenting slettes."
   - Row labels: "Første versjon" with "Fra den gamle Dykkepedia" for imported pages, "Siden ble opprettet" for pages made on the site, "Uten kommentar", "Nå". "Vis" shows a version as the page looked.
   - Automatic restore comments: "Tilbake til den første versjonen" and "Tilbake til versjon n".

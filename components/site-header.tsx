@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/", label: "Kart", match: (path: string) => path === "/" },
   { href: "/oversikt", label: "Oversikt", match: (path: string) => path.startsWith("/oversikt") || path.startsWith("/wiki/") },
+  { href: "/ny", label: "Legg til", match: (path: string) => path.startsWith("/ny") },
   { href: "/om", label: "Om", match: (path: string) => path.startsWith("/om") },
 ];
 

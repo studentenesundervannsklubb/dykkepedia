@@ -105,11 +105,18 @@ export async function revisionDoc(slug: string, id: number): Promise<PageDoc | n
  */
 export async function createdSlug(requested: string): Promise<string | null> {
   const key = lookupKey(requested);
-  const result = await (await db()).execute({
-    sql: "select slug from revisions where lower(replace(slug, '_', ' ')) = ? order by id limit 1",
-    args: [key],
-  });
-  return result.rows[0] ? String(result.rows[0].slug) : null;
+  const client = await db();
+  let decoded = requested;
+  try {
+    decoded = decodeURIComponent(requested);
+  } catch {
+    // keep as is
+  }
+  const exact = await client.execute({ sql: "select slug from revisions where slug = ? limit 1", args: [decoded.trim().replace(/[\s_]+/g, "_")] });
+  if (exact.rows[0]) return String(exact.rows[0].slug);
+  // SQLite's lower() only knows A–Z, so names with Æ, Ø or Å are compared here.
+  const all = await client.execute("select distinct slug from revisions");
+  return all.rows.map((row) => String(row.slug)).find((slug) => lookupKey(slug) === key) ?? null;
 }
 
 export class StaleEditError extends Error {
