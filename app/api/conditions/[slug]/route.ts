@@ -16,6 +16,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   });
 
   return NextResponse.json(conditions, {
-    headers: { "cache-control": "public, max-age=300, s-maxage=900, stale-while-revalidate=3600" },
+    headers: { "cache-control": "public, max-age=900, s-maxage=3600, stale-while-revalidate=86400" },
   });
 }

@@ -59,6 +59,14 @@ export type Conditions = {
 export type ConditionsOptions = { freshwater?: boolean; abroad?: boolean };
 
 const MET_UA = process.env.MET_USER_AGENT ?? "dykkepedia/1.0";
+
+/*
+ * How long each source is reused before it is fetched again (Next's data
+ * cache, shared by every visitor). Tide predictions and past weather do not
+ * change; forecasts are renewed about hourly, observed water level as it comes.
+ */
+const HOUR = 3600;
+const DAY = 24 * HOUR;
 const TIMEZONE = "Europe/Oslo";
 
 async function fetchJson<T>(url: string, revalidate: number, headers: Record<string, string> = {}): Promise<T> {
@@ -91,7 +99,7 @@ type MetWeatherData = {
 
 export async function fetchForecast(lat: number, lon: number): Promise<ForecastHour[]> {
   const url = `https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${coord(lat)}&lon=${coord(lon)}`;
-  const data = await fetchJson<MetTimeseries<MetWeatherData>>(url, 1800, { "user-agent": MET_UA });
+  const data = await fetchJson<MetTimeseries<MetWeatherData>>(url, HOUR, { "user-agent": MET_UA });
   const horizon = Date.now() + 72 * 3600 * 1000;
   return data.properties.timeseries
     .filter((entry) => Date.parse(entry.time) <= horizon && Date.parse(entry.time) >= Date.now() - 3600 * 1000)
@@ -114,7 +122,7 @@ export async function fetchForecast(lat: number, lon: number): Promise<ForecastH
 
 export async function fetchOcean(lat: number, lon: number): Promise<OceanHour[]> {
   const url = `https://api.met.no/weatherapi/oceanforecast/2.0/complete?lat=${coord(lat)}&lon=${coord(lon)}`;
-  const data = await fetchJson<MetTimeseries<{ instant: { details: Record<string, number> } }>>(url, 3600, { "user-agent": MET_UA });
+  const data = await fetchJson<MetTimeseries<{ instant: { details: Record<string, number> } }>>(url, 3 * HOUR, { "user-agent": MET_UA });
   const horizon = Date.now() + 72 * 3600 * 1000;
   return data.properties.timeseries
     .filter((entry) => Date.parse(entry.time) <= horizon && Date.parse(entry.time) >= Date.now() - 3600 * 1000)
@@ -165,8 +173,8 @@ export async function fetchTide(lat: number, lon: number): Promise<Tide | { unav
   const base = `https://vannstand.kartverket.no/tideapi.php?tide_request=locationdata&lat=${coord(lat)}&lon=${coord(lon)}&refcode=CD&lang=nb&dst=1`;
   const window = `&fromtime=${addDays(today, -1)}T00:00&totime=${addDays(today, 3)}T00:00`;
   const [extremesXml, seriesXml] = await Promise.all([
-    fetchText(`${base}&datatype=TAB&interval=10${window}`, 21600),
-    fetchText(`${base}&datatype=ALL&interval=30&fromtime=${addDays(today, -1)}T00:00&totime=${addDays(today, 2)}T00:00`, 1800),
+    fetchText(`${base}&datatype=TAB&interval=10${window}`, DAY),
+    fetchText(`${base}&datatype=ALL&interval=30&fromtime=${addDays(today, -1)}T00:00&totime=${addDays(today, 2)}T00:00`, HOUR),
   ]);
   const extremes = parseTideXml(extremesXml);
   if (extremes.nodata) return { unavailable: "Ingen tidevannsdata for dette stedet (for langt fra kysten)." };
@@ -197,7 +205,7 @@ export async function fetchHistory(lat: number, lon: number): Promise<HistoryDay
     `https://api.open-meteo.com/v1/forecast?latitude=${coord(lat)}&longitude=${coord(lon)}` +
     `&daily=precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_max,temperature_2m_min` +
     `&past_days=7&forecast_days=1&timezone=Europe%2FOslo&wind_speed_unit=ms`;
-  const data = await fetchJson<OpenMeteoDaily>(url, 10800);
+  const data = await fetchJson<OpenMeteoDaily>(url, 12 * HOUR);
   const daily = data.daily ?? {};
   const dates = (daily.time ?? []) as string[];
   const today = osloDate(new Date());
@@ -218,7 +226,7 @@ export async function fetchSeaTempHistory(lat: number, lon: number): Promise<Sea
   const url =
     `https://marine-api.open-meteo.com/v1/marine?latitude=${coord(lat)}&longitude=${coord(lon)}` +
     `&hourly=sea_surface_temperature&past_days=30&forecast_days=1&timezone=Europe%2FOslo&cell_selection=sea`;
-  const data = await fetchJson<OpenMeteoHourly>(url, 21600);
+  const data = await fetchJson<OpenMeteoHourly>(url, DAY);
   const times = data.hourly?.time ?? [];
   const values = data.hourly?.sea_surface_temperature ?? [];
   const byDay = new Map<string, number[]>();

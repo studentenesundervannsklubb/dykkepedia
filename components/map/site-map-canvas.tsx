@@ -4,8 +4,7 @@ import { Marker, Popup } from "maplibre-gl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatLength, lineLength, tidyStroke, type XY } from "@/lib/drawing";
-import { EMPTY, createMap, markerImageId, pointsToGeoJSON, setBaseLayer, setDepthVisible, type GeoJSONSource, type MapLibreMap, type MapPoint } from "@/components/map/gl";
-import type { BaseLayer } from "@/components/map/layers";
+import { EMPTY, createMap, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap, type MapPoint } from "@/components/map/gl";
 
 export type PlanLine = { id: string; color: string; coordinates: XY[] };
 
@@ -17,8 +16,6 @@ type Props = {
   color: string;
   lines: PlanLine[];
   onAddLine: (line: PlanLine) => void;
-  layer: BaseLayer;
-  depth: boolean;
 };
 
 const SYMBOL_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": true } as const;
@@ -31,18 +28,18 @@ function lineFeatures(lines: PlanLine[]): GeoJSON.FeatureCollection {
 }
 
 /** The map on a place's page: the place, its neighbours, and the visitor's own planning lines. */
-export function SiteMapCanvas({ point, nearby, expanded, drawing, color, lines, onAddLine, layer, depth }: Props) {
+export function SiteMapCanvas({ point, nearby, expanded, drawing, color, lines, onAddLine }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
   const router = useRouter();
   const live = useRef({ color, onAddLine, router });
   live.current = { color, onAddLine, router };
-  const start = useRef({ point, nearby, layer, depth });
+  const start = useRef({ point, nearby });
 
   useEffect(() => {
-    const { point: place, nearby: neighbours, layer: startLayer, depth: startDepth } = start.current;
-    const map = createMap(container.current!, { center: [place.lat, place.lon], zoom: 13.5, layer: startLayer, depth: startDepth, cooperative: true });
+    const { point: place, nearby: neighbours } = start.current;
+    const map = createMap(container.current!, { center: [place.lat, place.lon], zoom: 13.5, cooperative: true });
     mapRef.current = map;
     const hover = new Popup({ closeButton: false, closeOnClick: false, offset: 14, className: "dk-hover", maxWidth: "240px" });
 
@@ -116,16 +113,6 @@ export function SiteMapCanvas({ point, nearby, expanded, drawing, color, lines, 
     return () => markers.forEach((marker) => marker.remove());
   }, [lines, ready]);
 
-  useEffect(() => {
-    if (ready && mapRef.current && layer !== start.current.layer) {
-      setBaseLayer(mapRef.current, layer);
-      start.current.layer = layer;
-    }
-  }, [layer, ready]);
-
-  useEffect(() => {
-    if (ready && mapRef.current) setDepthVisible(mapRef.current, depth);
-  }, [depth, ready]);
 
   // Freehand drawing: while active, a pointer drag draws instead of panning.
   useEffect(() => {

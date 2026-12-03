@@ -16,7 +16,7 @@ export function Footer() {
           </p>
         </div>
         <p className="max-w-xs leading-6 text-muted-foreground">
-          Kart © Kartverket og OpenStreetMap. Vær og hav: MET Norway, Open-Meteo. Tidevann: Kartverket. <Link href="/om#kilder" className="underline">Lisenser</Link>
+          Kart © OpenStreetMap. Sjødybder og tidevann: Kartverket. Vær og hav: MET Norway, Open-Meteo. <Link href="/om#kilder" className="underline">Lisenser</Link>
         </p>
       </div>
     </footer>

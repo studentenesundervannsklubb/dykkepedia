@@ -15,8 +15,7 @@ import { EntryPreview } from "@/components/entry-preview";
 import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
 import { KindBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
-import { type BaseLayer, type Bounds, DEFAULT_BASE_LAYER, type MapView as View, readStoredView } from "@/components/map/layers";
-import { LayerSwitcher } from "@/components/map/layer-switcher";
+import { type Bounds, type MapView as View, readStoredView } from "@/components/map/layers";
 
 const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mod) => mod.ExploreMap), {
   ssr: false,
@@ -32,8 +31,6 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const linked = params.get("sted");
   const [hovered, setHovered] = useState<string | null>(null);
   const selected = hovered ?? linked;
-  const [layer, setLayer] = useState<BaseLayer>(DEFAULT_BASE_LAYER);
-  const [depth, setDepth] = useState(true);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
@@ -160,8 +157,6 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           initialView={initialView}
           focus={focus}
           userPosition={userPosition}
-          layer={layer}
-          depth={depth}
         />
 
         {/* Mobile search and chips */}
@@ -183,7 +178,6 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
 
         {/* Map tools */}
         <div className="absolute right-3 top-[7.5rem] z-[500] flex flex-col items-end gap-2 lg:top-3">
-          <LayerSwitcher layer={layer} onChange={setLayer} depth={depth} onDepthChange={setDepth} />
           <button
             type="button"
             onClick={locate}

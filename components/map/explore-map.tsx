@@ -3,8 +3,8 @@
 import { Popup } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { EntrySummary } from "@/lib/content/types";
-import { EMPTY, createMap, markerImageId, pointsToGeoJSON, setBaseLayer, setDepthVisible, type GeoJSONSource, type MapLibreMap } from "@/components/map/gl";
-import { USER_COLOR, storeView, type BaseLayer, type Bounds, type MapView } from "@/components/map/layers";
+import { EMPTY, createMap, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap } from "@/components/map/gl";
+import { USER_COLOR, storeView, type Bounds, type MapView } from "@/components/map/layers";
 
 type Props = {
   entries: EntrySummary[];
@@ -18,24 +18,22 @@ type Props = {
   initialView: MapView;
   focus: { lat: number; lon: number; zoom: number; key: number } | null;
   userPosition: [number, number] | null;
-  layer: BaseLayer;
-  depth: boolean;
 };
 
 const SYMBOL_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": true } as const;
 
 /** The big map: every entry as a GPU-drawn marker, clustered when zoomed out. */
-export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBoundsChange, initialView, focus, userPosition, layer, depth }: Props) {
+export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBoundsChange, initialView, focus, userPosition }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
   const callbacks = useRef({ onSelect, onOpen, onHover, onBoundsChange });
   callbacks.current = { onSelect, onOpen, onHover, onBoundsChange };
-  const settings = useRef({ initialView, layer, depth });
+  const settings = useRef({ initialView });
 
   useEffect(() => {
-    const { initialView: view, layer: startLayer, depth: startDepth } = settings.current;
-    const map = createMap(container.current!, { center: view.center, zoom: view.zoom, layer: startLayer, depth: startDepth });
+    const view = settings.current.initialView;
+    const map = createMap(container.current!, { center: view.center, zoom: view.zoom });
     mapRef.current = map;
     const hover = new Popup({ closeButton: false, closeOnClick: false, offset: 18, className: "dk-hover", maxWidth: "260px" });
 
@@ -160,16 +158,6 @@ export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBou
     map.flyTo({ center: [focus.lon, focus.lat], zoom: Math.max(map.getZoom(), focus.zoom), duration: 700, essential: true });
   }, [focus]);
 
-  useEffect(() => {
-    if (ready && mapRef.current && layer !== settings.current.layer) {
-      setBaseLayer(mapRef.current, layer);
-      settings.current.layer = layer;
-    }
-  }, [layer, ready]);
-
-  useEffect(() => {
-    if (ready && mapRef.current) setDepthVisible(mapRef.current, depth);
-  }, [depth, ready]);
 
   return <div ref={container} className="h-full w-full" />;
 }

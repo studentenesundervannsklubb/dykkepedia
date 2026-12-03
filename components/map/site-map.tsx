@@ -6,8 +6,6 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatLength, lineLength } from "@/lib/drawing";
 import { cn } from "@/lib/utils";
 import type { MapPoint } from "@/components/map/gl";
-import { type BaseLayer, DEFAULT_BASE_LAYER } from "@/components/map/layers";
-import { LayerSwitcher } from "@/components/map/layer-switcher";
 import type { PlanLine } from "@/components/map/site-map-canvas";
 
 const SiteMapCanvas = dynamic(() => import("@/components/map/site-map-canvas").then((mod) => mod.SiteMapCanvas), {
@@ -79,8 +77,6 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
   const [view, setView] = useState<"inline" | "large">("inline");
   const [tool, setTool] = useState<"pan" | "draw">("pan");
   const [color, setColor] = useState(COLORS[0].value);
-  const [layer, setLayer] = useState<BaseLayer>(DEFAULT_BASE_LAYER);
-  const [depth, setDepth] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
   const lines = usePlan(point.slug);
   const expanded = view === "large";
@@ -187,14 +183,9 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
           color={color}
           lines={lines}
           onAddLine={(line) => writePlan(point.slug, [...lines, line])}
-          layer={layer}
-          depth={depth}
         />
         {expanded ? (
           <>
-            <div className="absolute right-3 top-3 z-10">
-              <LayerSwitcher layer={layer} onChange={setLayer} depth={depth} onDepthChange={setDepth} />
-            </div>
             <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[16rem] rounded-lg bg-card/95 px-3 py-2 text-xs leading-5 text-muted-foreground shadow-panel">
               {lines.length > 0 ? (
                 <>

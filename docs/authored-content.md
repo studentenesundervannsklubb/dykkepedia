@@ -47,7 +47,7 @@ Last reviewed: 2026-12-03 (after the release).
 - `map-view.tsx` (big map): Søk og filtre, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
 - `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
 - The drawing note "Lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
-- The depth layer label "Sjødybde: Vises når du zoomer inn. Ikke for navigasjon.", and the depth credit "ikke for navigasjon".
+- The depth credit "ikke for navigasjon" in the map attribution.
 
 ### Labels and groupings (`lib/labels.ts`, `lib/weather-symbols.ts`)
 
@@ -116,5 +116,5 @@ Last reviewed: 2026-12-03 (after the release).
 ## Changed on 2026-12-03, after the release
 
 - `/om`: removed the intro, the 113 callout, the Nivåer range sentence ("Hvert sted er merket med nivået dykket krever …"), and the Dybde and Beregnede tall sections. The intro and Kontakt oss now hold the owner's text. The site owner's own e-mail address is no longer on the page.
-- Maps open on OpenStreetMap instead of Kartverket's "Enkel".
+- Maps show only OpenStreetMap, with sea depth always on. The layer menu (Enkel, Topo, OpenStreetMap, Sjødybde) is gone.
 - One click opens a place. On Kart a click on a marker or a list row opens its page, and hovering shows the card. On `/oversikt` each row shows the page's excerpt and "Sist oppdatert". The card's button now says "Åpne hele siden" instead of "Se stedet".

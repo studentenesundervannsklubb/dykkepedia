@@ -17,7 +17,7 @@ import {
 } from "maplibre-gl";
 import type { CmasLevel } from "@/lib/cmas";
 import type { EntryKind } from "@/lib/content/types";
-import { BASE_LAYERS, DEPTH_LAYER, INK, KIND_COLOR, LEVEL_COLOR, type BaseLayer } from "@/components/map/layers";
+import { BASE_LAYER, DEPTH_LAYER, INK, KIND_COLOR, LEVEL_COLOR } from "@/components/map/layers";
 
 export type { GeoJSONSource, MapLibreMap };
 
@@ -25,14 +25,14 @@ export type MapPoint = { slug: string; title: string; kind: EntryKind; level: Cm
 
 let workerReady = false;
 
-export function createMap(container: HTMLElement, options: { center: [number, number]; zoom: number; layer: BaseLayer; depth: boolean; cooperative?: boolean }) {
+export function createMap(container: HTMLElement, options: { center: [number, number]; zoom: number; cooperative?: boolean }) {
   if (!workerReady) {
     setWorkerUrl(`${window.location.origin}/vendor/maplibre-gl-worker.mjs`);
     workerReady = true;
   }
   const map = new MapLibreMap({
     container,
-    style: baseStyle(options.layer, options.depth),
+    style: baseStyle(),
     center: [options.center[1], options.center[0]],
     zoom: options.zoom,
     minZoom: 2,
@@ -63,8 +63,9 @@ export function createMap(container: HTMLElement, options: { center: [number, nu
   return map;
 }
 
-function baseStyle(layer: BaseLayer, depth: boolean): StyleSpecification {
-  const base = BASE_LAYERS[layer];
+/** OpenStreetMap with sea depth on top: depth bands and contours from zoom 12, soundings from 15. */
+function baseStyle(): StyleSpecification {
+  const base = BASE_LAYER;
   return {
     version: 8,
     sources: {
@@ -74,22 +75,10 @@ function baseStyle(layer: BaseLayer, depth: boolean): StyleSpecification {
     },
     layers: [
       { id: "base", type: "raster", source: "base" },
-      { id: "depth", type: "raster", source: "depth", minzoom: DEPTH_LAYER.minzoom, layout: { visibility: depth ? "visible" : "none" }, paint: { "raster-opacity": 0.85 } },
-      { id: "soundings", type: "raster", source: "soundings", minzoom: DEPTH_LAYER.soundingsMinzoom, layout: { visibility: depth ? "visible" : "none" } },
+      { id: "depth", type: "raster", source: "depth", minzoom: DEPTH_LAYER.minzoom, paint: { "raster-opacity": 0.85 } },
+      { id: "soundings", type: "raster", source: "soundings", minzoom: DEPTH_LAYER.soundingsMinzoom },
     ],
   };
-}
-
-export function setBaseLayer(map: MapLibreMap, layer: BaseLayer) {
-  const base = BASE_LAYERS[layer];
-  if (map.getLayer("base")) map.removeLayer("base");
-  if (map.getSource("base")) map.removeSource("base");
-  map.addSource("base", { type: "raster", tiles: [base.tiles], tileSize: 256, maxzoom: base.maxzoom, attribution: base.attribution });
-  map.addLayer({ id: "base", type: "raster", source: "base" }, map.getStyle().layers[0]?.id);
-}
-
-export function setDepthVisible(map: MapLibreMap, visible: boolean) {
-  for (const id of ["depth", "soundings"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
 }
 
 /* Marker images ------------------------------------------------------------ */
