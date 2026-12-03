@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Globe, History, Mail, MapPin, Navigation, Pencil, Phone, X } from "lucide-react";
+import { Check, ExternalLink, Globe, History, Mail, MapPin, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, depthExceedsLevel } from "@/lib/cmas";
@@ -31,6 +31,8 @@ function withoutImage(blocks: Block[], src: string | undefined): Block[] {
 }
 
 const WARNING_TAGS: Tag[] = ["diving_banned", "not_diveable", "not_found", "closed"];
+/** Shown in the Gassfylling list when the page has one, so not repeated as chips. */
+const GAS_TAGS: Tag[] = ["gas", "nitrox", "trimix_gas"];
 
 /** Infobox fields the key facts or the map column already show. */
 const SHOWN_ELSEWHERE = new Set(["dykkedybde", "tilgjengelighet", "parkering", "liv", "gps"]);
@@ -53,7 +55,7 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
   const place = [region?.municipality, region?.county].filter(Boolean).join(", ");
   const hasPosition = page.lat !== null && page.lon !== null;
   const freshwater = page.tags.includes("freshwater") || page.tags.includes("altitude");
-  const infoTags = page.tags.filter((tag) => !WARNING_TAGS.includes(tag));
+  const infoTags = page.tags.filter((tag) => !WARNING_TAGS.includes(tag) && !(page.gas && GAS_TAGS.includes(tag)));
   const blocks = withoutImage(page.blocks, page.image?.src);
   const editHref = `/wiki/${encodeURIComponent(page.slug)}/rediger`;
 
@@ -73,7 +75,7 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
         <div className="min-w-0 max-w-3xl">
           <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{page.title}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <KindBadge kind={page.kind} className="text-xs normal-case tracking-normal" />
+            <KindBadge kind={page.kind} />
             {place ? (
               <span className="inline-flex items-center gap-1">
                 <MapPin className="size-4" aria-hidden />
@@ -109,7 +111,17 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
         <aside className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Kart og kontakt">
           {hasPosition ? (
             <PositionBlock page={page} summary={summary} nearby={nearby} preview={preview} />
-          ) : null}
+          ) : preview ? null : (
+            <div className="grid aspect-[4/3] place-items-center rounded-xl border border-dashed border-border px-6 text-center text-sm text-muted-foreground">
+              <p>
+                <MapPinOff className="mx-auto mb-2 size-5" aria-hidden />
+                Ingen posisjon.{" "}
+                <Link href={editHref} className="font-semibold text-link underline underline-offset-2">
+                  Legg den til
+                </Link>
+              </p>
+            </div>
+          )}
           {page.image ? <HeroImage image={page.image} caption={page.imageCaption} sizes="(min-width: 1024px) 340px, 100vw" preload={!hasPosition} /> : null}
           {page.contact ? <ContactBlock page={page} /> : null}
         </aside>
@@ -423,11 +435,11 @@ function GasAndHours({ page }: { page: EntryDetail }) {
       {page.openingHours.length > 0 ? (
         <section>
           <h2 className="text-sm font-semibold text-ink">Åpningstider</h2>
-          <dl className="mt-2 space-y-1 text-sm">
+          <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
             {page.openingHours.map((row) => (
-              <div key={row.label} className="flex justify-between gap-4">
+              <div key={row.label} className="contents">
                 <dt className="text-muted-foreground">{row.label}</dt>
-                <dd className="text-right font-semibold tabular">{row.value}</dd>
+                <dd className="text-foreground tabular">{row.value}</dd>
               </div>
             ))}
           </dl>

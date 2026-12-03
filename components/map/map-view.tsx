@@ -133,7 +133,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate font-semibold text-ink">{entry.title}</span>
-                  <KindBadge kind={entry.kind} className="shrink-0 text-[10px]" />
+                  <KindBadge kind={entry.kind} className="shrink-0" />
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {[entry.region.municipality, entry.region.county].filter(Boolean).join(", ")}
@@ -190,7 +190,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           </button>
         </div>
 
-        <span className="absolute bottom-6 left-3 z-[400] rounded-full bg-card/95 px-3 py-1 text-xs font-semibold shadow-panel tabular lg:hidden">
+        <span className="absolute bottom-3 left-1/2 z-[400] -translate-x-1/2 rounded-full bg-card/95 px-3 py-1 text-xs font-semibold shadow-panel tabular lg:hidden">
           {filtered.length} treff
         </span>
 
@@ -237,19 +237,21 @@ function Preview({ entry, userPosition, onClose }: { entry: EntrySummary; userPo
         ) : null}
         <div className="min-w-0 flex-1 sm:p-4">
           <div className="flex items-start justify-between gap-2">
-            <KindBadge kind={entry.kind} />
+            <h2 className="font-display text-xl font-bold leading-tight text-ink">
+              <Link href={href} className="text-ink no-underline hover:underline">
+                {entry.title}
+              </Link>
+            </h2>
             <button type="button" onClick={onClose} className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-muted" aria-label="Lukk">
               <X className="size-4" aria-hidden />
             </button>
           </div>
-          <h2 className="mt-0.5 font-display text-xl font-bold leading-tight text-ink">
-            <Link href={href} className="text-ink no-underline hover:underline">
-              {entry.title}
-            </Link>
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {[entry.region.municipality, entry.region.county].filter(Boolean).join(", ")}
-            {distance !== null ? ` · ${formatDistanceKm(distance)} unna` : null}
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <KindBadge kind={entry.kind} />
+            <span>
+              {[entry.region.municipality, entry.region.county].filter(Boolean).join(", ")}
+              {distance !== null ? ` · ${formatDistanceKm(distance)} unna` : null}
+            </span>
           </p>
           <EntryMeta entry={entry} className="mt-2" />
           {warnings.length > 0 ? (

@@ -41,7 +41,8 @@ export function HeroImage({
 }) {
   const src = mediaUrl(image.src);
   if (!src) return null;
-  const portrait = image.height > image.width;
+  // Photos fill the frame; logos, maps and tall or square pictures are shown whole and never enlarged past their size.
+  const photo = image.width / image.height >= 1.25;
   return (
     <figure>
       <a href={src} className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9]">
@@ -51,7 +52,7 @@ export function HeroImage({
           fill
           preload={preload}
           sizes={sizes}
-          className={portrait ? "object-contain" : "object-cover"}
+          className={photo ? "object-cover" : "object-scale-down p-2"}
         />
       </a>
       {caption && caption.length > 0 ? (

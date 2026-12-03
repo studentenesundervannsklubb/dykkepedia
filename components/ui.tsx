@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Info } from "lucide-react";
+import { AlertTriangle, Anchor, Ban, BookOpen, Info, Store, Users, Waves, type LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { CMAS_LEVELS, type CmasLevel } from "@/lib/cmas";
 import type { EntryKind, PageKind, Tag } from "@/lib/content/types";
@@ -24,11 +24,19 @@ export const LEVEL_BG: Record<CmasLevel, string> = {
 
 export function KindBadge({ kind, className }: { kind: PageKind; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground", className)}>
       <span className={cn("size-2 shrink-0", KIND_BG[kind], kind === "wreck" ? "rounded-[2px]" : "rounded-full")} aria-hidden />
       {KIND_LABEL[kind]}
     </span>
   );
+}
+
+/** The same icons the map markers carry, for places shown without a photo. */
+const KIND_ICON: Record<PageKind, LucideIcon> = { dive_site: Waves, wreck: Anchor, club: Users, shop: Store, article: BookOpen };
+
+export function KindIcon({ kind, className }: { kind: PageKind; className?: string }) {
+  const Icon = KIND_ICON[kind];
+  return <Icon className={cn("size-5 text-muted-foreground", className)} aria-hidden />;
 }
 
 export function LevelBadge({ level, size = "md", className }: { level: CmasLevel; size?: "sm" | "md"; className?: string }) {

@@ -22,7 +22,9 @@ export function useUrlFilters() {
       const kept: Record<string, string | null> = {};
       for (const key of KEEP) kept[key] = current.get(key);
       const query = filtersToParams(next, { ...kept, ...extra }).toString();
-      window.history.replaceState(window.history.state, "", query ? `?${query}` : window.location.pathname);
+      // Pass null, not window.history.state: that state carries Next's own marker, and the
+      // router ignores replaceState calls that carry it, so useSearchParams would never update.
+      window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
     },
     []
   );

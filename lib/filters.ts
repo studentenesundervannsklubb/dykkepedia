@@ -125,11 +125,12 @@ export function sortEntries<T extends EntrySummary>(entries: T[], sort: SortKey,
 /** Tabs on /oversikt, selected with `?vis=`. */
 export type OverviewTab = "steder" | "vrak" | "klubber" | "kunnskap";
 
-export const OVERVIEW_TABS: Array<{ id: OverviewTab; label: string; kinds: EntryKind[] }> = [
-  { id: "steder", label: "Dykkesteder", kinds: ["dive_site"] },
-  { id: "vrak", label: "Vrak", kinds: ["wreck"] },
-  { id: "klubber", label: "Klubber og butikker", kinds: ["club", "shop"] },
-  { id: "kunnskap", label: "Kunnskap", kinds: [] },
+/** `short` is the tab label on phones, where all four must fit side by side. */
+export const OVERVIEW_TABS: Array<{ id: OverviewTab; label: string; short: string; kinds: EntryKind[] }> = [
+  { id: "steder", label: "Dykkesteder", short: "Steder", kinds: ["dive_site"] },
+  { id: "vrak", label: "Vrak", short: "Vrak", kinds: ["wreck"] },
+  { id: "klubber", label: "Klubber og butikker", short: "Klubber", kinds: ["club", "shop"] },
+  { id: "kunnskap", label: "Kunnskap", short: "Kunnskap", kinds: [] },
 ];
 
 export function tabForKind(kind: EntryKind | "article"): OverviewTab {

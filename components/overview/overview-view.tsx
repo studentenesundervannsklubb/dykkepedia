@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";
 import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
@@ -12,7 +12,7 @@ import { ARTICLE_THEMES, COUNTY_ORDER, TAG_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
 import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
-import { KIND_BG, KindBadge, TagBadge } from "@/components/ui";
+import { KindBadge, KindIcon, TagBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
 
 const SORTS: Array<{ value: SortKey; label: string }> = [
@@ -134,8 +134,9 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
               item.id === tab ? "border-accent text-ink" : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
-            {item.label}
-            <span className={cn("rounded-full px-1.5 text-xs tabular", item.id === tab ? "bg-ink text-white" : "bg-muted text-muted-foreground")}>{counts[item.id]}</span>
+            <span className="sm:hidden">{item.short}</span>
+            <span className="hidden sm:inline">{item.label}</span>
+            <span className={cn("hidden rounded-full px-1.5 text-xs tabular sm:inline", item.id === tab ? "bg-ink text-white" : "bg-muted text-muted-foreground")}>{counts[item.id]}</span>
           </button>
         ))}
       </nav>
@@ -220,7 +221,7 @@ function EntryRow({ entry, position }: { entry: EntrySummary; position: [number,
     <li className="border-b border-border/70">
       <Link href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
         <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-          {src ? <Image src={src} alt="" fill sizes="64px" className="object-cover" /> : <span className={cn("absolute inset-0 m-auto size-2.5", KIND_BG[entry.kind], entry.kind === "wreck" ? "rounded-[2px]" : "rounded-full")} aria-hidden />}
+          {src ? <Image src={src} alt="" fill sizes="64px" className="object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-3">
@@ -297,7 +298,7 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
                       {article.image ? (
                         <Image src={mediaUrl(article.image.src)!} alt="" fill sizes="56px" className="object-cover" />
                       ) : (
-                        <BookOpen className="absolute inset-0 m-auto size-5 text-muted-foreground" aria-hidden />
+                        <KindIcon kind="article" className="absolute inset-0 m-auto" />
                       )}
                     </div>
                     <div className="min-w-0">

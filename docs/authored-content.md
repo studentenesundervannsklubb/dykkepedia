@@ -31,6 +31,7 @@ Last reviewed: 2026-12-03.
 - The depth warning "Dypere enn {nivå}", with one fact sentence: the shallowest part against the level's limit.
 - "Merknader": the title is authored, the body is the page's own notes.
 - Editor preview: "Kartet vises etter lagring".
+- Pages without a position: "Ingen posisjon. Legg den til" where the map would be, linking to Rediger.
 - Contact links: a "facebook" link is labelled "Facebook" only when it goes to Facebook; otherwise it shows its host.
 - `components/detail/travel-from-me.tsx`: the "Kjøretid fra min posisjon" button and its four error messages.
 - `components/wiki-content.tsx`: "Kilder og fotnoter", "Tilbake til teksten", and the video and footnote titles for screen readers.
@@ -61,6 +62,7 @@ Last reviewed: 2026-12-03.
 
 - `components/filter-controls.tsx`: "Steder merket {nivå} eller lettere. Steder uten nivå er skjult."
 - Search placeholders and empty states in `components/overview/overview-view.tsx`.
+- Short tab names on phones: Steder, Vrak, Klubber, Kunnskap (`lib/filters.ts`).
 
 ### Editing
 
