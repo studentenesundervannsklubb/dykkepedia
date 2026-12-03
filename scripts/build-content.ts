@@ -203,7 +203,9 @@ for (const row of rows) {
   }
 
   const heroFile = fields.bilde ? plainText(fields.bilde).replace(/^(fil|file|bilde|image):/i, "") : null;
-  const caption = fields.bildetekst ? parseInline(fields.bildetekst, { nowiki: [], resolvePage }) : null;
+  /** Infobox values are inline wikitext with the odd <br> or <code> wrapper. */
+  const fieldInline = (value: string) => parseInline(value.replace(/<br\s*[\\/]?\s*>/gi, "\u0003").replace(/<\/?code>/gi, ""), { nowiki: [], resolvePage });
+  const caption = fields.bildetekst ? fieldInline(fields.bildetekst) : null;
   const firstBodyImage = blocks.flatMap((block) => (block.type === "image" ? [block.image] : block.type === "gallery" ? block.images : []))[0];
   const image =
     (heroFile ? imageInfo(heroFile, caption ? inlineText(caption) : row.title) : null) ??
@@ -223,12 +225,12 @@ for (const row of rows) {
 
   const facts: Fact[] = Object.entries(fields)
     .filter(([key]) => !HANDLED_FIELDS.has(key))
-    .map(([key, value]) => ({ key, label: fieldLabel(key, kind), value: parseInline(value.replace(/<br\s*\/?>/gi, "\u0003"), { nowiki: [], resolvePage }) }))
+    .map(([key, value]) => ({ key, label: fieldLabel(key, kind), value: fieldInline(value) }))
     .filter((fact) => fact.value.length > 0 && !/^(ukjent|\?|-|n\/a)$/i.test(inlineText(fact.value)));
 
   const inlineField = (key: string): Inline[] | null => {
     if (!fields[key]) return null;
-    const value = parseInline(fields[key].replace(/<br\s*\/?>/gi, "\u0003"), { nowiki: [], resolvePage });
+    const value = fieldInline(fields[key]);
     return value.length > 0 ? value : null;
   };
 

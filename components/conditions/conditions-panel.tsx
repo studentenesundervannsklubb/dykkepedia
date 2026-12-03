@@ -223,7 +223,7 @@ function TideSection({ tide }: { tide: Tide }) {
   const upcoming = tide.extremes.filter((extreme) => Date.parse(extreme.time) > now);
   const annotations: Annotation[] = ["high", "low"].flatMap((type) => {
     const extreme = upcoming.find((candidate) => candidate.type === type);
-    return extreme ? [{ t: Date.parse(extreme.time), v: extreme.level, label: fmtTime(extreme.time), placement: type === "high" ? "above" : "below" } as Annotation] : [];
+    return extreme ? [{ t: Date.parse(extreme.time), v: extreme.level, label: fmtTime(extreme.time), placement: "right" } as Annotation] : [];
   });
   // Today and the next two days; ISO dates compare as strings.
   const today = dayKey.format(new Date(now));

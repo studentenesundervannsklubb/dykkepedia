@@ -54,7 +54,7 @@ export type Block =
   | { type: "paragraph"; content: Inline[]; indent?: number }
   | ListBlock
   | { type: "image"; image: ImageRef; float: "left" | "right" | "none"; framed: boolean }
-  | { type: "gallery"; images: ImageRef[]; caption?: string }
+  | { type: "gallery"; images: ImageRef[]; caption?: Inline[] }
   | { type: "table"; caption?: Inline[]; rows: TableCell[][] }
   | { type: "youtube"; id: string }
   | { type: "vimeo"; id: string }

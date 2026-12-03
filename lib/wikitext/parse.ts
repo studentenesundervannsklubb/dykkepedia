@@ -83,6 +83,17 @@ function preprocess(source: string, ctx: InlineContext, extracted: Extracted, ti
     extracted.galleries.push({ attrs, body });
     return blockMark("GALLERY", extracted.galleries.length - 1);
   });
+  // An unclosed <gallery> runs over the file lines that follow it.
+  text = text.replace(/<gallery\b([^>]*)>((?:[ \t]*(?:\n[ \t]*(?:(?:file|fil|bilde|image):[^\n]*)?)*))/gi, (_m, attrs: string, body: string) => {
+    extracted.galleries.push({ attrs, body });
+    return `${blockMark("GALLERY", extracted.galleries.length - 1)}\n`;
+  });
+  // Extension tags whose output was a widget (yr.no weather, Google Maps,
+  // moon phase, page lists). The site shows its own map and conditions.
+  text = text.replace(/<(yr|moon|dpl|dynamicpagelist|googlemap|display points|inputbox|categorytree|rss|imagemap|timeline)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+  text = text.replace(/<(?:yr|moon|googlemap|dpl)\b[^>]*\/>/gi, "");
+  // Stray HTML from copied web pages: <img …> and link stubs like <peugen.html>.
+  text = text.replace(/<img\b[^>]*>/gi, "").replace(/<[\w-]+\.html?>/gi, "");
   text = text.replace(/<sketchfab\b[^>]*>\s*([0-9a-f]{32})\s*<\/sketchfab>/gi, (_m, id: string) => {
     extracted.sketchfab.push(id);
     return blockMark("SKETCHFAB", extracted.sketchfab.length - 1);
@@ -109,7 +120,7 @@ function preprocess(source: string, ctx: InlineContext, extracted: Extracted, ti
 
   // Inline HTML. Formatting tags map to wikitext quotes; wrappers are dropped.
   text = text
-    .replace(/<br\s*\/?>/gi, MARK.br)
+    .replace(/<br\s*[\\/]?\s*>/gi, MARK.br)
     .replace(/<\/?(?:b|strong)\s*>/gi, "'''")
     .replace(/<\/?(?:i|em)\s*>/gi, "''")
     .replace(/<\/?p\b[^>]*>/gi, "\n\n")
@@ -316,7 +327,7 @@ function placeholderBlock(kind: string, index: number, ctx: InlineContext, extra
       .filter((ref) => /\.(jpe?g|png|gif|webp)$/i.test(ref.file));
     if (images.length === 0) return null;
     const caption = gallery.attrs.match(/caption\s*=\s*"([^"]*)"/i)?.[1]?.trim();
-    return { type: "gallery", images, ...(caption ? { caption: decodeEntities(caption) } : {}) };
+    return { type: "gallery", images, ...(caption ? { caption: parseInline(decodeEntities(caption), ctx) } : {}) };
   }
   return null;
 }
@@ -479,9 +490,10 @@ function parseTable(lines: string[], ctx: InlineContext): Block | null {
   }
   pushRow();
 
-  const hasContent = rows.some((cells) => cells.some((cell) => cell.content.length > 0));
-  if (!hasContent) return null;
-  return { type: "table", rows, ...(caption && caption.length > 0 ? { caption } : {}) };
+  // Rows of empty cells (often a blank header row) only draw an empty band.
+  const filled = rows.filter((cells) => cells.some((cell) => inlineText(cell.content) !== ""));
+  if (filled.length === 0) return null;
+  return { type: "table", rows: filled, ...(caption && caption.length > 0 ? { caption } : {}) };
 }
 
 function splitCellAttributes(source: string): { attrs: string; body: string } {

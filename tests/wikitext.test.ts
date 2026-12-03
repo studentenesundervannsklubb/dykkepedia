@@ -81,7 +81,7 @@ Trenger film`,
 
     expect(types(doc.blocks)).toEqual(["heading", "paragraph", "heading", "youtube", "heading", "gallery", "heading", "sketchfab"]);
     const gallery = doc.blocks[5];
-    expect(gallery.type === "gallery" && gallery.caption).toBe("Bonanza");
+    expect(gallery.type === "gallery" && gallery.caption).toEqual([{ t: "text", v: "Bonanza" }]);
     expect(gallery.type === "gallery" && gallery.images.map((image) => [image.file, image.alt])).toEqual([
       ["Bonanza1.jpg", "Foto: David Gutteridge"],
       ["bon.jpg", "3 års nedbryting"],
@@ -268,5 +268,35 @@ describe("math", () => {
     expect(parseMathML('<math><mi onclick="alert(1)">x</mi></math>')).toBeNull();
     expect(parseMathML("<math><script>alert(1)</script></math>")).toBeNull();
     expect(parseMathML('<math><mtext>a</mtext><img src="x"></math>')).toBeNull();
+  });
+});
+
+describe("archive quirks", () => {
+  it("drops widget extension tags and stray HTML", () => {
+    const doc = parseWikiText("==Været==\n<yr>Norge/Vest-Agder/Flekkefjord/Flekkefjord/</yr>\n\n==Kart==\n<googlemap version=\"0.9\" lat=\"11.9\" lon=\"121.9\"></googlemap>\nSe <img src=http://example.com/a.jpg> Prinz Eugen <peugen.html> her.<br\\>Slutt");
+    expect(doc.blocks).toEqual([
+      { type: "heading", level: 2, text: "Kart", id: "kart" },
+      { type: "paragraph", content: [{ t: "text", v: "Se Prinz Eugen her." }, { t: "br" }, { t: "text", v: "Slutt" }] },
+    ]);
+  });
+
+  it("reads an unclosed gallery up to the first non-file line", () => {
+    const doc = parseWikiText('<gallery caption="Pynt">\nFile:Pynte1.jpg|En\nFile:Pynte2.jpg|To\n\n\nTekst etterpå.');
+    expect(doc.blocks[0]).toMatchObject({ type: "gallery", caption: [{ t: "text", v: "Pynt" }], images: [{ file: "Pynte1.jpg" }, { file: "Pynte2.jpg" }] });
+    expect(doc.blocks[1]).toEqual({ type: "paragraph", content: [{ t: "text", v: "Tekst etterpå." }] });
+  });
+
+  it("keeps an external link that ends an image caption", () => {
+    const doc = parseWikiText("[[Fil:ceang.gif|thumb|280px|Hentet fra [http://norwaydiving.net/ norwaydiving.net]]]");
+    const image = doc.blocks[0] as Extract<Block, { type: "image" }>;
+    expect(image.image.caption).toEqual([
+      { t: "text", v: "Hentet fra " },
+      { t: "link", kind: "external", href: "http://norwaydiving.net/", c: [{ t: "text", v: "norwaydiving.net" }] },
+    ]);
+  });
+
+  it("decodes arrow entities", () => {
+    const doc = parseWikiText("&uArr; Video");
+    expect(doc.blocks[0]).toEqual({ type: "paragraph", content: [{ t: "text", v: "⇑ Video" }] });
   });
 });

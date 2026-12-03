@@ -12,7 +12,7 @@ Generert av `scripts/build-content.ts` fra `data/dykkepedia.sqlite`.
 | shop | 53 |
 | dive_site | 391 |
 | Med koordinater | 865 |
-| Bilder funnet / mangler | 1446 / 94 |
+| Bilder funnet / mangler | 1458 / 94 |
 
 ## Nivå (dykkesteder og vrak: 857)
 

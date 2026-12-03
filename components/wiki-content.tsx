@@ -137,7 +137,11 @@ function BlockView({ block }: { block: Block }) {
               <GalleryItem key={`${image.file}-${index}`} image={image} />
             ))}
           </div>
-          {block.caption ? <figcaption className="mt-2 text-sm text-muted-foreground">{block.caption}</figcaption> : null}
+          {block.caption && block.caption.length > 0 ? (
+            <figcaption className="mt-2 text-sm text-muted-foreground [&_a]:text-link">
+              <InlineContent nodes={block.caption} />
+            </figcaption>
+          ) : null}
         </figure>
       );
     case "table":

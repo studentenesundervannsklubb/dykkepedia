@@ -32,8 +32,21 @@ export function replaceTemplates(text: string, replacer: (inner: string) => stri
  */
 export function findClosing(text: string, start: number, open: string, close: string): number {
   let depth = 0;
+  // Inside [[…]], an external link "[http://… label]" can end right before
+  // the closing brackets ("…label]]]"); its "]" must not count towards "]]".
+  let external = 0;
   let j = start;
   while (j < text.length) {
+    if (open === "[[" && text[j] === "[" && text[j + 1] !== "[" && /^\[(?:https?:)?\/\/|^\[mailto:/i.test(text.slice(j, j + 9))) {
+      external += 1;
+      j += 1;
+      continue;
+    }
+    if (external > 0 && text[j] === "]") {
+      external -= 1;
+      j += 1;
+      continue;
+    }
     if (text.startsWith(open, j)) {
       depth += 1;
       j += open.length;
@@ -144,6 +157,41 @@ const NAMED_ENTITIES: Record<string, string> = {
   rarr: "→",
   larr: "←",
   harr: "↔",
+  uarr: "↑",
+  darr: "↓",
+  rArr: "⇒",
+  lArr: "⇐",
+  hArr: "⇔",
+  uArr: "⇑",
+  dArr: "⇓",
+  bull: "•",
+  trade: "™",
+  sect: "§",
+  para: "¶",
+  lsquo: "‘",
+  rsquo: "’",
+  sbquo: "‚",
+  ldquo: "“",
+  rdquo: "”",
+  bdquo: "„",
+  prime: "′",
+  Prime: "″",
+  frac14: "¼",
+  frac34: "¾",
+  divide: "÷",
+  micro: "µ",
+  sup1: "¹",
+  ordm: "º",
+  ordf: "ª",
+  iexcl: "¡",
+  iquest: "¿",
+  oacute: "ó",
+  aacute: "á",
+  iacute: "í",
+  uacute: "ú",
+  ntilde: "ñ",
+  ccedil: "ç",
+  szlig: "ß",
 };
 
 export function decodeEntities(value: string): string {

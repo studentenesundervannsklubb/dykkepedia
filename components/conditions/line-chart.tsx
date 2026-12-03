@@ -9,7 +9,7 @@ export type Series = {
   points: Array<{ t: number; v: number | null }>;
 };
 
-export type Annotation = { t: number; v: number; label: string; placement: "above" | "below" };
+export type Annotation = { t: number; v: number; label: string; placement: "above" | "below" | "right" };
 
 type Props = {
   series: Series[];
@@ -24,7 +24,7 @@ type Props = {
   annotations?: Annotation[];
 };
 
-const MARGIN = { top: 16, right: 12, bottom: 26, left: 40 };
+const MARGIN = { top: 24, right: 12, bottom: 26, left: 40 };
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -139,7 +139,7 @@ export function LineChart({ series, height = 180, unit, summary, xTicks, formatT
               </text>
             </g>
           ))}
-          <text x={MARGIN.left - 6} y={MARGIN.top - 6} textAnchor="end" className="fill-muted-foreground text-[10px]">
+          <text x={MARGIN.left - 6} y={10} textAnchor="end" className="fill-muted-foreground text-[10px]">
             {unit}
           </text>
           {xTicks
@@ -154,8 +154,9 @@ export function LineChart({ series, height = 180, unit, summary, xTicks, formatT
             ))}
           {now !== undefined && now >= minT && now <= maxT ? (
             <g>
-              <line x1={x(now)} x2={x(now)} y1={MARGIN.top - 4} y2={height - MARGIN.bottom} stroke="oklch(var(--ink))" strokeWidth={1} />
-              <text x={x(now) + 4} y={MARGIN.top - 4} className="fill-ink text-[10px] font-semibold">
+              <line x1={x(now)} x2={x(now)} y1={MARGIN.top - 16} y2={height - MARGIN.bottom} stroke="oklch(var(--ink))" strokeWidth={1} />
+              {/* Left of the line: annotated points are all in the future, to its right. */}
+              <text x={x(now) - 4} y={MARGIN.top - 8} textAnchor="end" className="fill-ink text-[10px] font-semibold">
                 nå
               </text>
             </g>
@@ -167,9 +168,9 @@ export function LineChart({ series, height = 180, unit, summary, xTicks, formatT
             <g key={`${annotation.t}-${annotation.label}`}>
               <circle cx={x(annotation.t)} cy={y(annotation.v)} r={4} fill={series[0].color} stroke="white" strokeWidth={2} />
               <text
-                x={x(annotation.t)}
-                y={y(annotation.v) + (annotation.placement === "above" ? -9 : 16)}
-                textAnchor="middle"
+                x={x(annotation.t) + (annotation.placement === "right" ? 8 : 0)}
+                y={y(annotation.v) + (annotation.placement === "above" ? -9 : annotation.placement === "below" ? 16 : 3.5)}
+                textAnchor={annotation.placement === "right" ? "start" : "middle"}
                 className="fill-foreground text-[10px] font-semibold tabular"
               >
                 {annotation.label}

@@ -29,10 +29,15 @@ function normalize(value: string) {
   return value.toLocaleLowerCase("nb-NO").normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
-/** Filters for one tab: its kinds, narrowed by any kinds the visitor picked. */
+/**
+ * Filters for one tab: its kinds, narrowed by any kinds the visitor picked.
+ * Certification and access say nothing about clubs and shops, so they are
+ * ignored there rather than emptying the list.
+ */
 function tabFilters(filters: Filters, kinds: EntryKind[]): Filters {
   const picked = filters.kinds.filter((kind) => kinds.includes(kind));
-  return { ...filters, kinds: picked.length > 0 ? picked : kinds };
+  const businesses = kinds.every((kind) => kind === "club" || kind === "shop");
+  return { ...filters, kinds: picked.length > 0 ? picked : kinds, ...(businesses ? { level: null, access: null } : {}) };
 }
 
 function matchesArticle(article: ArticleSummary, filters: Filters) {
@@ -109,7 +114,7 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
     return [...COUNTY_ORDER, UNKNOWN_COUNTY].filter((name) => byCounty.has(name)).map((name) => ({ name: name as string | null, entries: byCounty.get(name)! }));
   }, [results, sort]);
 
-  const filterCount = activeFilterCount({ ...filters, q: "", kinds: [] });
+  const filterCount = activeFilterCount({ ...tabFilters(filters, tabDef.kinds), q: "", kinds: [] });
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
@@ -150,11 +155,11 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
                 {filterCount > 0 ? <span className="rounded-full bg-ink px-1.5 text-xs text-white">{filterCount}</span> : null}
               </summary>
               <div className="border-t border-border p-4">
-                <DetailedFilters filters={filters} onChange={setFilters} counties={counties} />
+                <DetailedFilters filters={filters} onChange={setFilters} counties={counties} businesses={tab === "klubber"} />
               </div>
             </details>
             <div className="hidden lg:block">
-              <DetailedFilters filters={filters} onChange={setFilters} counties={counties} />
+              <DetailedFilters filters={filters} onChange={setFilters} counties={counties} businesses={tab === "klubber"} />
             </div>
           </aside>
 

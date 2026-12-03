@@ -24,6 +24,7 @@ const ACCESS_CHOICES: Array<{ value: AccessFilter | null; label: string }> = [
 ];
 
 const TAG_CHOICES: Tag[] = ["gas", "nitrox", "freshwater", "boat_ramp"];
+const BUSINESS_TAG_CHOICES: Tag[] = ["gas", "nitrox", "trimix_gas", "boat_ramp", "lodging"];
 
 export function SearchField({ value, onChange, className, placeholder = "Søk etter sted, vrak, kommune …" }: { value: string; onChange: (value: string) => void; className?: string; placeholder?: string }) {
   return (
@@ -80,12 +81,16 @@ export function DetailedFilters({
   onChange,
   counties,
   showKinds = false,
+  businesses = false,
 }: {
   filters: Filters;
   onChange: (filters: Filters) => void;
   counties: Array<{ name: string; count: number }>;
   showKinds?: boolean;
+  /** Clubs and shops: certification and access filters do not apply. */
+  businesses?: boolean;
 }) {
+  const tagChoices = businesses ? BUSINESS_TAG_CHOICES : TAG_CHOICES;
   return (
     <div className="space-y-4">
       {showKinds ? (
@@ -94,6 +99,7 @@ export function DetailedFilters({
           <KindChips filters={filters} onChange={onChange} className="flex-wrap" />
         </fieldset>
       ) : null}
+      {businesses ? null : (
       <div>
         <Segmented label="Mitt sertifikat" value={filters.level} choices={LEVEL_CHOICES} onChange={(level) => onChange({ ...filters, level })} />
         {filters.level ? (
@@ -102,7 +108,8 @@ export function DetailedFilters({
           </p>
         ) : null}
       </div>
-      <Segmented label="Adkomst" value={filters.access} choices={ACCESS_CHOICES} onChange={(access) => onChange({ ...filters, access })} />
+      )}
+      {businesses ? null : <Segmented label="Adkomst" value={filters.access} choices={ACCESS_CHOICES} onChange={(access) => onChange({ ...filters, access })} />}
       <label className="block">
         <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Fylke</span>
         <select
@@ -121,7 +128,7 @@ export function DetailedFilters({
       <fieldset>
         <legend className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Annet</legend>
         <div className="flex flex-wrap gap-1.5">
-          {TAG_CHOICES.map((tag) => (
+          {tagChoices.map((tag) => (
             <Chip
               key={tag}
               active={filters.tags.includes(tag)}

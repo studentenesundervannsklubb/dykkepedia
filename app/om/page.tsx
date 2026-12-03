@@ -193,7 +193,7 @@ export default function AboutPage() {
                     <dd>
                       Med bil fra sentrum av nærmeste av {TOWNS.length} byer og tettsteder, beregnet med OSRM på OpenStreetMaps veinett. Uten trafikk, ferjeventetid eller
                       bompenger, så regn med at det tar noe lenger tid. «Kjøretid fra min posisjon» regner ut ruten fra deg når du ber om det. Posisjonen rundes av til
-                      omtrent 1 km før den sendes, og den lagres ikke.
+                      omtrent 1 km i nettleseren, så den nøyaktige posisjonen din forlater aldri enheten.
                     </dd>
                   </div>
                   <div>
