@@ -7,6 +7,11 @@
  * overrides the list, comma-separated ISO codes; SJ is Svalbard and Jan Mayen.
  *
  * Search engines crawl mostly from abroad, so they are blocked too.
+ *
+ * Pictures under /media/ are let through: Vercel's image resizer
+ * (/_next/image) fetches them from its own servers, which are not in
+ * Norway, so blocking them broke every picture on the site. They are the
+ * old wiki's public photos; the pages that show them stay blocked.
  */
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -25,6 +30,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except Next's own build files, which hold no content.
-  matcher: ["/((?!_next/static|_next/image).*)"],
+  // Everything except Next's own build files and the pictures (see above).
+  matcher: ["/((?!_next/static|_next/image|media/).*)"],
 };
