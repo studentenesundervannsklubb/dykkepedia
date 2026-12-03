@@ -1,5 +1,5 @@
 import type { CmasLevel } from "@/lib/cmas";
-import type { Block, Inline } from "@/lib/wikitext/types";
+import type { Block, Inline } from "@/lib/doc/model";
 
 export type EntryKind = "dive_site" | "wreck" | "club" | "shop";
 export type PageKind = EntryKind | "article";

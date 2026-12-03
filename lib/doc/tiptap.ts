@@ -1,0 +1,406 @@
+/**
+ * The editor's schema and the conversion between the stored model
+ * (`Block`/`Inline`) and Tiptap's JSON.
+ *
+ * Shared by the browser editor and the tests, so the round-trip test checks
+ * the very schema people edit with. Nothing here imports React; the editor
+ * adds its node views on top (`components/edit/`).
+ */
+import { type Extensions, type JSONContent, Node, mergeAttributes } from "@tiptap/core";
+import Code from "@tiptap/extension-code";
+import Document from "@tiptap/extension-document";
+import Link from "@tiptap/extension-link";
+import Paragraph from "@tiptap/extension-paragraph";
+import { ListItem } from "@tiptap/extension-list";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
+import StarterKit from "@tiptap/starter-kit";
+import type { PageKind } from "@/lib/content/types";
+import type { Block, Inline, LinkKind, ListBlock } from "@/lib/doc/model";
+
+/* Schema ---------------------------------------------------------------------- */
+
+/** Blocks the editor shows and can move or delete, but not change: images, galleries, tables, videos, preformatted text. */
+export type LockedBlock = Extract<Block, { type: "image" | "gallery" | "table" | "youtube" | "vimeo" | "sketchfab" | "pre" }>;
+export const LOCKED_TYPES = new Set<Block["type"]>(["image", "gallery", "table", "youtube", "vimeo", "sketchfab", "pre"]);
+
+/** A paragraph that remembers the wiki's indent (":" lines). */
+const IndentParagraph = Paragraph.extend({
+  addAttributes() {
+    return {
+      indent: {
+        default: null,
+        parseHTML: (element) => Number(element.getAttribute("data-indent")) || null,
+        renderHTML: (attributes) => (attributes.indent ? { "data-indent": attributes.indent } : {}),
+      },
+    };
+  },
+});
+
+/** List items hold one paragraph and nested lists, as the stored model does. */
+const SimpleListItem = ListItem.extend({ content: "paragraph (bulletList | orderedList)*" });
+
+/** Code may sit inside bold or a link, as it can in the stored model. */
+const InlineCode = Code.extend({ excludes: "" });
+
+/** Links know whether they point at a page, a category, a file or the web. */
+export const SiteLink = Link.extend({
+  inclusive: false,
+  addAttributes() {
+    return {
+      kind: { default: "external" as LinkKind, rendered: false },
+      href: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("href"),
+        renderHTML: (attributes) => ({ href: linkHref(attributes.kind as LinkKind, attributes.href as string) }),
+      },
+    };
+  },
+}).configure({ openOnClick: false, autolink: true, linkOnPaste: true, protocols: ["mailto", "tel"] });
+
+export function linkHref(kind: LinkKind, href: string) {
+  if (kind === "page") return `/wiki/${encodeURIComponent(href)}`;
+  if (kind === "category") return `/oversikt?kategori=${encodeURIComponent(href)}`;
+  if (kind === "media") return `/media/${href}`;
+  return href;
+}
+
+/** A footnote: an inline marker whose text is kept on the node. */
+export const Footnote = Node.create({
+  name: "footnote",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return { content: { default: [] as Inline[], rendered: false } };
+  },
+  parseHTML() {
+    return [{ tag: "sup[data-footnote]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["sup", mergeAttributes(HTMLAttributes, { "data-footnote": "" }), "*"];
+  },
+});
+
+/** A formula from the archive. It can be deleted, not edited. */
+export const MathInline = Node.create({
+  name: "math",
+  group: "inline",
+  inline: true,
+  atom: true,
+  addAttributes() {
+    return { node: { default: null, rendered: false } };
+  },
+  renderHTML() {
+    return ["span", { "data-math": "" }, "ƒ"];
+  },
+});
+
+/** One locked block (see `LockedBlock`). */
+export const Locked = Node.create({
+  name: "locked",
+  group: "block",
+  atom: true,
+  draggable: true,
+  selectable: true,
+  addAttributes() {
+    return { block: { default: null, rendered: false } };
+  },
+  renderHTML() {
+    return ["div", { "data-locked": "" }];
+  },
+});
+
+const OFF = {
+  blockquote: false,
+  bold: false,
+  bulletList: false,
+  code: false,
+  codeBlock: false,
+  document: false,
+  dropcursor: false,
+  hardBreak: false,
+  heading: false,
+  horizontalRule: false,
+  italic: false,
+  link: false,
+  listItem: false,
+  listKeymap: false,
+  orderedList: false,
+  paragraph: false,
+  strike: false,
+  trailingNode: false,
+  underline: false,
+  undoRedo: false,
+} as const;
+
+/** The editor for a section's text. Places get subheadings only; articles may use every level. */
+export function bodyExtensions(kind: PageKind): Extensions {
+  return [
+    Document.extend({ content: "block+" }),
+    IndentParagraph,
+    StarterKit.configure({
+      ...OFF,
+      bold: {},
+      italic: {},
+      hardBreak: {},
+      heading: { levels: kind === "article" ? [2, 3, 4] : [3, 4] },
+      horizontalRule: {},
+      bulletList: {},
+      orderedList: {},
+      listKeymap: {},
+      undoRedo: {},
+      dropcursor: {},
+    }),
+    SimpleListItem,
+    InlineCode,
+    Subscript,
+    Superscript,
+    SiteLink,
+    Footnote,
+    MathInline,
+    Locked,
+  ];
+}
+
+/** The editor for one line of formatted text in the facts form (parking, notes, captions, facts). */
+export function inlineExtensions(): Extensions {
+  return [
+    Document.extend({ content: "paragraph" }),
+    Paragraph,
+    StarterKit.configure({ ...OFF, bold: {}, italic: {}, hardBreak: {}, undoRedo: {} }),
+    InlineCode,
+    Subscript,
+    Superscript,
+    SiteLink,
+    Footnote,
+    MathInline,
+  ];
+}
+
+/* Stored model → Tiptap --------------------------------------------------------- */
+
+type MarkJSON = { type: string; attrs?: Record<string, unknown> };
+
+export function inlineToTiptap(nodes: Inline[] | null | undefined, notes: Inline[][], marks: MarkJSON[] = []): JSONContent[] {
+  const out: JSONContent[] = [];
+  for (const node of nodes ?? []) {
+    switch (node.t) {
+      case "text":
+        if (node.v) out.push({ type: "text", text: node.v, ...(marks.length ? { marks } : {}) });
+        break;
+      case "code":
+        if (node.v) out.push({ type: "text", text: node.v, marks: [...marks, { type: "code" }] });
+        break;
+      case "strong":
+        out.push(...inlineToTiptap(node.c, notes, [...marks, { type: "bold" }]));
+        break;
+      case "em":
+        out.push(...inlineToTiptap(node.c, notes, [...marks, { type: "italic" }]));
+        break;
+      case "sup":
+        out.push(...inlineToTiptap(node.c, notes, [...marks, { type: "superscript" }]));
+        break;
+      case "sub":
+        out.push(...inlineToTiptap(node.c, notes, [...marks, { type: "subscript" }]));
+        break;
+      case "link":
+        out.push(...inlineToTiptap(node.c, notes, [...marks.filter((mark) => mark.type !== "link"), { type: "link", attrs: { kind: node.kind, href: node.href } }]));
+        break;
+      case "br":
+        out.push({ type: "hardBreak", ...(marks.length ? { marks } : {}) });
+        break;
+      case "ref":
+        out.push({ type: "footnote", attrs: { content: notes[node.n - 1] ?? [] } });
+        break;
+      case "math":
+        out.push({ type: "math", attrs: { node } });
+        break;
+    }
+  }
+  return out;
+}
+
+function listToTiptap(list: ListBlock, notes: Inline[][]): JSONContent {
+  return {
+    type: list.ordered ? "orderedList" : "bulletList",
+    content: list.items.map((item) => ({
+      type: "listItem",
+      content: [paragraph(item.content, notes), ...item.children.map((child) => listToTiptap(child, notes))],
+    })),
+  };
+}
+
+function paragraph(content: Inline[], notes: Inline[][], indent?: number): JSONContent {
+  const inner = inlineToTiptap(content, notes);
+  return { type: "paragraph", ...(indent ? { attrs: { indent } } : {}), ...(inner.length ? { content: inner } : {}) };
+}
+
+/** A section's blocks as a Tiptap document. Footnote numbers are resolved against `notes`. */
+export function blocksToTiptap(blocks: Block[], notes: Inline[][]): JSONContent {
+  const content: JSONContent[] = [];
+  for (const block of blocks) {
+    if (block.type === "paragraph") content.push(paragraph(block.content, notes, block.indent));
+    else if (block.type === "heading") content.push({ type: "heading", attrs: { level: block.level }, content: block.text ? [{ type: "text", text: block.text }] : [] });
+    else if (block.type === "list") content.push(listToTiptap(block, notes));
+    else if (block.type === "hr") content.push({ type: "horizontalRule" });
+    else if (LOCKED_TYPES.has(block.type)) content.push({ type: "locked", attrs: { block: resolveRefs(block as LockedBlock, notes) } });
+  }
+  return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
+}
+
+/** One line of inline text as a Tiptap document. */
+export function inlineDoc(nodes: Inline[] | null, notes: Inline[][]): JSONContent {
+  const inner = inlineToTiptap(nodes, notes);
+  return { type: "doc", content: [{ type: "paragraph", ...(inner.length ? { content: inner } : {}) }] };
+}
+
+/* Tiptap → stored model --------------------------------------------------------- */
+
+/** Collects footnotes in the order they are met, numbering identical ones once. */
+export class NoteCollector {
+  readonly notes: Inline[][] = [];
+  private readonly numbers = new Map<string, number>();
+  add(content: Inline[]): number {
+    const key = JSON.stringify(content);
+    let n = this.numbers.get(key);
+    if (n === undefined) {
+      this.notes.push(content);
+      n = this.notes.length;
+      this.numbers.set(key, n);
+    }
+    return n;
+  }
+}
+
+const MARK_ORDER = ["link", "bold", "italic", "superscript", "subscript"];
+type Run = { marks: MarkJSON[]; leaf: Inline };
+
+function sameMark(a: MarkJSON, b: MarkJSON) {
+  return a.type === b.type && JSON.stringify(a.attrs ?? {}) === JSON.stringify(b.attrs ?? {});
+}
+
+function wrap(mark: MarkJSON, children: Inline[]): Inline {
+  switch (mark.type) {
+    case "link":
+      return { t: "link", kind: (mark.attrs?.kind as LinkKind) ?? "external", href: String(mark.attrs?.href ?? ""), c: children };
+    case "bold":
+      return { t: "strong", c: children };
+    case "italic":
+      return { t: "em", c: children };
+    case "superscript":
+      return { t: "sup", c: children };
+    default:
+      return { t: "sub", c: children };
+  }
+}
+
+function buildTree(runs: Run[]): Inline[] {
+  const out: Inline[] = [];
+  let index = 0;
+  while (index < runs.length) {
+    const run = runs[index];
+    if (run.marks.length === 0) {
+      const last = out[out.length - 1];
+      if (run.leaf.t === "text" && last?.t === "text") last.v += run.leaf.v;
+      else out.push(run.leaf.t === "text" ? { ...run.leaf } : run.leaf);
+      index += 1;
+      continue;
+    }
+    const outer = run.marks[0];
+    let end = index;
+    while (end < runs.length && runs[end].marks.length > 0 && sameMark(runs[end].marks[0], outer)) end += 1;
+    out.push(wrap(outer, buildTree(runs.slice(index, end).map((item) => ({ marks: item.marks.slice(1), leaf: item.leaf })))));
+    index = end;
+  }
+  return out;
+}
+
+export function tiptapToInline(content: JSONContent[] | undefined, notes: NoteCollector): Inline[] {
+  const runs: Run[] = [];
+  for (const node of content ?? []) {
+    const nodeMarks = ((node.marks ?? []) as MarkJSON[]).filter((mark) => MARK_ORDER.includes(mark.type));
+    nodeMarks.sort((a, b) => MARK_ORDER.indexOf(a.type) - MARK_ORDER.indexOf(b.type));
+    const isCode = (node.marks ?? []).some((mark) => mark.type === "code");
+    let leaf: Inline | null = null;
+    if (node.type === "text" && node.text) leaf = isCode ? { t: "code", v: node.text } : { t: "text", v: node.text };
+    else if (node.type === "hardBreak") leaf = { t: "br" };
+    else if (node.type === "footnote") leaf = { t: "ref", n: notes.add((node.attrs?.content as Inline[]) ?? []) };
+    else if (node.type === "math" && node.attrs?.node) leaf = node.attrs.node as Inline;
+    if (leaf) runs.push({ marks: nodeMarks, leaf });
+  }
+  return buildTree(runs);
+}
+
+function tiptapToList(node: JSONContent, notes: NoteCollector): ListBlock {
+  return {
+    type: "list",
+    ordered: node.type === "orderedList",
+    items: (node.content ?? []).map((item) => {
+      const parts = item.content ?? [];
+      const paragraphs = parts.filter((part) => part.type === "paragraph");
+      const content = paragraphs.flatMap((part, index): Inline[] => [...(index > 0 ? [{ t: "br" } as Inline] : []), ...tiptapToInline(part.content, notes)]);
+      return { content, children: parts.filter((part) => part.type === "bulletList" || part.type === "orderedList").map((part) => tiptapToList(part, notes)) };
+    }),
+  };
+}
+
+/** A section's Tiptap document as stored blocks. Empty paragraphs and headings are dropped. */
+export function tiptapToBlocks(doc: JSONContent, notes: NoteCollector): Block[] {
+  const blocks: Block[] = [];
+  for (const node of doc.content ?? []) {
+    if (node.type === "paragraph") {
+      const content = tiptapToInline(node.content, notes);
+      if (content.length === 0) continue;
+      const indent = Number(node.attrs?.indent) || 0;
+      blocks.push(indent ? { type: "paragraph", content, indent } : { type: "paragraph", content });
+    } else if (node.type === "heading") {
+      const text = (node.content ?? []).map((part) => part.text ?? "").join("").replace(/\s+/g, " ").trim();
+      if (text) blocks.push({ type: "heading", level: Number(node.attrs?.level) as 2 | 3 | 4, text, id: "" });
+    } else if (node.type === "bulletList" || node.type === "orderedList") {
+      blocks.push(tiptapToList(node, notes));
+    } else if (node.type === "horizontalRule") {
+      blocks.push({ type: "hr" });
+    } else if (node.type === "locked" && node.attrs?.block) {
+      blocks.push(numberRefs(node.attrs.block as LockedBlock, notes));
+    }
+  }
+  return blocks;
+}
+
+/** One line of inline text from a Tiptap document; null when empty. */
+export function inlineFromDoc(doc: JSONContent, notes: NoteCollector): Inline[] | null {
+  const inline = tiptapToInline(doc.content?.[0]?.content, notes);
+  return inline.length > 0 ? inline : null;
+}
+
+/* Footnotes inside locked blocks ---------------------------------------------------
+ * A caption in a gallery can carry a footnote. While editing, the block holds
+ * the footnote's text (`{ t: "ref", n: 0, note }`); on save it gets its number. */
+
+type HeldRef = { t: "ref"; n: number; note?: Inline[] };
+
+function mapInline(nodes: Inline[] | undefined, fn: (ref: HeldRef) => Inline): Inline[] | undefined {
+  return nodes?.map((node) => (node.t === "ref" ? fn(node as HeldRef) : "c" in node ? { ...node, c: mapInline(node.c, fn)! } : node));
+}
+
+function mapLockedInline(block: LockedBlock, fn: (ref: HeldRef) => Inline): LockedBlock {
+  if (block.type === "image") return { ...block, image: { ...block.image, caption: mapInline(block.image.caption, fn) } };
+  if (block.type === "gallery") return { ...block, caption: mapInline(block.caption, fn), images: block.images.map((image) => ({ ...image, caption: mapInline(image.caption, fn) })) };
+  if (block.type === "table") return { ...block, caption: mapInline(block.caption, fn), rows: block.rows.map((row) => row.map((cell) => ({ ...cell, content: mapInline(cell.content, fn)! }))) };
+  return block;
+}
+
+function resolveRefs(block: LockedBlock, notes: Inline[][]): LockedBlock {
+  return mapLockedInline(block, (ref) => ({ t: "ref", n: 0, note: notes[ref.n - 1] ?? [] }) as Inline);
+}
+
+function numberRefs(block: LockedBlock, notes: NoteCollector): LockedBlock {
+  return mapLockedInline(block, (ref) => ({ t: "ref", n: notes.add(ref.note ?? []) }));
+}
+
+/** A locked block with footnotes written out, for comparing blocks regardless of numbering. */
+export function lockedKey(block: LockedBlock, notes: Inline[][]): string {
+  return JSON.stringify(resolveRefs(block, notes));
+}

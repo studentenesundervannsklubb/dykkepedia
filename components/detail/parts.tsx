@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ImageInfo } from "@/lib/content/types";
-import type { Inline } from "@/lib/wikitext/types";
+import type { Inline } from "@/lib/doc/model";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { InlineContent } from "@/components/wiki-content";

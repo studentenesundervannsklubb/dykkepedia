@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, depthExceedsLevel } from "@/lib/cmas";
 import type { EntryDetail, EntrySummary, Fact, Tag } from "@/lib/content/types";
-import type { Block } from "@/lib/wikitext/types";
+import type { Block } from "@/lib/doc/model";
 import { tabForKind, OVERVIEW_TABS } from "@/lib/filters";
 import { formatAccess, formatDate, formatDepth, formatNumber } from "@/lib/format";
 import { MAX_WALK_DISTANCE, directionsUrl, formatCoordinate, formatDegreesMinutes, formatDuration, walkMinutes } from "@/lib/geo";

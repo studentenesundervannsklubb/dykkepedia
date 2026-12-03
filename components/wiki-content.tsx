@@ -3,8 +3,8 @@ import Link from "next/link";
 import { createElement, Fragment, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
-import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/wikitext/math-tags";
-import type { Block, ImageRef, Inline, ListBlock, MathNode } from "@/lib/wikitext/types";
+import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/doc/model";
+import type { Block, ImageRef, Inline, ListBlock, MathNode } from "@/lib/doc/model";
 
 /** Render inline nodes. Links to other archive pages stay inside the app. */
 export function InlineContent({ nodes, footnotePrefix = "fn" }: { nodes: Inline[]; footnotePrefix?: string }) {

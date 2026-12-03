@@ -1,12 +1,17 @@
 /**
- * Server-side access to the generated content in /content.
+ * Server-side access to the site's content in /content.
  *
- * Files are read once per server process. They are produced by
- * `bun run content:build` and `bun run content:enrich`; see scripts/.
+ * `content/docs.json` holds every page imported from the old wiki as a page
+ * document (`lib/doc/page-doc.ts`); the pages, map entries and article lists
+ * are built from it once per server process. `content/enrichment.json`
+ * (county and drive time, `bun run content:enrich`), `content/media.json`
+ * and `content/redirects.json` complete it. Edits made on the site live in
+ * the database and are laid over this in `lib/content/live.ts`.
  */
 import fs from "node:fs";
 import path from "node:path";
 import type { ArticleSummary, Enrichment, EntryDetail, EntrySummary } from "@/lib/content/types";
+import { type PageDoc, buildFromDoc } from "@/lib/doc/page-doc";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
@@ -16,8 +21,11 @@ function readJson<T>(file: string, fallback: T): T {
   return JSON.parse(fs.readFileSync(full, "utf8")) as T;
 }
 
+export type ImportedPage = { updatedAt: string | null; doc: PageDoc };
+
 type Store = {
   enrichment: Record<string, Enrichment>;
+  docs: Record<string, ImportedPage>;
   entries: EntrySummary[];
   entryBySlug: Map<string, EntrySummary>;
   articles: ArticleSummary[];
@@ -32,8 +40,19 @@ let store: Store | null = null;
 function load(): Store {
   if (store) return store;
   const enrichment = readJson<Record<string, Enrichment>>("enrichment.json", {});
-  const entries = readJson<EntrySummary[]>("entries.json", []).map((entry) => withEnrichment(entry, enrichment));
-  const pages = readJson<Record<string, EntryDetail>>("pages.json", {});
+  const docs = readJson<Record<string, ImportedPage>>("docs.json", {});
+  const pages: Record<string, EntryDetail> = {};
+  const entries: EntrySummary[] = [];
+  const articles: ArticleSummary[] = [];
+  for (const [slug, { updatedAt, doc }] of Object.entries(docs)) {
+    const built = buildFromDoc(slug, doc, updatedAt);
+    pages[slug] = built.detail;
+    if (built.entry) entries.push(withEnrichment(built.entry, enrichment));
+    if (built.article) articles.push(built.article);
+  }
+  const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, "nb");
+  entries.sort(byTitle);
+  articles.sort(byTitle);
   const redirects = readJson<Record<string, string>>("redirects.json", {});
   const lookup = new Map<string, string>();
   for (const [slug, page] of Object.entries(pages)) {
@@ -42,16 +61,13 @@ function load(): Store {
   }
   for (const [from, to] of Object.entries(redirects)) if (!lookup.has(lookupKey(from))) lookup.set(lookupKey(from), to);
 
-  store = {
-    enrichment,
-    entries,
-    entryBySlug: new Map(entries.map((entry) => [entry.slug, entry])),
-    articles: readJson<ArticleSummary[]>("articles.json", []),
-    pages,
-    redirects,
-    lookup,
-  };
+  store = { enrichment, docs, entries, entryBySlug: new Map(entries.map((entry) => [entry.slug, entry])), articles, pages, redirects, lookup };
   return store;
+}
+
+/** The imported version of a page as a document: its first version. */
+export function getImportedDoc(slug: string): ImportedPage | null {
+  return load().docs[slug] ?? null;
 }
 
 function withEnrichment(entry: EntrySummary, enrichment: Record<string, Enrichment>): EntrySummary {
@@ -79,7 +95,7 @@ export function getMediaIndex() {
   return mediaIndex;
 }
 
-function lookupKey(value: string) {
+export function lookupKey(value: string) {
   let decoded = value;
   try {
     decoded = decodeURIComponent(value);
