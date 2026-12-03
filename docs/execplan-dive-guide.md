@@ -85,9 +85,9 @@ All three requested pages exist. The wiki formatting is fixed by construction (t
 
 Second round: the site is now the editable wiki. Every place with a position has a map with nearby places and a personal planning mode, the maps render on the GPU, and the authored copy is cut to definitions and recorded in `docs/authored-content.md`.
 
+Released 2026-12-03: `develop` at `a19a453`, deployed to the Vercel project `scuba` (https://scuba-smoky.vercel.app). Before the deploy the production Turso database `dykkepedia` was copied to `dykkepedia-pre-launch-20261203`; the copy, production and the local archive all have 3,866 pages and 2,082 media files (1,421,852,927 bytes). After the deploy every route answered, and the site created the empty `revisions` table in production, so its token can write.
+
 Remaining:
-- Before launch: back up the production database (Turso), which now also holds the edits.
-- Editing in production needs a writable database with the archive's `pages` table (for the first version) and the `revisions` table, which is created on first use.
 - The rate limit is per server process; on several instances it should move to the database or the edge.
 - Collaborative editing (shared drawings, live editing) is possible later.
 - Production needs `MET_USER_AGENT` with real contact details (MET terms).
