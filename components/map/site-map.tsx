@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Hand, Maximize2, Pencil, Trash2, Undo2, X } from "lucide-react";
+import { Hand, Pencil, Trash2, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatLength, lineLength } from "@/lib/drawing";
 import { cn } from "@/lib/utils";
@@ -86,9 +86,9 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
   const expanded = view === "large";
   const total = lines.reduce((sum, line) => sum + lineLength(line.coordinates), 0);
 
-  const open = (drawing: boolean) => {
+  const open = () => {
     setView("large");
-    setTool(drawing ? "draw" : "pan");
+    setTool("draw");
   };
   const close = useCallback(() => {
     setView("inline");
@@ -204,29 +204,18 @@ export function SiteMap({ point, nearby }: { point: MapPoint; nearby: MapPoint[]
                   <br />
                 </>
               ) : null}
-              {tool === "draw" ? "Dra for å tegne. " : null}Tegningen lagres bare i denne nettleseren.
+              {tool === "draw" ? "Dra for å tegne. " : null}Lagres bare i denne nettleseren.
             </p>
           </>
         ) : (
-          <div className="absolute right-2 top-2 z-10 flex gap-1.5">
-            <button
-              type="button"
-              onClick={() => open(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-card px-2.5 text-xs font-semibold text-ink shadow-panel hover:bg-muted"
-            >
-              <Pencil className="size-3.5" aria-hidden />
-              Planlegg{lines.length > 0 ? ` (${lines.length})` : ""}
-            </button>
-            <button
-              type="button"
-              onClick={() => open(false)}
-              className="grid size-8 place-items-center rounded-lg bg-card text-ink shadow-panel hover:bg-muted"
-              aria-label="Stort kart"
-              title="Stort kart"
-            >
-              <Maximize2 className="size-4" aria-hidden />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={open}
+            className="absolute right-2 top-2 z-10 inline-flex h-8 items-center gap-1.5 rounded-lg bg-card px-2.5 text-xs font-semibold text-ink shadow-panel hover:bg-muted"
+          >
+            <Pencil className="size-3.5" aria-hidden />
+            Planlegg{lines.length > 0 ? ` (${lines.length})` : ""}
+          </button>
         )}
       </div>
     </div>

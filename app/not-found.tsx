@@ -10,7 +10,7 @@ export default function NotFound() {
       <main id="innhold" className="flex flex-1 items-center">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <h1 className="font-display text-4xl font-bold tracking-tight text-ink">Siden finnes ikke</h1>
-          <p className="mt-3 max-w-xl text-muted-foreground">Den kan ha fått nytt navn eller blitt flyttet. Prøv å søke i oversikten.</p>
+          <p className="mt-3 max-w-xl text-muted-foreground">Den kan ha fått nytt navn. Søk etter den i oversikten.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/oversikt" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
               Til oversikten

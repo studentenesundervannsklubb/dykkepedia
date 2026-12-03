@@ -57,38 +57,6 @@ export function compassPoint(degrees: number): string {
   return COMPASS[Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16];
 }
 
-/**
- * WGS84 latitude/longitude to UTM zone 33 (EUREF89 / EPSG:25833), the
- * projection Norgeskart uses in its URLs. Accurate to a few metres across
- * mainland Norway, which is plenty for a map link.
- */
-export function toUtm33(lat: number, lon: number): { easting: number; northing: number } {
-  const a = 6378137;
-  const f = 1 / 298.257222101;
-  const k0 = 0.9996;
-  const e2 = f * (2 - f);
-  const ep2 = e2 / (1 - e2);
-  const phi = (lat * Math.PI) / 180;
-  const A = Math.cos(phi) * (((lon - 15) * Math.PI) / 180);
-  const N = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2);
-  const T = Math.tan(phi) ** 2;
-  const C = ep2 * Math.cos(phi) ** 2;
-  const M =
-    a *
-    ((1 - e2 / 4 - (3 * e2 ** 2) / 64 - (5 * e2 ** 3) / 256) * phi -
-      ((3 * e2) / 8 + (3 * e2 ** 2) / 32 + (45 * e2 ** 3) / 1024) * Math.sin(2 * phi) +
-      ((15 * e2 ** 2) / 256 + (45 * e2 ** 3) / 1024) * Math.sin(4 * phi) -
-      ((35 * e2 ** 3) / 3072) * Math.sin(6 * phi));
-  const easting = 500000 + k0 * N * (A + ((1 - T + C) * A ** 3) / 6 + ((5 - 18 * T + T ** 2 + 72 * C - 58 * ep2) * A ** 5) / 120);
-  const northing = k0 * (M + N * Math.tan(phi) * (A ** 2 / 2 + ((5 - T + 9 * C + 4 * C ** 2) * A ** 4) / 24 + ((61 - 58 * T + T ** 2 + 600 * C - 330 * ep2) * A ** 6) / 720));
-  return { easting: Math.round(easting), northing: Math.round(northing) };
-}
-
-export function norgeskartUrl(lat: number, lon: number, zoom = 14) {
-  const { easting, northing } = toUtm33(lat, lon);
-  return `https://norgeskart.no/#!?project=norgeskart&layers=1002&zoom=${zoom}&lat=${northing}&lon=${easting}&markerLat=${northing}&markerLon=${easting}`;
-}
-
 export function directionsUrl(lat: number, lon: number) {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}`;
 }

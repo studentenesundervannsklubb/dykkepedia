@@ -64,7 +64,9 @@ export default async function HistoryPage({ params, searchParams }: Props) {
           </Link>
         </nav>
         <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink">Historikk for {title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Alle versjoner av siden, nyeste først. Å gjenopprette lager en ny versjon; ingenting slettes.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Nyeste først. <strong className="font-semibold text-ink">Gjenopprett</strong> lager en ny versjon, så ingenting slettes.
+        </p>
 
         <ol className="mt-6 divide-y divide-border border-y border-border">
           {rows.map((row) => (

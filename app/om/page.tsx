@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, LEVEL_ORDER } from "@/lib/cmas";
+import { formatNumber } from "@/lib/format";
 import { MAX_WALK_DISTANCE } from "@/lib/geo";
 import { TOWNS } from "@/lib/towns";
 import { Footer } from "@/components/footer";
@@ -74,7 +74,7 @@ export default function AboutPage() {
           <Callout tone="danger" title="Ved dykkerulykke: ring 113" />
 
           <Section id="nivaer" title="Nivåer">
-            <p>Hvert sted er merket med nivået som trengs for dykket. Står det flere nivåer, vises de som et spenn, for eksempel ★–★★.</p>
+            <p>Hvert sted er merket med nivået dykket krever. Flere nivåer vises som et spenn, for eksempel <span className="whitespace-nowrap">★–★★</span>.</p>
             <ul className="divide-y divide-border border-y border-border">
               {LEVEL_ORDER.map((level) => {
                 const info = CMAS_LEVELS[level];
@@ -98,20 +98,22 @@ export default function AboutPage() {
 
           <Section id="dybde" title="Dybde">
             <p>
-              Dybde skrives som <strong className="font-semibold text-ink">grunnest–dypest</strong>, for eksempel «5–30 m». «30+ m» betyr 30 meter og dypere. Er bare én dybde
-              oppgitt, står det ved tallet at det ikke er kjent om den er grunnest eller dypest.
+              Dybde skrives som <strong className="font-semibold text-ink">grunnest–dypest</strong>, for eksempel «5–30 m». «30+ m» betyr 30 meter og dypere. Står det bare
+              ett tall, er det uklart om det er grunnest eller dypest.
             </p>
           </Section>
 
           <Section id="beregninger" title="Beregnede tall">
-            <p>Disse tallene står ikke på sidene, men regnes ut. De er anslag.</p>
+            <p>
+              Disse tallene er regnet ut, ikke skrevet inn. De er <strong className="font-semibold text-ink">anslag</strong>.
+            </p>
             <dl>
               <Definition term="Kjøretid">
                 Med bil fra sentrum av nærmeste av {TOWNS.length} byer og tettsteder, på OpenStreetMaps veinett. Uten trafikk og ferjer.
               </Definition>
               <Definition term="Kjøretid fra deg">Regnes ut når du ber om det. Posisjonen din rundes av til omtrent 1 km i nettleseren før den sendes.</Definition>
               <Definition term="Gange">
-                Luftlinje fra posisjonen til nærmeste bilvei, pluss 30 %, i 3 km/t. Vises bare for dykk fra land under {MAX_WALK_DISTANCE / 1000} km fra vei.
+                Luftlinje fra posisjonen til nærmeste bilvei, pluss 30 %, i 3 km/t. Vises bare for dykk fra land under {formatNumber(MAX_WALK_DISTANCE / 1000)} km fra vei.
               </Definition>
               <Definition term="Forhold nå">Modellverdier for nærmeste beregningspunkt. Lokale forhold kan avvike.</Definition>
             </dl>
@@ -157,7 +159,7 @@ export default function AboutPage() {
               </a>
             </p>
             <p className="text-sm text-muted-foreground">
-              Feil på en side? Rett den selv med <strong className="font-semibold text-ink">Rediger</strong> på siden, eller finn den i <Link href="/oversikt">oversikten</Link>.
+              Feil på en side? Trykk <strong className="font-semibold text-ink">Rediger</strong> og rett den selv.
             </p>
           </Section>
         </div>

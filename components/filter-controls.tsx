@@ -104,7 +104,7 @@ export function DetailedFilters({
         <Segmented label="Mitt sertifikat" value={filters.level} choices={LEVEL_CHOICES} onChange={(level) => onChange({ ...filters, level })} />
         {filters.level ? (
           <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-            Steder merket {CMAS_LEVELS[filters.level].name} eller lettere. Steder uten nivå er skjult.
+            <strong className="font-semibold text-ink">{CMAS_LEVELS[filters.level].name}</strong> og lettere. Steder uten nivå er skjult.
           </p>
         ) : null}
       </div>

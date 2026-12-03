@@ -47,7 +47,7 @@ export function ArticleView({ page, summary, preview = false }: { page: EntryDet
           <WikiContent blocks={page.blocks} className="mt-8 [&>h2:first-child]:mt-0" />
           {preview ? null : (
             <div className="mt-12">
-              <PageFooter page={page} editHref={editHref} />
+              <PageFooter page={page} />
             </div>
           )}
         </div>

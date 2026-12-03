@@ -15,25 +15,6 @@ export function Footer() {
             </a>
           </p>
         </div>
-        <nav aria-label="Bunnmeny">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
-            <li>
-              <Link href="/" className="hover:underline">
-                Kart
-              </Link>
-            </li>
-            <li>
-              <Link href="/oversikt" className="hover:underline">
-                Oversikt
-              </Link>
-            </li>
-            <li>
-              <Link href="/om" className="hover:underline">
-                Om
-              </Link>
-            </li>
-          </ul>
-        </nav>
         <p className="max-w-xs leading-6 text-muted-foreground">
           Kart © Kartverket og OpenStreetMap. Vær og hav: MET Norway, Open-Meteo. Tidevann: Kartverket. <Link href="/om#kilder" className="underline">Lisenser</Link>
         </p>

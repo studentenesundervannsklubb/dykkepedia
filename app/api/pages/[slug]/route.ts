@@ -65,7 +65,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   if (!editingAvailable) return fail(503, "Lagring er ikke satt opp på denne serveren.");
   const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (rateLimited(address)) return fail(429, "Du har lagret mange ganger på kort tid. Vent noen minutter og prøv igjen.");
+  if (rateLimited(address)) return fail(429, "For mange lagringer på kort tid. Prøv igjen om noen minutter.");
 
   let text: string;
   let comment: string | null;

@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Globe, History, Mail, MapPin, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
+import { Check, Globe, History, Mail, MapPin, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, depthExceedsLevel } from "@/lib/cmas";
@@ -6,7 +6,7 @@ import type { EntryDetail, EntrySummary, Fact, Tag } from "@/lib/content/types";
 import type { Block } from "@/lib/wikitext/types";
 import { tabForKind, OVERVIEW_TABS } from "@/lib/filters";
 import { formatAccess, formatDate, formatDepth, formatNumber } from "@/lib/format";
-import { MAX_WALK_DISTANCE, directionsUrl, formatCoordinate, formatDegreesMinutes, formatDuration, norgeskartUrl, walkMinutes } from "@/lib/geo";
+import { MAX_WALK_DISTANCE, directionsUrl, formatCoordinate, formatDegreesMinutes, formatDuration, walkMinutes } from "@/lib/geo";
 import { DIVE_FIELDS, HANDLED_FIELDS, LOSS_FIELDS, VESSEL_FIELDS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Callout, KindBadge, LevelRange, TagBadge } from "@/components/ui";
@@ -143,7 +143,7 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
             </section>
           ) : null}
 
-          {preview ? null : <PageFooter page={page} editHref={editHref} />}
+          {preview ? null : <PageFooter page={page} />}
         </div>
       </div>
     </article>
@@ -166,7 +166,7 @@ function Fact({ label, children, detail, muted, className }: { label: ReactNode;
 function depthDetail(depth: EntryDetail["depth"]): string | undefined {
   if (!depth) return undefined;
   if (depth.min !== null && depth.max !== null && depth.min !== depth.max) return depth.open ? "Grunnest – dypest, og dypere" : "Grunnest – dypest";
-  if (depth.max !== null) return depth.open ? "Og dypere" : "Én dybde oppgitt, ikke om det er grunnest eller dypest";
+  if (depth.max !== null) return depth.open ? "Og dypere" : "Uklart om grunnest eller dypest";
   return `«${depth.raw}»`;
 }
 
@@ -184,7 +184,7 @@ function DiveFacts({ page, summary }: { page: EntryDetail; summary: EntrySummary
     walkValue = "Båtdykk";
   } else if (walk !== null) {
     walkValue = walk <= 1 ? "Rett ved veien" : `ca. ${walk} min`;
-    walkDetail = "Beregnet fra avstand til nærmeste bilvei";
+    walkDetail = "Anslått fra avstand til vei";
   } else if (travel && travel.roadDistance > MAX_WALK_DISTANCE) {
     walkValue = "Langt fra vei";
     walkDetail = `Over ${formatNumber(MAX_WALK_DISTANCE / 1000)} km i luftlinje til nærmeste bilvei`;
@@ -316,16 +316,10 @@ function PositionBlock({ page, summary, nearby, preview }: { page: EntryDetail; 
             {formatCoordinate(lat, "lat")}, {formatCoordinate(lon, "lon")}
           </span>
         </p>
-        <div className="flex shrink-0 gap-1.5">
-          <a href={directionsUrl(lat, lon)} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
-            <Navigation className="size-3.5" aria-hidden />
-            Rute
-          </a>
-          <a href={norgeskartUrl(lat, lon)} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
-            Norgeskart
-            <ExternalLink className="size-3" aria-hidden />
-          </a>
-        </div>
+        <a href={directionsUrl(lat, lon)} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
+          <Navigation className="size-3.5" aria-hidden />
+          Rute
+        </a>
       </div>
       {gps ? (
         <p className="mt-2 text-xs text-muted-foreground">
@@ -451,33 +445,17 @@ function GasAndHours({ page }: { page: EntryDetail }) {
 
 /* Page footer ------------------------------------------------------------------ */
 
-export function PageFooter({ page, editHref }: { page: EntryDetail; editHref: string }) {
+export function PageFooter({ page }: { page: EntryDetail }) {
   const updated = formatDate(page.updatedAt);
-  const categories = page.categories.filter((category) => !/^nivå/i.test(category));
   return (
-    <footer className="space-y-4 border-t border-border pt-5 text-sm text-muted-foreground">
+    <footer className="border-t border-border pt-5 text-sm text-muted-foreground">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {updated ? <span>Sist endret {updated}</span> : null}
-        <Link href={editHref} className="inline-flex items-center gap-1.5 font-semibold text-link underline underline-offset-2">
-          <Pencil className="size-3.5" aria-hidden />
-          Rediger siden
-        </Link>
         <Link href={`/wiki/${encodeURIComponent(page.slug)}/historikk`} className="inline-flex items-center gap-1.5 font-semibold text-link underline underline-offset-2">
           <History className="size-3.5" aria-hidden />
           Historikk
         </Link>
       </p>
-      {categories.length > 0 ? (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Kategorier">
-          {categories.map((category) => (
-            <li key={category}>
-              <Link href={`/oversikt?kategori=${encodeURIComponent(category)}`} className="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-xs font-semibold text-foreground no-underline hover:bg-muted">
-                {category}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </footer>
   );
 }

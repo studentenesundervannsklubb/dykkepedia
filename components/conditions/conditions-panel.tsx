@@ -194,8 +194,8 @@ function RunoffNote({ history }: { history: HistoryDay[] | null }) {
   const lastThree = history.slice(-3).reduce((sum, day) => sum + (day.precip ?? 0), 0);
   if (lastThree < 30) return null;
   return (
-    <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm leading-6">
-      <strong className="font-semibold text-ink">{fmt(lastThree, 0)} mm nedbør siste tre døgn.</strong>
+    <p className="text-sm leading-6">
+      <strong className="font-semibold text-ink tabular">{fmt(lastThree, 0)} mm</strong> nedbør siste tre døgn.
     </p>
   );
 }

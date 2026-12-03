@@ -22,12 +22,12 @@ type Status = { kind: "idle" } | { kind: "busy"; action: "preview" | "save" } | 
 const HELP: Array<[string, string]> = [
   ["== Overskrift ==", "Overskrift"],
   ["'''fet''' og ''kursiv''", "Fet og kursiv"],
-  ["[[Gravdalsneset]]", "Lenke til en annen side"],
+  ["[[Gravdalsneset]]", "Lenke til en side"],
   ["[https://yr.no Yr]", "Lenke ut"],
   ["* punkt", "Punktliste"],
-  ["[[Fil:Bilde.jpg|thumb|Tekst]]", "Bilde som allerede er lastet opp"],
-  ["| dykkedybde = 5-30 m", "Dybde i faktaboksen: grunnest–dypest"],
-  ["| posisjon = 60.39, 5.25", "Posisjon i faktaboksen"],
+  ["[[Fil:Bilde.jpg|thumb|Tekst]]", "Bilde som finnes fra før"],
+  ["| dykkedybde = 5-30 m", "Dybde: grunnest–dypest"],
+  ["| posisjon = 60.39, 5.25", "Posisjon"],
 ];
 
 export function Editor({ slug, title, initialText, parentId, canSave }: Props) {

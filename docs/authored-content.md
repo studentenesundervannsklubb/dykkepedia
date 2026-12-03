@@ -17,14 +17,14 @@ Last reviewed: 2026-12-03.
 - Dybde: the definition "grunnest–dypest", what "30+ m" means, and what a single number means.
 - Beregnede tall: one definition each for Kjøretid, Kjøretid fra deg, Gange and Forhold nå.
 - Data og lisenser: the source, use and licence table.
-- Kontakt: the contact email and one sentence pointing to Rediger.
+- Kontakt: the contact email and "Feil på en side? Trykk Rediger og rett den selv."
 
 ### Place pages (`components/detail/entry-view.tsx`)
 
 - Field labels: Nivå, Dybde, Adkomst, Kjøretid, Gange, Parkering, and the fact groups Fakta, Skipet, Forliset, Dykket/Stedet, Annet and Liv.
 - Captions under computed values:
-  - Depth: "Grunnest – dypest", "Grunnest – dypest, og dypere", "Én dybde oppgitt, ikke om det er grunnest eller dypest", "Og dypere".
-  - Walk: "Rett ved veien", "ca. n min", "Beregnet fra avstand til nærmeste bilvei".
+  - Depth: "Grunnest – dypest", "Grunnest – dypest, og dypere", "Uklart om grunnest eller dypest", "Og dypere".
+  - Walk: "Rett ved veien", "ca. n min", "Anslått fra avstand til vei".
   - Drive: "Fra {by} sentrum, n km".
   - Level: "{nivå} · CMAS … Om nivåene".
 - Warning titles from page tags: Dykkeforbud, Ikke dykkbart, Ikke funnet / Vraket er ikke funnet, Nedlagt.
@@ -46,8 +46,8 @@ Last reviewed: 2026-12-03.
 ### Maps (`components/map/*`)
 
 - `map-view.tsx` (big map): Søk og filtre, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
-- `site-map.tsx` (map on each place): Planlegg, Stort kart, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
-- The drawing note "Tegningen lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
+- `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
+- The drawing note "Lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
 - The depth layer label "Sjødybde: Vises når du zoomer inn. Ikke for navigasjon.", and the depth credit "ikke for navigasjon".
 
 ### Labels and groupings (`lib/labels.ts`, `lib/weather-symbols.ts`)
@@ -60,14 +60,14 @@ Last reviewed: 2026-12-03.
 
 ### Lists and filters
 
-- `components/filter-controls.tsx`: "Steder merket {nivå} eller lettere. Steder uten nivå er skjult."
+- `components/filter-controls.tsx`: "{nivå} og lettere. Steder uten nivå er skjult."
 - Search placeholders and empty states in `components/overview/overview-view.tsx`.
 - Short tab names on phones: Steder, Vrak, Klubber, Kunnskap (`lib/filters.ts`).
 
 ### Editing
 
 - `components/edit/editor.tsx`: the "Slik skriver du" help list, the save bar and its error messages.
-- `app/wiki/[slug]/historikk/page.tsx`: "Alle versjoner av siden, nyeste først. Å gjenopprette lager en ny versjon; ingenting slettes."
+- `app/wiki/[slug]/historikk/page.tsx`: "Nyeste først. Gjenopprett lager en ny versjon, så ingenting slettes."
   - Row labels: "Første versjon" and "Importert" for the imported text, "Uten kommentar", "Nå".
   - Automatic restore comments: "Tilbake til den første versjonen" and "Tilbake til versjon n".
 - `components/edit/restore-button.tsx`: "Ja, gjenopprett", "Gjenoppretter …", and its error message.
@@ -104,3 +104,12 @@ Last reviewed: 2026-12-03.
 - `/oversikt`: the intro paragraph.
 - Filters: "Viser steder der den letteste delen passer for …", rewritten as the fact above.
 - 404 and the editor help: two mentions of "arkivet".
+
+## Removed in the distill pass (2026-12-03)
+
+- The "Stort kart" button on each place's map. "Planlegg" opens the same full-screen view, and Flytt/Tegn switch inside it.
+- The "Norgeskart" link beside the coordinates. The map beside each place already shows Kartverket's map and sea depth. "Rute" stays.
+- The category chips at the bottom of place and article pages. They repeated the region, kind and tags. Category links inside the page text still work.
+- The second "Rediger siden" link at the bottom of each page. The Rediger button at the top stays, as do "Sist endret" and Historikk.
+- The Kart, Oversikt and Om links in the site footer, which repeated the header.
+- Shortened wording: the 404 sentence, the history intro, the level filter note, the editor help, the save rate-limit error, and on `/om` the Nivåer, Dybde, Beregnede tall and Kontakt sentences.
