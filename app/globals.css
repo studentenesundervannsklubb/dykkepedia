@@ -1,245 +1,163 @@
 @import "leaflet/dist/leaflet.css";
 @import "leaflet.markercluster/dist/MarkerCluster.css";
-@import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* oklch L C H channel triplets — #001947 navy as primary */
-  --primary: 0.18 0.09 265;
-  --primary-foreground: 0.99 0 0;
-
-  --background: 0.975 0.008 235;
-  --foreground: 0.15 0.06 265;
-
+  /* oklch L C H triplets. Navy #001947 stays the brand colour. */
+  --ink: 0.22 0.075 262;
+  --primary: 0.24 0.085 262;
+  --primary-foreground: 0.99 0.003 250;
+  --background: 0.977 0.005 230;
+  --foreground: 0.27 0.04 255;
   --card: 1 0 0;
-  --card-foreground: 0.15 0.06 265;
-
-  --muted: 0.93 0.012 235;
-  --muted-foreground: 0.50 0.04 240;
-
-  --accent: 0.62 0.19 198;
+  --muted: 0.948 0.008 230;
+  --muted-foreground: 0.49 0.03 250;
+  --accent: 0.56 0.1 205;
   --accent-foreground: 1 0 0;
+  --border: 0.9 0.012 235;
+  --ring: 0.56 0.1 205;
+  --link: 0.45 0.12 245;
 
-  --border: 0.89 0.015 235;
-  --input: 0.89 0.015 235;
-  --ring: 0.18 0.09 265;
+  --warn: 0.72 0.15 75;
+  --warn-soft: 0.97 0.04 85;
+  --warn-ink: 0.42 0.09 60;
+  --danger: 0.56 0.2 27;
+  --danger-soft: 0.965 0.025 20;
+  --danger-ink: 0.43 0.15 27;
+
+  /* Entry kinds (markers, badges). */
+  --kind-site: 0.55 0.105 200;
+  --kind-wreck: 0.53 0.14 42;
+  --kind-club: 0.42 0.12 278;
+  --kind-shop: 0.4 0.05 250;
+
+  /* Certification levels, easy → demanding. */
+  --level-junior: 0.66 0.11 175;
+  --level-1: 0.58 0.14 150;
+  --level-2: 0.66 0.15 70;
+  --level-3: 0.55 0.19 28;
+  --level-tech: 0.32 0.09 300;
 }
 
-* {
-  box-sizing: border-box;
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  min-height: 100vh;
   background-color: oklch(var(--background));
   color: oklch(var(--foreground));
+  font-feature-settings: "ss01", "cv11";
 }
 
-a {
-  color: oklch(var(--accent));
-  text-decoration-thickness: 0.08em;
-  text-underline-offset: 0.18em;
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Site header — atmospheric depth on the navy bar */
-.site-header {
-  position: relative;
-  background:
-    radial-gradient(ellipse at 0% 120%, oklch(0.26 0.11 255 / 0.55) 0%, transparent 55%),
-    radial-gradient(ellipse at 100% -20%, oklch(0.22 0.09 280 / 0.35) 0%, transparent 45%),
-    oklch(var(--primary));
-  border-bottom: 1px solid oklch(0.30 0.08 265 / 0.40);
+:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
 }
 
-/* Grain overlay on the header */
-.site-header::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  opacity: 0.04;
-  mix-blend-mode: overlay;
-}
+/* Leaflet ------------------------------------------------------------------ */
 
 .leaflet-container {
   width: 100%;
   height: 100%;
   font: inherit;
+  background: oklch(0.93 0.015 220);
 }
 
-
-
-/* Hover preview tooltip */
-.dive-tooltip-wrapper {
-  padding: 0 !important;
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.dive-tooltip-wrapper::before {
-  display: none !important;
-}
-
-.dive-tooltip {
-  display: flex;
-  flex-direction: column;
-  width: 250px;
-  background: white;
-  border-radius: 12px;
-  border: 1px solid oklch(var(--border));
-  box-shadow:
-    0 2px 4px oklch(0.12 0.08 265 / 0.06),
-    0 8px 20px oklch(0.12 0.08 265 / 0.14),
-    0 20px 40px oklch(0.12 0.08 265 / 0.08);
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  pointer-events: none;
-}
-
-.dive-tooltip__img-wrap {
-  position: relative;
-  width: 100%;
-  height: 120px;
-  overflow: hidden;
-  background: oklch(var(--muted));
-  border-radius: 11px 11px 0 0;
-}
-
-.dive-tooltip__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.dive-tooltip__img-wrap::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 50%, oklch(0.12 0.08 265 / 0.25));
-}
-
-.dive-tooltip__body {
-  padding: 11px 13px 12px;
-}
-
-.dive-tooltip__kind {
-  display: block;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: oklch(var(--muted-foreground));
-  margin-bottom: 3px;
-}
-
-.dive-tooltip__title {
-  display: block;
-  font-size: 14px;
-  font-weight: 800;
-  color: oklch(var(--foreground));
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-
-.dive-tooltip__stats {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 10px;
-  row-gap: 3px;
-  margin-top: 9px;
-}
-
-.dive-tooltip__stat-label {
+.leaflet-control-attribution {
   font-size: 10px;
-  font-weight: 500;
-  color: oklch(var(--muted-foreground));
-  white-space: nowrap;
 }
 
-.dive-tooltip__stat-value {
-  font-size: 10px;
-  font-weight: 700;
-  color: oklch(var(--foreground));
+.leaflet-bar a {
+  color: oklch(var(--ink));
 }
 
-.dive-tooltip__cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 8px;
-}
-
-.dive-tooltip__cat {
-  display: inline-flex;
-  align-items: center;
-  font-size: 9.5px;
-  font-weight: 600;
-  color: oklch(var(--primary));
-  background: oklch(0.18 0.09 265 / 0.07);
-  border-radius: 999px;
-  padding: 2px 7px;
-  letter-spacing: 0.01em;
-}
-
-.dive-tooltip__excerpt {
-  margin-top: 8px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: oklch(var(--muted-foreground));
-  border-top: 1px solid oklch(var(--border));
-  padding-top: 7px;
-  word-break: break-word;
-  overflow-wrap: break-word;
-  white-space: normal;
-}
-
-.dive-tooltip__footer {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid oklch(var(--border));
-  font-size: 10px;
-  font-weight: 500;
-  color: oklch(var(--muted-foreground));
-}
-
-/* Dive site markers */
-.dykke-marker {
+.dk-marker {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
   border: 2px solid white;
-  border-radius: 999px;
   color: white;
-  font-size: 16px;
-  font-weight: 800;
-  box-shadow: 0 4px 12px oklch(0.10 0.08 265 / 0.35);
+  box-shadow: 0 2px 6px oklch(0.15 0.05 260 / 0.35);
+  transition: transform 120ms ease;
 }
 
-.dykke-marker--flower    { background: oklch(0.52 0.18 196); }
-.dykke-marker--wreck     { background: oklch(0.47 0.17 27); }
-.dykke-marker--club      { background: oklch(0.32 0.10 265); }
-.dykke-marker--shop      { background: oklch(0.23 0.06 265); }
-.dykke-marker--lodging   { background: oklch(0.50 0.07 240); }
-.dykke-marker--boat_ramp { background: oklch(0.52 0.16 155); }
-.dykke-marker--gas       { background: oklch(0.54 0.21 29); }
-.dykke-marker--cave      { background: oklch(0.44 0.04 240); }
-.dykke-marker--trimix    { background: oklch(0.38 0.12 300); }
+.dk-marker[data-selected="true"] {
+  transform: scale(1.3);
+  box-shadow: 0 0 0 3px oklch(var(--ink)), 0 4px 12px oklch(0.15 0.05 260 / 0.45);
+}
 
-.dykke-cluster {
+.dk-marker--dive_site {
+  background: oklch(var(--kind-site));
+}
+.dk-marker--wreck {
+  background: oklch(var(--kind-wreck));
+  border-radius: 7px;
+}
+.dk-marker--club {
+  background: oklch(var(--kind-club));
+}
+.dk-marker--shop {
+  background: oklch(var(--kind-shop));
+}
+
+.dk-marker__level {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  border: 1.5px solid white;
+  font-size: 8px;
+  line-height: 11px;
+  font-weight: 800;
+  text-align: center;
+  color: white;
+}
+
+.dk-cluster {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 3px solid white;
+  width: 38px;
+  height: 38px;
   border-radius: 999px;
-  background: oklch(0.27 0.09 265);
+  background: oklch(var(--ink) / 0.92);
+  border: 3px solid oklch(1 0 0 / 0.9);
   color: white;
-  font-weight: 800;
-  box-shadow: 0 6px 20px oklch(0.10 0.08 265 / 0.40);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 10px oklch(0.15 0.05 260 / 0.35);
+}
+
+.dk-user {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: oklch(0.6 0.2 255);
+  border: 3px solid white;
+  box-shadow: 0 0 0 6px oklch(0.6 0.2 255 / 0.25);
+}
+
+/* Hide scrollbars on horizontal chip rows while keeping them scrollable. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Formulas from the archive are MathML, typeset by the browser. */
+math {
+  font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math;
+  font-size: 1.05em;
 }

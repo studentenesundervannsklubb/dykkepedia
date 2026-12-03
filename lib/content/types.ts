@@ -1,0 +1,169 @@
+import type { CmasLevel } from "@/lib/cmas";
+import type { Block, Inline } from "@/lib/wikitext/types";
+
+export type EntryKind = "dive_site" | "wreck" | "club" | "shop";
+export type PageKind = EntryKind | "article";
+
+export type ImageInfo = { src: string; width: number; height: number; alt: string };
+
+export type LevelInfo = {
+  /** Every level the page is graded for, lowest first. */
+  levels: CmasLevel[];
+  /** Lowest level, i.e. the minimum certification for the easiest part. */
+  min: CmasLevel | null;
+  /** The infobox value as written. */
+  raw: string | null;
+  /** The infobox and the level categories disagree. */
+  conflict: boolean;
+};
+
+export type DepthRange = {
+  min: number | null;
+  max: number | null;
+  /** Deeper than `max` is possible ("30+", "så dypt man vil"). */
+  open: boolean;
+  raw: string;
+};
+
+export type Access = {
+  shore: boolean;
+  boat: boolean;
+  raw: string;
+};
+
+export type GasInfo = {
+  air: boolean;
+  nitrox: boolean;
+  trimix: boolean;
+  argon: boolean;
+  /** Continuous blending / membrane system. */
+  continuous: boolean;
+  notes: string | null;
+};
+
+export type Contact = {
+  website: string | null;
+  facebook: string | null;
+  phone: string | null;
+  email: string | null;
+  visitAddress: string | null;
+  postAddress: string | null;
+  orgNumber: string | null;
+};
+
+export type Fact = { key: string; label: string; value: Inline[] };
+
+/**
+ * Flags derived from categories and infobox fields. Values are stable
+ * identifiers; labels live in `lib/labels.ts`.
+ */
+export type Tag =
+  | "gas"
+  | "nitrox"
+  | "trimix_gas"
+  | "lodging"
+  | "boat_ramp"
+  | "freshwater"
+  | "altitude"
+  | "current"
+  | "cave"
+  | "diving_banned"
+  | "not_found"
+  | "not_diveable"
+  | "closed"
+  | "abroad"
+  | "kids"
+  | "webcam"
+  | "webshop";
+
+export type Region = {
+  county: string | null;
+  municipality: string | null;
+  /** How the region was determined. */
+  source: "geonorge" | "category" | "nearby" | null;
+};
+
+export type Travel = {
+  /** City the drive time is measured from. */
+  city: string;
+  driveMinutes: number;
+  driveKm: number;
+  /** Straight-line metres from the site position to the nearest drivable road. */
+  roadDistance: number;
+};
+
+/** One map/list entry: a dive site, wreck, club or shop. */
+export type EntrySummary = {
+  slug: string;
+  title: string;
+  kind: EntryKind;
+  lat: number | null;
+  lon: number | null;
+  image: ImageInfo | null;
+  excerpt: string | null;
+  level: Pick<LevelInfo, "levels" | "min"> | null;
+  depth: Pick<DepthRange, "min" | "max" | "open"> | null;
+  access: Pick<Access, "shore" | "boat"> | null;
+  tags: Tag[];
+  categories: string[];
+  updatedAt: string | null;
+  /** Filled from content/enrichment.json at load time. */
+  region: Region;
+  travel: Travel | null;
+};
+
+export type WreckFacts = {
+  vesselType: string | null;
+  built: number | null;
+  sunk: string | null;
+  sunkYear: number | null;
+  lengthM: number | null;
+  beamM: number | null;
+  draughtM: number | null;
+  tonnage: string | null;
+};
+
+export type EntryDetail = {
+  slug: string;
+  title: string;
+  kind: PageKind;
+  infoboxType: string | null;
+  image: ImageInfo | null;
+  imageCaption: Inline[] | null;
+  level: LevelInfo | null;
+  depth: DepthRange | null;
+  access: Access | null;
+  parking: Inline[] | null;
+  notes: Inline[] | null;
+  life: string[];
+  wreck: WreckFacts | null;
+  gas: GasInfo | null;
+  contact: Contact | null;
+  openingHours: Array<{ label: string; value: string }>;
+  facts: Fact[];
+  blocks: Block[];
+  categories: string[];
+  tags: Tag[];
+  lat: number | null;
+  lon: number | null;
+  updatedAt: string | null;
+  excerpt: string | null;
+};
+
+export type ArticleSummary = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  theme: string;
+  categories: string[];
+  updatedAt: string | null;
+  image: ImageInfo | null;
+};
+
+export type Enrichment = {
+  /** Coordinates the enrichment was computed for; stale entries are recomputed. */
+  lat: number | null;
+  lon: number | null;
+  region: Region;
+  travel: Travel | null;
+};

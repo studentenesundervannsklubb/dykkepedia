@@ -1,0 +1,312 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { BookOpen, SlidersHorizontal } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";
+import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
+import { formatDistanceKm, haversineKm } from "@/lib/geo";
+import { mediaUrl } from "@/lib/media-url";
+import { ARTICLE_THEMES, COUNTY_ORDER, TAG_LABEL } from "@/lib/labels";
+import { cn } from "@/lib/utils";
+import { EntryMeta } from "@/components/entry-meta";
+import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
+import { KIND_BG, KindBadge, TagBadge } from "@/components/ui";
+import { useUrlFilters } from "@/components/use-url-filters";
+
+const SORTS: Array<{ value: SortKey; label: string }> = [
+  { value: "fylke", label: "Fylke" },
+  { value: "navn", label: "Navn" },
+  { value: "avstand", label: "Nærmest meg" },
+  { value: "kjoretid", label: "Kjøretid fra nærmeste by" },
+];
+
+const WARNING_TAGS = ["diving_banned", "not_diveable", "not_found", "closed"] as const;
+const UNKNOWN_COUNTY = "Ukjent fylke";
+
+function normalize(value: string) {
+  return value.toLocaleLowerCase("nb-NO").normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+/** Filters for one tab: its kinds, narrowed by any kinds the visitor picked. */
+function tabFilters(filters: Filters, kinds: EntryKind[]): Filters {
+  const picked = filters.kinds.filter((kind) => kinds.includes(kind));
+  return { ...filters, kinds: picked.length > 0 ? picked : kinds };
+}
+
+function matchesArticle(article: ArticleSummary, filters: Filters) {
+  if (filters.category) {
+    const wanted = normalize(filters.category);
+    if (!article.categories.some((category) => normalize(category) === wanted)) return false;
+  }
+  if (filters.q) {
+    const haystack = normalize(`${article.title} ${article.excerpt ?? ""} ${article.categories.join(" ")}`);
+    if (!normalize(filters.q).split(/\s+/).every((word) => haystack.includes(word))) return false;
+  }
+  return true;
+}
+
+export function OverviewView({ entries, articles }: { entries: EntrySummary[]; articles: ArticleSummary[] }) {
+  const { filters, setFilters, setParam, params } = useUrlFilters();
+  const sortParam = params.get("sort");
+  const sort: SortKey = SORTS.some((item) => item.value === sortParam) ? (sortParam as SortKey) : "fylke";
+  const [position, setPosition] = useState<[number, number] | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+
+  const counts = useMemo(() => {
+    const result = {} as Record<OverviewTab, number>;
+    for (const tab of OVERVIEW_TABS) {
+      result[tab.id] = tab.id === "kunnskap" ? articles.filter((article) => matchesArticle(article, filters)).length : entries.filter((entry) => matchesFilters(entry, tabFilters(filters, tab.kinds))).length;
+    }
+    return result;
+  }, [entries, articles, filters]);
+
+  // Without ?vis=, open the tab the link was most likely about.
+  const visParam = params.get("vis");
+  const tab: OverviewTab = OVERVIEW_TABS.some((item) => item.id === visParam)
+    ? (visParam as OverviewTab)
+    : filters.kinds.length > 0
+      ? tabForKind(filters.kinds[0])
+      : (OVERVIEW_TABS.find((item) => counts[item.id] > 0)?.id ?? "steder");
+  const tabDef = OVERVIEW_TABS.find((item) => item.id === tab)!;
+
+  useEffect(() => {
+    if (sort !== "avstand" || position) return;
+    if (!("geolocation" in navigator)) {
+      setLocationError("Nettleseren din kan ikke dele posisjon.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (result) => {
+        setLocationError(null);
+        setPosition([result.coords.latitude, result.coords.longitude]);
+      },
+      () => setLocationError("Fikk ikke tilgang til posisjonen din, så listen er sortert etter navn."),
+      { timeout: 10000, maximumAge: 600000 }
+    );
+  }, [sort, position]);
+
+  const tabEntries = useMemo(() => entries.filter((entry) => tabDef.kinds.includes(entry.kind)), [entries, tabDef]);
+  const counties = useMemo(() => {
+    const countByCounty = new Map<string, number>();
+    for (const entry of tabEntries) if (entry.region.county) countByCounty.set(entry.region.county, (countByCounty.get(entry.region.county) ?? 0) + 1);
+    return COUNTY_ORDER.filter((name) => countByCounty.has(name)).map((name) => ({ name, count: countByCounty.get(name)! }));
+  }, [tabEntries]);
+
+  const results = useMemo(() => {
+    const matching = tabEntries.filter((entry) => matchesFilters(entry, tabFilters(filters, tabDef.kinds)));
+    return sortEntries(matching, sort, position);
+  }, [tabEntries, filters, tabDef, sort, position]);
+
+  const groups = useMemo(() => {
+    if (sort !== "fylke") return [{ name: null as string | null, entries: results }];
+    const byCounty = new Map<string, EntrySummary[]>();
+    for (const entry of results) {
+      const county = entry.region.county ?? UNKNOWN_COUNTY;
+      byCounty.set(county, [...(byCounty.get(county) ?? []), entry]);
+    }
+    return [...COUNTY_ORDER, UNKNOWN_COUNTY].filter((name) => byCounty.has(name)).map((name) => ({ name: name as string | null, entries: byCounty.get(name)! }));
+  }, [results, sort]);
+
+  const filterCount = activeFilterCount({ ...filters, q: "", kinds: [] });
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+      <header>
+        <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">Oversikt</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">Alle dykkesteder, vrak, klubber og artikler i arkivet. Filtrer etter sertifisering, adkomst og fylke, eller sorter etter hva som er nærmest deg.</p>
+      </header>
+
+      <nav aria-label="Visning" className="no-scrollbar -mx-4 mt-6 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
+        {OVERVIEW_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-current={item.id === tab ? "page" : undefined}
+            onClick={() => setParam("vis", item.id)}
+            className={cn(
+              "-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors",
+              item.id === tab ? "border-accent text-ink" : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {item.label}
+            <span className={cn("rounded-full px-1.5 text-xs tabular", item.id === tab ? "bg-ink text-white" : "bg-muted text-muted-foreground")}>{counts[item.id]}</span>
+          </button>
+        ))}
+      </nav>
+
+      {tab === "kunnskap" ? (
+        <Articles articles={articles} filters={filters} onChange={setFilters} />
+      ) : (
+        <div className="mt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+          <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+            <SearchField value={filters.q} onChange={(q) => setFilters({ ...filters, q })} placeholder={tab === "klubber" ? "Søk etter klubb, butikk, sted …" : undefined} />
+            {tab === "klubber" ? <KindChips filters={filters} onChange={setFilters} kinds={["club", "shop"]} /> : null}
+            <details className="group rounded-xl border border-border bg-card lg:hidden">
+              <summary className="flex h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold">
+                <SlidersHorizontal className="size-4" aria-hidden />
+                Filtre
+                {filterCount > 0 ? <span className="rounded-full bg-ink px-1.5 text-xs text-white">{filterCount}</span> : null}
+              </summary>
+              <div className="border-t border-border p-4">
+                <DetailedFilters filters={filters} onChange={setFilters} counties={counties} />
+              </div>
+            </details>
+            <div className="hidden lg:block">
+              <DetailedFilters filters={filters} onChange={setFilters} counties={counties} />
+            </div>
+          </aside>
+
+          <section aria-label="Resultater" className="mt-6 min-w-0 lg:mt-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                <strong className="font-semibold text-ink tabular">{results.length}</strong> treff
+              </p>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Sorter</span>
+                <select value={sort} onChange={(event) => setParam("sort", event.target.value === "fylke" ? null : event.target.value)} className="h-9 rounded-lg border border-border bg-card px-2 text-sm font-semibold">
+                  {SORTS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {sort === "avstand" && locationError ? <p className="mt-2 text-sm text-warn-ink">{locationError}</p> : null}
+
+            {results.length === 0 ? (
+              <div className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Ingen treff. Prøv å fjerne et filter.</div>
+            ) : (
+              <div className="mt-4 space-y-8">
+                {groups.map((group) => (
+                  <section key={group.name ?? "alle"} aria-label={group.name ?? undefined} className="[content-visibility:auto] [contain-intrinsic-size:auto_600px]">
+                    {group.name ? (
+                      <h2 className="sticky top-14 z-10 -mx-2 flex items-baseline gap-2 bg-background/95 px-2 py-2 font-display text-xl font-bold text-ink backdrop-blur">
+                        {group.name}
+                        <span className="text-sm font-normal text-muted-foreground tabular">{group.entries.length}</span>
+                      </h2>
+                    ) : null}
+                    <ul className="mt-1 grid gap-x-6 xl:grid-cols-2">
+                      {group.entries.map((entry) => (
+                        <EntryRow key={entry.slug} entry={entry} position={sort === "avstand" ? position : null} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EntryRow({ entry, position }: { entry: EntrySummary; position: [number, number] | null }) {
+  const src = mediaUrl(entry.image?.src);
+  const place = entry.region.municipality ?? entry.region.county;
+  const distance = position && entry.lat !== null && entry.lon !== null ? haversineKm(position[0], position[1], entry.lat, entry.lon) : null;
+  const warnings = entry.tags.filter((tag) => (WARNING_TAGS as readonly string[]).includes(tag));
+  const isBusiness = entry.kind === "club" || entry.kind === "shop";
+  const gases = isBusiness ? (["gas", "nitrox", "trimix_gas"] as const).filter((tag) => entry.tags.includes(tag)) : [];
+
+  return (
+    <li className="border-b border-border/70">
+      <Link href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
+        <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+          {src ? <Image src={src} alt="" fill sizes="64px" className="object-cover" /> : <span className={cn("absolute inset-0 m-auto size-2.5", KIND_BG[entry.kind], entry.kind === "wreck" ? "rounded-[2px]" : "rounded-full")} aria-hidden />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="flex items-baseline justify-between gap-3">
+            <span className="truncate font-semibold text-ink group-hover:underline">{entry.title}</span>
+            {distance !== null ? <span className="shrink-0 text-xs font-semibold text-muted-foreground tabular">{formatDistanceKm(distance)}</span> : null}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {isBusiness ? <KindBadge kind={entry.kind} className="mr-2 align-middle" /> : null}
+            {place ?? "Ukjent sted"}
+          </p>
+          {isBusiness ? (
+            gases.length > 0 ? (
+              <p className="mt-1.5 flex flex-wrap gap-1">
+                {gases.map((tag) => (
+                  <span key={tag} className="inline-flex h-5 items-center rounded bg-muted px-1.5 text-[11px] font-semibold">
+                    {TAG_LABEL[tag]}
+                  </span>
+                ))}
+              </p>
+            ) : null
+          ) : (
+            <EntryMeta entry={entry} className="mt-1.5" />
+          )}
+          {warnings.length > 0 ? (
+            <p className="mt-1.5 flex flex-wrap gap-1">
+              {warnings.map((tag) => (
+                <TagBadge key={tag} tag={tag} />
+              ))}
+            </p>
+          ) : null}
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+function Articles({ articles, filters, onChange }: { articles: ArticleSummary[]; filters: Filters; onChange: (filters: Filters) => void }) {
+  const matching = articles.filter((article) => matchesArticle(article, filters));
+  const themes = ARTICLE_THEMES.map((theme) => ({ theme, items: matching.filter((article) => article.theme === theme) })).filter((group) => group.items.length > 0);
+  return (
+    <div className="mt-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchField value={filters.q} onChange={(q) => onChange({ ...filters, q })} placeholder="Søk i artikler …" className="w-full sm:max-w-sm" />
+        {filters.category ? (
+          <p className="text-sm">
+            Kategori: <strong>{filters.category}</strong>{" "}
+            <button type="button" className="text-link underline" onClick={() => onChange({ ...filters, category: null })}>
+              fjern
+            </button>
+          </p>
+        ) : null}
+      </div>
+      {themes.length > 0 ? (
+        <nav aria-label="Temaer" className="mt-4 flex flex-wrap gap-1.5">
+          {themes.map((group) => (
+            <a key={group.theme} href={`#${encodeURIComponent(group.theme)}`} className="inline-flex h-8 items-center rounded-full border border-border bg-card px-3 text-[13px] font-semibold hover:bg-muted">
+              {group.theme}
+              <span className="ml-1.5 text-muted-foreground tabular">{group.items.length}</span>
+            </a>
+          ))}
+        </nav>
+      ) : (
+        <p className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Ingen artikler passer søket.</p>
+      )}
+      <div className="mt-8 space-y-10">
+        {themes.map((group) => (
+          <section key={group.theme} id={encodeURIComponent(group.theme)} className="scroll-mt-20">
+            <h2 className="font-display text-xl font-bold text-ink">{group.theme}</h2>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {group.items.map((article) => (
+                <li key={article.slug}>
+                  <Link href={`/wiki/${encodeURIComponent(article.slug)}`} className="group flex h-full gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30">
+                    <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
+                      {article.image ? (
+                        <Image src={mediaUrl(article.image.src)!} alt="" fill sizes="56px" className="object-cover" />
+                      ) : (
+                        <BookOpen className="absolute inset-0 m-auto size-5 text-muted-foreground" aria-hidden />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold leading-snug text-ink group-hover:underline">{article.title}</p>
+                      {article.excerpt ? <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{article.excerpt}</p> : null}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}

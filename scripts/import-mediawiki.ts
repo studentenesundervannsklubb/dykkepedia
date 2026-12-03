@@ -1,8 +1,10 @@
 import { Database } from "bun:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-import { classifyInfobox, parseCoordinates, parseWikiText } from "../lib/wiki-parser";
+import { classifyInfobox, parseCoordinates } from "../lib/content/normalize";
 import { mediaKey, slugifyTitle } from "../lib/utils";
+import { extractInfobox } from "../lib/wikitext/infobox";
+import { parseWikiText } from "../lib/wikitext/parse";
 
 type ImportedPage = {
   title: string;
@@ -137,7 +139,15 @@ function importPages(mediaIndex: Map<string, { filename: string; path: string }>
   let count = 0;
   const pageTx = db.transaction((pages: ImportedPage[]) => {
     for (const page of pages) {
-      const parsed = parseWikiText(page.text);
+      const infobox = extractInfobox(page.text);
+      const doc = parseWikiText(page.text, { title: page.title });
+      const parsed = {
+        infoboxType: infobox?.type ?? null,
+        infobox: infobox?.fields ?? ({} as Record<string, string>),
+        categories: doc.categories,
+        imageRefs: doc.imageFiles,
+        blocks: doc.blocks,
+      };
       const coordinates = parseCoordinates(parsed.infobox.posisjon) ?? parseCoordinates(parsed.infobox.gps);
       const kind = classifyInfobox(parsed.infoboxType);
       const excerpt = makeExcerpt(page.text);

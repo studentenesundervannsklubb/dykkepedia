@@ -1,0 +1,274 @@
+import Image from "next/image";
+import Link from "next/link";
+import { createElement, Fragment, type ReactNode } from "react";
+import { mediaUrl } from "@/lib/media-url";
+import { cn } from "@/lib/utils";
+import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/wikitext/math-tags";
+import type { Block, ImageRef, Inline, ListBlock, MathNode } from "@/lib/wikitext/types";
+
+/** Render inline nodes. Links to other archive pages stay inside the app. */
+export function InlineContent({ nodes, footnotePrefix = "fn" }: { nodes: Inline[]; footnotePrefix?: string }) {
+  return (
+    <>
+      {nodes.map((node, index) => (
+        <Fragment key={index}>{renderInline(node, footnotePrefix)}</Fragment>
+      ))}
+    </>
+  );
+}
+
+function renderInline(node: Inline, prefix: string): ReactNode {
+  switch (node.t) {
+    case "text":
+      return node.v;
+    case "strong":
+      return (
+        <strong>
+          <InlineContent nodes={node.c} footnotePrefix={prefix} />
+        </strong>
+      );
+    case "em":
+      return (
+        <em>
+          <InlineContent nodes={node.c} footnotePrefix={prefix} />
+        </em>
+      );
+    case "sup":
+      return (
+        <sup>
+          <InlineContent nodes={node.c} footnotePrefix={prefix} />
+        </sup>
+      );
+    case "sub":
+      return (
+        <sub>
+          <InlineContent nodes={node.c} footnotePrefix={prefix} />
+        </sub>
+      );
+    case "code":
+      return <code>{node.v}</code>;
+    case "math":
+      return <Formula node={node} />;
+    case "br":
+      return <br />;
+    case "ref":
+      return (
+        <sup className="ml-0.5">
+          <a href={`#${prefix}-${node.n}`} id={`${prefix}-ref-${node.n}`} className="no-underline" aria-label={`Fotnote ${node.n}`}>
+            [{node.n}]
+          </a>
+        </sup>
+      );
+    case "link": {
+      const children = <InlineContent nodes={node.c} footnotePrefix={prefix} />;
+      if (node.kind === "page") return <Link href={`/wiki/${encodeURIComponent(node.href)}`}>{children}</Link>;
+      if (node.kind === "category") return <Link href={`/oversikt?kategori=${encodeURIComponent(node.href)}`}>{children}</Link>;
+      if (node.kind === "media") return <a href={mediaUrl(node.href) ?? "#"}>{children}</a>;
+      return (
+        <a href={node.href} rel="noopener noreferrer nofollow" target="_blank">
+          {children}
+        </a>
+      );
+    }
+  }
+}
+
+/** Render a whitelisted MathML tree; the browser typesets it. */
+function mathElement(node: MathNode | string, key: number, display?: boolean): ReactNode {
+  if (typeof node === "string") return node;
+  if (!MATHML_TAGS.has(node.tag)) return null;
+  const props: Record<string, string | number> = { key };
+  for (const [name, value] of Object.entries(node.attrs ?? {})) if (MATHML_ATTRS.has(name)) props[name] = value;
+  if (node.tag === "math" && display) props.display = "block";
+  return createElement(node.tag, props, ...node.children.map((child, index) => mathElement(child, index)));
+}
+
+export function Formula({ node, display }: { node: Extract<Inline, { t: "math" }>; display?: boolean }) {
+  if (!node.tree) return <span className="whitespace-nowrap">{node.text}</span>;
+  return <>{mathElement(node.tree, 0, display)}</>;
+}
+
+/** A paragraph that holds nothing but one formula is shown as a centred equation. */
+function onlyFormula(content: Inline[]) {
+  const visible = content.filter((node) => !(node.t === "text" && !node.v.trim()));
+  return visible.length === 1 && visible[0].t === "math" ? visible[0] : null;
+}
+
+export function WikiContent({ blocks, className }: { blocks: Block[]; className?: string }) {
+  return (
+    <div className={cn("prose prose-slate max-w-none prose-headings:scroll-mt-20 prose-headings:text-ink prose-p:leading-7 prose-img:my-0", className)}>
+      {blocks.map((block, index) => (
+        <BlockView key={index} block={block} />
+      ))}
+    </div>
+  );
+}
+
+function BlockView({ block }: { block: Block }) {
+  switch (block.type) {
+    case "heading": {
+      const Tag = `h${block.level}` as "h2" | "h3" | "h4";
+      return <Tag id={block.id}>{block.text}</Tag>;
+    }
+    case "paragraph": {
+      const formula = onlyFormula(block.content);
+      if (formula) {
+        return (
+          <div className="not-prose my-5 overflow-x-auto overflow-y-hidden py-1 text-lg">
+            <Formula node={formula} display />
+          </div>
+        );
+      }
+      return (
+        <p className={cn(block.indent ? "border-l-2 border-border pl-4" : undefined)}>
+          <InlineContent nodes={block.content} />
+        </p>
+      );
+    }
+    case "list":
+      return <ListView list={block} />;
+    case "image":
+      return <Figure image={block.image} float={block.float} framed={block.framed} />;
+    case "gallery":
+      return (
+        <figure className="not-prose my-6">
+          <div className={cn("grid gap-2", block.images.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
+            {block.images.map((image, index) => (
+              <GalleryItem key={`${image.file}-${index}`} image={image} />
+            ))}
+          </div>
+          {block.caption ? <figcaption className="mt-2 text-sm text-muted-foreground">{block.caption}</figcaption> : null}
+        </figure>
+      );
+    case "table":
+      return (
+        <div className="not-prose my-6 overflow-x-auto rounded-xl border border-border">
+          <table className="w-full border-collapse text-sm">
+            {block.caption ? (
+              <caption className="border-b border-border bg-muted px-3 py-2 text-left font-semibold">
+                <InlineContent nodes={block.caption} />
+              </caption>
+            ) : null}
+            <tbody>
+              {block.rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="border-b border-border last:border-0">
+                  {row.map((cell, cellIndex) => {
+                    const Cell = cell.header ? "th" : "td";
+                    return (
+                      <Cell
+                        key={cellIndex}
+                        colSpan={cell.colspan}
+                        rowSpan={cell.rowspan}
+                        scope={cell.header ? (rowIndex === 0 ? "col" : "row") : undefined}
+                        className={cn("px-3 py-2 text-left align-top", cell.header && "bg-muted/60 font-semibold text-ink")}
+                      >
+                        <InlineContent nodes={cell.content} />
+                      </Cell>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    case "youtube":
+      return (
+        <Embed
+          title="YouTube-video"
+          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(block.id)}`}
+          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        />
+      );
+    case "vimeo":
+      return <Embed title="Vimeo-video" src={`https://player.vimeo.com/video/${encodeURIComponent(block.id)}`} allow="fullscreen; picture-in-picture" />;
+    case "sketchfab":
+      return <Embed title="3D-modell (Sketchfab)" src={`https://sketchfab.com/models/${encodeURIComponent(block.id)}/embed`} allow="autoplay; fullscreen; xr-spatial-tracking" />;
+    case "pre":
+      return <pre className="whitespace-pre-wrap">{block.text}</pre>;
+    case "hr":
+      return <hr />;
+    case "references":
+      return (
+        <section aria-label="Fotnoter" className="not-prose mt-10 border-t border-border pt-4">
+          <h2 className="font-display text-lg font-bold text-ink">Kilder og fotnoter</h2>
+          <ol className="mt-2 list-decimal space-y-1 pl-6 text-sm text-muted-foreground [&_a]:text-link">
+            {block.items.map((item, index) => (
+              <li key={index} id={`fn-${index + 1}`}>
+                <InlineContent nodes={item} />{" "}
+                <a href={`#fn-ref-${index + 1}`} aria-label="Tilbake til teksten" className="no-underline">
+                  ↩
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      );
+  }
+}
+
+function ListView({ list }: { list: ListBlock }) {
+  const Tag = list.ordered ? "ol" : "ul";
+  return (
+    <Tag>
+      {list.items.map((item, index) => (
+        <li key={index}>
+          <InlineContent nodes={item.content} />
+          {item.children.map((child, childIndex) => (
+            <ListView key={childIndex} list={child} />
+          ))}
+        </li>
+      ))}
+    </Tag>
+  );
+}
+
+function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "right" | "none"; framed: boolean }) {
+  const src = mediaUrl(image.src);
+  if (!src || !image.width || !image.height) return null;
+  const portrait = image.height > image.width;
+  return (
+    <figure
+      className={cn(
+        "not-prose my-6",
+        framed && float === "right" && "sm:float-right sm:my-1 sm:ml-6 sm:w-[42%]",
+        framed && float === "left" && "sm:float-left sm:my-1 sm:mr-6 sm:w-[42%]",
+        !framed && portrait && "mx-auto max-w-sm"
+      )}
+    >
+      <a href={src} className="block overflow-hidden rounded-xl bg-muted">
+        <Image src={src} alt={image.alt ?? ""} width={image.width} height={image.height} sizes={framed ? "(min-width: 640px) 320px, 100vw" : "(min-width: 768px) 720px, 100vw"} className="h-auto w-full" />
+      </a>
+      {image.caption ? (
+        <figcaption className="mt-2 text-sm leading-6 text-muted-foreground [&_a]:text-link">
+          <InlineContent nodes={image.caption} />
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+function GalleryItem({ image }: { image: ImageRef }) {
+  const src = mediaUrl(image.src);
+  if (!src || !image.width || !image.height) return null;
+  return (
+    <figure className="min-w-0">
+      <a href={src} className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+        <Image src={src} alt={image.alt ?? ""} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
+      </a>
+      {image.caption ? (
+        <figcaption className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+          <InlineContent nodes={image.caption} />
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+function Embed({ title, src, allow }: { title: string; src: string; allow: string }) {
+  return (
+    <div className="not-prose my-6 overflow-hidden rounded-xl border border-border bg-muted">
+      <iframe src={src} title={title} allow={allow} allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="aspect-video w-full" />
+    </div>
+  );
+}

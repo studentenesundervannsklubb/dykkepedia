@@ -8,6 +8,17 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  images: {
+    // Archive images are originals (up to ~29 MB); let Next resize them.
+    localPatterns: [{ pathname: "/media/**" }],
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
+  // Generated content is read with fs at runtime by API routes.
+  outputFileTracingIncludes: {
+    "/api/**": ["./content/*.json"],
+    "/wiki/**": ["./content/*.json"],
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
