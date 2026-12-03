@@ -1,0 +1,83 @@
+"use client";
+
+import type { Editor, Extensions, JSONContent } from "@tiptap/core";
+import { Placeholder } from "@tiptap/extensions";
+import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
+import { useEffect, useRef } from "react";
+import type { PageKind } from "@/lib/content/types";
+import { Footnote, Locked, MathInline, bodyExtensions, inlineExtensions } from "@/lib/doc/tiptap";
+import { cn } from "@/lib/utils";
+import { FootnoteView, LockedView, MathView } from "@/components/edit/node-views";
+
+const FootnoteNode = Footnote.extend({ addNodeView: () => ReactNodeViewRenderer(FootnoteView) });
+const MathNode = MathInline.extend({ addNodeView: () => ReactNodeViewRenderer(MathView) });
+const LockedNode = Locked.extend({ addNodeView: () => ReactNodeViewRenderer(LockedView) });
+
+/** The shared schema (lib/doc/tiptap.ts) with how its special nodes look in the browser. */
+function withViews(list: Extensions): Extensions {
+  return list.map((extension) => (extension.name === "footnote" ? FootnoteNode : extension.name === "math" ? MathNode : extension.name === "locked" ? LockedNode : extension));
+}
+
+export type Registry = {
+  /** An editor was created (or destroyed, with null). */
+  register: (id: string, editor: Editor | null) => void;
+  /** An editor got focus: the toolbar works on it. */
+  focus: (id: string, editor: Editor) => void;
+  /** Something changed in an editor. */
+  change: () => void;
+};
+
+/**
+ * One rich-text box: a section of the page ("section"), or one formatted
+ * fact such as Parkering ("line": one paragraph, no lists or headings).
+ */
+export function TextEditor({
+  id,
+  kind,
+  variant,
+  content,
+  placeholder,
+  label,
+  registry,
+  className,
+}: {
+  id: string;
+  kind: PageKind;
+  variant: "section" | "line";
+  content: JSONContent | undefined;
+  placeholder: string;
+  label: string;
+  registry: Registry;
+  className?: string;
+}) {
+  // The registry's functions are stable; read them through a ref so the editor is made once.
+  const callbacks = useRef(registry);
+  useEffect(() => {
+    callbacks.current = registry;
+  });
+
+  const editor = useEditor({
+    extensions: [...withViews(variant === "section" ? bodyExtensions(kind) : inlineExtensions()), Placeholder.configure({ placeholder })],
+    content,
+    immediatelyRender: false,
+    shouldRerenderOnTransaction: false,
+    editorProps: {
+      attributes: {
+        class: cn(
+          "tiptap prose prose-slate max-w-none focus:outline-none prose-headings:text-ink prose-p:leading-7",
+          variant === "section" ? "min-h-[5.5rem] px-4 py-3" : "px-3 py-2 prose-p:my-0 [&_p]:leading-6",
+          className
+        ),
+        "aria-label": label,
+        role: "textbox",
+        "aria-multiline": variant === "section" ? "true" : "false",
+      },
+    },
+    onCreate: ({ editor: created }) => callbacks.current.register(id, created),
+    onDestroy: () => callbacks.current.register(id, null),
+    onFocus: ({ editor: focused }) => callbacks.current.focus(id, focused),
+    onUpdate: () => callbacks.current.change(),
+  });
+
+  return <EditorContent editor={editor} />;
+}

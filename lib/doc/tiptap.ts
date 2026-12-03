@@ -5,8 +5,13 @@
  * Shared by the browser editor and the tests, so the round-trip test checks
  * the very schema people edit with. Nothing here imports React; the editor
  * adds its node views on top (`components/edit/`).
+ *
+ * Every attribute is also written to and read from HTML (`data-*`), because
+ * copy, cut, paste and dragging between the section editors go through
+ * HTML. Pasted values are untrusted like everything else: the save check
+ * (`lib/doc/validate.ts`) rebuilds them.
  */
-import { type Extensions, type JSONContent, Node, mergeAttributes } from "@tiptap/core";
+import { type Extensions, type JSONContent, Node } from "@tiptap/core";
 import Code from "@tiptap/extension-code";
 import Document from "@tiptap/extension-document";
 import Link from "@tiptap/extension-link";
@@ -43,16 +48,47 @@ const SimpleListItem = ListItem.extend({ content: "paragraph (bulletList | order
 /** Code may sit inside bold or a link, as it can in the stored model. */
 const InlineCode = Code.extend({ excludes: "" });
 
+const json = (element: HTMLElement, name: string, fallback: unknown) => {
+  try {
+    return JSON.parse(element.getAttribute(name) ?? "") as unknown;
+  } catch {
+    return fallback;
+  }
+};
+
+const LINK_KINDS: LinkKind[] = ["page", "category", "external", "media"];
+
+/** A link pasted from a page of this site (`/wiki/Name`) is a page link. */
+function pastedLink(element: HTMLElement): { kind: LinkKind; href: string } {
+  const kind = element.getAttribute("data-kind") as LinkKind | null;
+  const stored = element.getAttribute("data-href");
+  if (kind && LINK_KINDS.includes(kind) && stored !== null) return { kind, href: stored };
+  const href = element.getAttribute("href") ?? "";
+  const page = /^(?:https?:\/\/[^/]+)?\/wiki\/([^/?#]+)$/.exec(href);
+  if (page) {
+    try {
+      return { kind: "page", href: decodeURIComponent(page[1]).replaceAll("_", " ") };
+    } catch {
+      return { kind: "external", href };
+    }
+  }
+  return { kind: "external", href };
+}
+
 /** Links know whether they point at a page, a category, a file or the web. */
 export const SiteLink = Link.extend({
   inclusive: false,
   addAttributes() {
     return {
-      kind: { default: "external" as LinkKind, rendered: false },
+      kind: {
+        default: "external" as LinkKind,
+        parseHTML: (element) => pastedLink(element).kind,
+        renderHTML: (attributes) => ({ "data-kind": attributes.kind }),
+      },
       href: {
         default: null,
-        parseHTML: (element) => element.getAttribute("href"),
-        renderHTML: (attributes) => ({ href: linkHref(attributes.kind as LinkKind, attributes.href as string) }),
+        parseHTML: (element) => pastedLink(element).href,
+        renderHTML: (attributes) => ({ href: linkHref(attributes.kind as LinkKind, attributes.href as string), "data-href": attributes.href }),
       },
     };
   },
@@ -73,13 +109,20 @@ export const Footnote = Node.create({
   atom: true,
   selectable: true,
   addAttributes() {
-    return { content: { default: [] as Inline[], rendered: false } };
+    return {
+      content: {
+        default: [] as Inline[],
+        parseHTML: (element) => json(element, "data-footnote", []),
+        renderHTML: (attributes) => ({ "data-footnote": JSON.stringify(attributes.content ?? []) }),
+      },
+    };
   },
   parseHTML() {
-    return [{ tag: "sup[data-footnote]" }];
+    // Before the superscript mark, which would otherwise claim the <sup>.
+    return [{ tag: "sup[data-footnote]", priority: 100 }];
   },
   renderHTML({ HTMLAttributes }) {
-    return ["sup", mergeAttributes(HTMLAttributes, { "data-footnote": "" }), "*"];
+    return ["sup", HTMLAttributes, "*"];
   },
 });
 
@@ -90,10 +133,19 @@ export const MathInline = Node.create({
   inline: true,
   atom: true,
   addAttributes() {
-    return { node: { default: null, rendered: false } };
+    return {
+      node: {
+        default: null,
+        parseHTML: (element) => json(element, "data-math", null),
+        renderHTML: (attributes) => ({ "data-math": JSON.stringify(attributes.node) }),
+      },
+    };
   },
-  renderHTML() {
-    return ["span", { "data-math": "" }, "ƒ"];
+  parseHTML() {
+    return [{ tag: "span[data-math]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", HTMLAttributes, "ƒ"];
   },
 });
 
@@ -105,10 +157,19 @@ export const Locked = Node.create({
   draggable: true,
   selectable: true,
   addAttributes() {
-    return { block: { default: null, rendered: false } };
+    return {
+      block: {
+        default: null,
+        parseHTML: (element) => json(element, "data-locked", null),
+        renderHTML: (attributes) => ({ "data-locked": JSON.stringify(attributes.block) }),
+      },
+    };
   },
-  renderHTML() {
-    return ["div", { "data-locked": "" }];
+  parseHTML() {
+    return [{ tag: "div[data-locked]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["div", HTMLAttributes];
   },
 });
 
@@ -188,7 +249,8 @@ export function inlineToTiptap(nodes: Inline[] | null | undefined, notes: Inline
   for (const node of nodes ?? []) {
     switch (node.t) {
       case "text":
-        if (node.v) out.push({ type: "text", text: node.v, ...(marks.length ? { marks } : {}) });
+        // A line break inside text shows as a space on the page; in the editor it would turn into a real break when pasted.
+        if (node.v) out.push({ type: "text", text: node.v.replace(/\r\n?|\n/g, " "), ...(marks.length ? { marks } : {}) });
         break;
       case "code":
         if (node.v) out.push({ type: "text", text: node.v, marks: [...marks, { type: "code" }] });

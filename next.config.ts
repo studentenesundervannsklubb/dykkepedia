@@ -8,6 +8,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // A second build can go elsewhere (NEXT_DIST_DIR=.next-check) without disturbing a running `next start`.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   images: {
     // Archive images are originals (up to ~29 MB); let Next resize them.
     localPatterns: [{ pathname: "/media/**" }],

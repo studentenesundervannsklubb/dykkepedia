@@ -150,6 +150,9 @@ export const LOSS_FIELDS = ["forlis", "styrt", "skjebne"] as const;
 /** Facts about the dive itself. */
 export const DIVE_FIELDS = ["dykkedybde", "dybde", "bunn", "strøm", "plassering", "tilstand", "tilgjengelighet", "parkering", "båtrampe", "liv", "gps"] as const;
 
+/** Facts the place page shows in its key facts or map column, not in the fact tables. */
+export const SHOWN_ELSEWHERE = new Set(["dykkedybde", "tilgjengelighet", "parkering", "liv", "gps"]);
+
 export const OPENING_HOURS_FIELDS = ["hverdager", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lordag", "sondag"] as const;
 
 /** Fields rendered by dedicated components rather than the generic fact list. */

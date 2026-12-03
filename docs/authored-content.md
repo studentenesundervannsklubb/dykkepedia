@@ -65,9 +65,14 @@ Last reviewed: 2026-12-03 (after the release).
 
 ### Editing
 
-- `components/edit/editor.tsx`: the "Slik skriver du" help list, the save bar and its error messages.
+- `lib/doc/page-doc.ts`: the fixed section titles per kind and the hint shown in each empty section (`SECTION_OUTLINES`).
+- `components/edit/page-editor.tsx`: the tabs, the typing tip under the toolbar, the save bar and its messages.
+- `components/edit/facts-form.tsx`: the group titles and hints of the facts form (Posisjon, Bilde, Nivå, Dybde, Adkomst, Parkering og merknader, Liv, Kontakt, Gassfylling, Åpningstider, fact rows, Merker) and the placeholders.
+- `components/edit/toolbar.tsx`: button names, the link, source and video panels and their hints ("Ingen side heter …").
+- `components/edit/node-views.tsx`: the footnote ("kilde") popover and the labels on pictures, tables and videos ("kan flyttes eller fjernes").
+- `lib/doc/validate.ts`: the reasons a save is refused.
 - `app/wiki/[slug]/historikk/page.tsx`: "Nyeste først. Gjenopprett lager en ny versjon, så ingenting slettes."
-  - Row labels: "Første versjon" and "Importert" for the imported text, "Uten kommentar", "Nå".
+  - Row labels: "Første versjon" with "Fra den gamle Dykkepedia" for imported pages, "Siden ble opprettet" for pages made on the site, "Uten kommentar", "Nå". "Vis" shows a version as the page looked.
   - Automatic restore comments: "Tilbake til den første versjonen" and "Tilbake til versjon n".
 - `components/edit/restore-button.tsx`: "Ja, gjenopprett", "Gjenoppretter …", and its error message.
 - `app/api/pages/[slug]/route.ts`: the save errors (too long, empty, not from the site, too many saves, stale version, not set up).
@@ -117,4 +122,7 @@ Last reviewed: 2026-12-03 (after the release).
 
 - `/om`: removed the intro, the 113 callout, the Nivåer range sentence ("Hvert sted er merket med nivået dykket krever …"), and the Dybde and Beregnede tall sections. The intro and Kontakt oss now hold the owner's text. The site owner's own e-mail address is no longer on the page.
 - Maps show only OpenStreetMap, with sea depth always on. The layer menu (Enkel, Topo, OpenStreetMap, Sjødybde) is gone.
+- Map search suggests places and place names (Kartverket's stedsnavn) and moves the map to the one chosen.
+- Visitors outside Norway get a short page saying the site is only available in Norway (`proxy.ts`).
+- Pages are edited in a structured editor with fixed sections and a facts form instead of wikitext. The "Slik skriver du" wikitext help is gone.
 - One click opens a place. On Kart a click on a marker or a list row opens its page, and hovering shows the card. On `/oversikt` each row shows the page's excerpt and "Sist oppdatert". The card's button now says "Åpne hele siden" instead of "Se stedet".

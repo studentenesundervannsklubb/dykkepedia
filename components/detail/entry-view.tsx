@@ -7,7 +7,7 @@ import type { Block } from "@/lib/doc/model";
 import { tabForKind, OVERVIEW_TABS } from "@/lib/filters";
 import { formatAccess, formatDate, formatDepth, formatNumber } from "@/lib/format";
 import { MAX_WALK_DISTANCE, directionsUrl, formatCoordinate, formatDegreesMinutes, formatDuration, walkMinutes } from "@/lib/geo";
-import { DIVE_FIELDS, HANDLED_FIELDS, LOSS_FIELDS, VESSEL_FIELDS } from "@/lib/labels";
+import { DIVE_FIELDS, HANDLED_FIELDS, LOSS_FIELDS, SHOWN_ELSEWHERE, VESSEL_FIELDS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { Callout, KindBadge, LevelRange, TagBadge } from "@/components/ui";
 import { ConditionsPanel } from "@/components/conditions/conditions-panel";
@@ -35,7 +35,6 @@ const WARNING_TAGS: Tag[] = ["diving_banned", "not_diveable", "not_found", "clos
 const GAS_TAGS: Tag[] = ["gas", "nitrox", "trimix_gas"];
 
 /** Infobox fields the key facts or the map column already show. */
-const SHOWN_ELSEWHERE = new Set(["dykkedybde", "tilgjengelighet", "parkering", "liv", "gps"]);
 
 type Props = {
   page: EntryDetail;

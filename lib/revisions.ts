@@ -1,20 +1,22 @@
 /**
- * Page edits made on the site.
+ * Page versions saved on the site.
  *
  * Every save is a new row in `revisions`; nothing is updated or deleted, so
- * any earlier version can be restored. The imported text in `pages.raw_text`
- * stays as it was and counts as the first version of each page.
- *
- * Storage: `EDITS_DATABASE_URL`, else `TURSO_DATABASE_URL` (production, the
- * same database as the media), else `data/edits.sqlite` for local work, so
- * running the site locally never writes to the imported database.
+ * any earlier version can be restored. A row stores the page document as
+ * JSON in `raw_text` and the rendered page beside it. Rows saved before page
+ * documents existed hold wikitext in `raw_text`; they are read through their
+ * rendered page (`detail_json`) instead. An imported page's first version is
+ * its document in `content/docs.json`; a page created on the site starts
+ * with its first row here.
  */
-import { createClient, type Client } from "@libsql/client";
-import { buildPage, type BuiltPage, mediaKey } from "@/lib/content/build-page";
-import { findSlug, getMediaIndex } from "@/lib/content/load";
+import { db } from "@/lib/db";
+import { lookupKey } from "@/lib/content/load";
 import type { ArticleSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
+import { type BuiltPage, type PageDoc, buildFromDoc, docFromDetail, isPageDoc } from "@/lib/doc/page-doc";
 
-export const MAX_TEXT_LENGTH = 300_000;
+export { writingAvailable as editingAvailable } from "@/lib/db";
+
+export const MAX_DOC_LENGTH = 400_000;
 export const MAX_COMMENT_LENGTH = 200;
 
 export type Revision = {
@@ -26,50 +28,7 @@ export type Revision = {
   length: number;
 };
 
-export type LatestRevision = Revision & { raw: string; detail: EntryDetail; entry: EntrySummary | null; article: ArticleSummary | null };
-
-const editsUrl = process.env.EDITS_DATABASE_URL ?? process.env.TURSO_DATABASE_URL ?? "file:data/edits.sqlite";
-const archiveUrl = process.env.TURSO_DATABASE_URL ?? "file:data/dykkepedia.sqlite";
-
-/** Saving to a local file on a serverless host would silently lose every edit. */
-export const editingAvailable = !(process.env.VERCEL && editsUrl.startsWith("file:"));
-
-let edits: Client | null = null;
-let archive: Client | null = null;
-let ready: Promise<void> | null = null;
-
-function editsDb() {
-  edits ??= createClient({ url: editsUrl, authToken: process.env.EDITS_DATABASE_URL ? process.env.EDITS_AUTH_TOKEN : process.env.TURSO_AUTH_TOKEN });
-  ready ??= edits
-    .batch(
-      [
-        `create table if not exists revisions (
-          id integer primary key autoincrement,
-          slug text not null,
-          parent_id integer,
-          raw_text text not null,
-          comment text,
-          detail_json text not null,
-          entry_json text,
-          article_json text,
-          created_at text not null
-        )`,
-        "create index if not exists revisions_slug_idx on revisions (slug, id)",
-      ],
-      "write"
-    )
-    .then(() => undefined)
-    .catch((error) => {
-      ready = null;
-      throw error;
-    });
-  return { db: edits, ready };
-}
-
-function archiveDb() {
-  archive ??= createClient({ url: archiveUrl, authToken: process.env.TURSO_AUTH_TOKEN });
-  return archive;
-}
+export type LatestRevision = Revision & { doc: PageDoc; detail: EntryDetail; entry: EntrySummary | null; article: ArticleSummary | null };
 
 const COLUMNS = "id, slug, parent_id, comment, created_at, length(raw_text) as text_length";
 
@@ -84,11 +43,22 @@ function toRevision(row: Record<string, unknown>): Revision {
   };
 }
 
-/** The newest saved version of a page, or null when it has never been edited here. */
+/** The document a row holds; an old wikitext row is read through its rendered page. */
+function rowDoc(raw: string, detailJson: string): PageDoc {
+  if (raw.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (isPageDoc(parsed)) return parsed;
+    } catch {
+      // wikitext that happens to start with "{" ({{Infoboks …)
+    }
+  }
+  return docFromDetail(JSON.parse(detailJson) as EntryDetail);
+}
+
+/** The newest saved version of a page, or null when it has never been saved here. */
 export async function latestRevision(slug: string): Promise<LatestRevision | null> {
-  const { db, ready } = editsDb();
-  await ready;
-  const result = await db.execute({
+  const result = await (await db()).execute({
     sql: `select ${COLUMNS}, raw_text, detail_json, entry_json, article_json from revisions where slug = ? order by id desc limit 1`,
     args: [slug],
   });
@@ -96,20 +66,16 @@ export async function latestRevision(slug: string): Promise<LatestRevision | nul
   if (!row) return null;
   return {
     ...toRevision(row),
-    raw: String(row.raw_text),
+    doc: rowDoc(String(row.raw_text), String(row.detail_json)),
     detail: JSON.parse(String(row.detail_json)) as EntryDetail,
     entry: row.entry_json ? (JSON.parse(String(row.entry_json)) as EntrySummary) : null,
     article: row.article_json ? (JSON.parse(String(row.article_json)) as ArticleSummary) : null,
   };
 }
 
-/** The newest summary of every edited page, for the map and the lists. */
+/** The newest summary of every page saved here, for the map and the lists. */
 export async function editedSummaries(): Promise<Map<string, { entry: EntrySummary | null; article: ArticleSummary | null }>> {
-  const { db, ready } = editsDb();
-  await ready;
-  const result = await db.execute(
-    "select slug, entry_json, article_json from revisions where id in (select max(id) from revisions group by slug)"
-  );
+  const result = await (await db()).execute("select slug, entry_json, article_json from revisions where id in (select max(id) from revisions group by slug)");
   return new Map(
     result.rows.map((row) => [
       String(row.slug),
@@ -122,45 +88,29 @@ export async function editedSummaries(): Promise<Map<string, { entry: EntrySumma
 }
 
 export async function listRevisions(slug: string): Promise<Revision[]> {
-  const { db, ready } = editsDb();
-  await ready;
-  const result = await db.execute({ sql: `select ${COLUMNS} from revisions where slug = ? order by id desc limit 500`, args: [slug] });
+  const result = await (await db()).execute({ sql: `select ${COLUMNS} from revisions where slug = ? order by id desc limit 500`, args: [slug] });
   return result.rows.map(toRevision);
 }
 
-export async function revisionText(slug: string, id: number): Promise<string | null> {
-  const { db, ready } = editsDb();
-  await ready;
-  const result = await db.execute({ sql: "select raw_text from revisions where slug = ? and id = ?", args: [slug, id] });
-  return result.rows[0] ? String(result.rows[0].raw_text) : null;
-}
-
-/** The imported text of a page: its first version. */
-export async function importedSource(slug: string): Promise<{ title: string; raw: string; updated: string | null } | null> {
-  const result = await archiveDb().execute({
-    sql: "select title, raw_text, updated_at from pages where slug = ? and namespace = 0 limit 1",
-    args: [slug],
-  });
+/** One saved version as a document. */
+export async function revisionDoc(slug: string, id: number): Promise<PageDoc | null> {
+  const result = await (await db()).execute({ sql: "select raw_text, detail_json from revisions where slug = ? and id = ?", args: [slug, id] });
   const row = result.rows[0];
-  return row ? { title: String(row.title), raw: String(row.raw_text), updated: (row.updated_at as string | null) ?? null } : null;
+  return row ? rowDoc(String(row.raw_text), String(row.detail_json)) : null;
 }
 
-/** Build a page from wikitext with the same rules as the content build. */
-export function buildFromText(slug: string, title: string, raw: string, updated: string | null): BuiltPage {
-  const media = getMediaIndex();
-  sizes ??= new Map([...media.values()].map((value) => [value[0], value.length === 3 ? { width: value[1], height: value[2] } : null]));
-  const byPath = sizes;
-  return buildPage(
-    { slug, title, raw, updated },
-    {
-      resolvePage: findSlug,
-      resolveMedia: (file) => media.get(mediaKey(file))?.[0] ?? null,
-      sizeOf: (mediaPath) => byPath.get(mediaPath) ?? null,
-    }
-  );
+/**
+ * The slug of a page that exists only here (created on the site), matched
+ * the way imported titles are: case and spaces or underscores ignored.
+ */
+export async function createdSlug(requested: string): Promise<string | null> {
+  const key = lookupKey(requested);
+  const result = await (await db()).execute({
+    sql: "select slug from revisions where lower(replace(slug, '_', ' ')) = ? order by id limit 1",
+    args: [key],
+  });
+  return result.rows[0] ? String(result.rows[0].slug) : null;
 }
-
-let sizes: Map<string, { width: number; height: number } | null> | null = null;
 
 export class StaleEditError extends Error {
   constructor(readonly latestId: number | null) {
@@ -168,20 +118,36 @@ export class StaleEditError extends Error {
   }
 }
 
+export class SlugTakenError extends Error {
+  constructor() {
+    super("Det finnes allerede en side med dette navnet.");
+  }
+}
+
 /**
  * Save a new version. `parentId` is the version the editor started from
- * (null for the imported text); if someone saved in between, nothing is
- * written and StaleEditError says which version is newest.
+ * (null for the first version: the imported one, or none for a new page).
+ * If someone saved in between, nothing is written and StaleEditError says
+ * which version is newest. `create` refuses a slug that already has versions.
  */
-export async function saveRevision(input: { slug: string; title: string; raw: string; comment: string | null; parentId: number | null }) {
+export async function saveRevision(input: {
+  slug: string;
+  doc: PageDoc;
+  comment: string | null;
+  parentId: number | null;
+  create?: boolean;
+  /** Filled in before saving, e.g. the county of a new position. */
+  prepare?: (built: BuiltPage) => Promise<BuiltPage>;
+}) {
   const createdAt = new Date().toISOString();
-  const built = buildFromText(input.slug, input.title, input.raw, createdAt);
-  const { db, ready } = editsDb();
-  await ready;
-  const tx = await db.transaction("write");
+  let built = buildFromDoc(input.slug, input.doc, createdAt);
+  if (input.prepare) built = await input.prepare(built);
+  const client = await db();
+  const tx = await client.transaction("write");
   try {
     const latest = await tx.execute({ sql: "select max(id) as id from revisions where slug = ?", args: [input.slug] });
     const latestId = latest.rows[0]?.id == null ? null : Number(latest.rows[0].id);
+    if (input.create && latestId !== null) throw new SlugTakenError();
     if (latestId !== input.parentId) throw new StaleEditError(latestId);
     const inserted = await tx.execute({
       sql: `insert into revisions (slug, parent_id, raw_text, comment, detail_json, entry_json, article_json, created_at)
@@ -189,7 +155,7 @@ export async function saveRevision(input: { slug: string; title: string; raw: st
       args: [
         input.slug,
         input.parentId,
-        input.raw,
+        JSON.stringify(input.doc),
         input.comment,
         JSON.stringify(built.detail),
         built.entry ? JSON.stringify(built.entry) : null,

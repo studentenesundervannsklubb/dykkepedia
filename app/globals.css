@@ -125,3 +125,19 @@ math {
   font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math;
   font-size: 1.05em;
 }
+
+/* Page editor (Tiptap): the hint shown in an empty text box. */
+.tiptap p.is-editor-empty:first-child::before,
+.tiptap .is-empty:only-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: oklch(var(--muted-foreground) / 0.8);
+}
+.tiptap .ProseMirror-selectednode > div {
+  outline: none;
+}
+.tiptap ::selection {
+  background: oklch(var(--accent) / 0.25);
+}

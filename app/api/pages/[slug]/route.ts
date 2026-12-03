@@ -1,104 +1,85 @@
 /**
- * Save or preview an edit of a page.
+ * Save or preview a version of an existing page.
  *
- *   POST /api/pages/:slug  { text, comment?, parent, preview? }  → { detail } | { id }
- *   POST /api/pages/:slug  { restore: id | "import" }             → { id }
+ *   POST /api/pages/:slug  { doc, comment?, parent, preview? }  → { detail } | { id }
+ *   POST /api/pages/:slug  { restore: id | "import" }            → { id }
  *
- * Editing is open to anyone (the owner accepted that). The guards here only
- * stop accidents and the crudest abuse: same-origin requests, a size cap, a
- * honeypot field and a per-address rate limit. Every version is kept.
+ * Editing is open to anyone (the owner accepted that); see lib/guards.ts for
+ * what stops abuse. Every version is kept. The document is checked and
+ * rebuilt by lib/doc/validate.ts before anything is stored or shown.
  */
-import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveSlug } from "@/lib/content/load";
-import {
-  MAX_COMMENT_LENGTH,
-  MAX_TEXT_LENGTH,
-  StaleEditError,
-  buildFromText,
-  editingAvailable,
-  importedSource,
-  latestRevision,
-  revisionText,
-  saveRevision,
-} from "@/lib/revisions";
+import { getImportedDoc } from "@/lib/content/load";
+import { getLivePage, getMediaPaths } from "@/lib/content/live";
+import { buildFromDoc } from "@/lib/doc/page-doc";
+import { InvalidDoc, validateDoc } from "@/lib/doc/validate";
+import { clientAddress, fail, rateLimited, readJson, sameOrigin } from "@/lib/guards";
+import { pageResolver, revalidatePage } from "@/lib/page-saves";
+import { withRegion } from "@/lib/region";
+import { MAX_COMMENT_LENGTH, MAX_DOC_LENGTH, StaleEditError, editingAvailable, revisionDoc, saveRevision } from "@/lib/revisions";
 
-type Body = { text?: unknown; comment?: unknown; parent?: unknown; preview?: unknown; restore?: unknown; website?: unknown };
-
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_SAVES = 20;
-const recent = new Map<string, number[]>();
-
-function rateLimited(address: string) {
-  const now = Date.now();
-  const times = (recent.get(address) ?? []).filter((time) => now - time < WINDOW_MS);
-  if (times.length >= MAX_SAVES) return true;
-  times.push(now);
-  recent.set(address, times);
-  return false;
-}
-
-const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => NextResponse.json({ error, ...extra }, { status });
+type Body = { doc?: unknown; comment?: unknown; parent?: unknown; preview?: unknown; restore?: unknown; website?: unknown };
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (!origin || !host || new URL(origin).host !== host) return fail(403, "Endringer må sendes fra nettstedet.");
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_TEXT_LENGTH * 2) return fail(413, "Teksten er for lang.");
+  const refused = sameOrigin(request);
+  if (refused) return refused;
 
-  const resolved = resolveSlug((await params).slug);
-  if (!resolved || "redirect" in resolved) return fail(404, "Siden finnes ikke.");
-  const { slug, title } = resolved.page;
+  const live = await getLivePage((await params).slug);
+  if (!live || "redirect" in live) return fail(404, "Siden finnes ikke.");
+  const slug = live.page.slug;
 
-  let body: Body;
-  try {
-    body = (await request.json()) as Body;
-  } catch {
-    return fail(400, "Ugyldig forespørsel.");
-  }
+  const body = await readJson<Body>(request, MAX_DOC_LENGTH);
+  if (!body) return fail(413, "Siden er for stor, eller forespørselen er ugyldig.");
   if (typeof body.website === "string" && body.website !== "") return fail(400, "Ugyldig forespørsel.");
 
+  const address = clientAddress(request);
+  const check = async (doc: unknown) => validateDoc(doc, { base: live.doc, resolvePage: await pageResolver(doc), mediaPaths: getMediaPaths() });
+
   if (body.preview === true) {
-    if (typeof body.text !== "string" || body.text.length > MAX_TEXT_LENGTH) return fail(413, "Teksten er for lang.");
-    return NextResponse.json({ detail: buildFromText(slug, title, body.text, new Date().toISOString()).detail });
+    if (rateLimited("preview", address, 60, 10 * 60 * 1000)) return fail(429, "For mange forhåndsvisninger på kort tid. Vent litt.");
+    try {
+      return NextResponse.json({ detail: buildFromDoc(slug, await check(body.doc), new Date().toISOString()).detail });
+    } catch (error) {
+      if (error instanceof InvalidDoc) return fail(400, error.message);
+      throw error;
+    }
   }
 
   if (!editingAvailable) return fail(503, "Lagring er ikke satt opp på denne serveren.");
-  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (rateLimited(address)) return fail(429, "For mange lagringer på kort tid. Prøv igjen om noen minutter.");
+  if (rateLimited("save", address, 20, 10 * 60 * 1000)) return fail(429, "For mange lagringer på kort tid. Prøv igjen om noen minutter.");
 
-  let text: string;
+  let doc;
   let comment: string | null;
   let parent: number | null;
-  if (body.restore !== undefined) {
-    const latest = await latestRevision(slug);
-    parent = latest?.id ?? null;
-    if (body.restore === "import") {
-      const source = await importedSource(slug);
-      if (!source) return fail(404, "Fant ikke den første versjonen.");
-      text = source.raw;
-      comment = "Tilbake til den første versjonen";
+  try {
+    if (body.restore !== undefined) {
+      parent = live.revisionId;
+      if (body.restore === "import") {
+        doc = getImportedDoc(slug)?.doc ?? null;
+        if (!doc) return fail(404, "Fant ikke den første versjonen.");
+        comment = "Tilbake til den første versjonen";
+      } else {
+        const id = Number(body.restore);
+        doc = Number.isInteger(id) ? await revisionDoc(slug, id) : null;
+        if (!doc) return fail(404, "Fant ikke versjonen.");
+        comment = `Tilbake til versjon ${id}`;
+      }
     } else {
-      const id = Number(body.restore);
-      const restored = Number.isInteger(id) ? await revisionText(slug, id) : null;
-      if (restored === null) return fail(404, "Fant ikke versjonen.");
-      text = restored;
-      comment = `Tilbake til versjon ${id}`;
+      parent = body.parent === null ? null : Number(body.parent);
+      if (parent !== null && !Number.isInteger(parent)) return fail(400, "Ugyldig forespørsel.");
+      // Someone saved since this edit began: say so before checking a document made from an older version.
+      if (parent !== live.revisionId) return fail(409, new StaleEditError(live.revisionId).message, { latest: live.revisionId });
+      doc = await check(body.doc);
+      comment = typeof body.comment === "string" && body.comment.trim() ? body.comment.trim().slice(0, MAX_COMMENT_LENGTH) : null;
     }
-  } else {
-    if (typeof body.text !== "string" || body.text.trim() === "") return fail(400, "Teksten kan ikke være tom.");
-    if (body.text.length > MAX_TEXT_LENGTH) return fail(413, "Teksten er for lang.");
-    text = body.text.replace(/\r\n?/g, "\n");
-    comment = typeof body.comment === "string" && body.comment.trim() ? body.comment.trim().slice(0, MAX_COMMENT_LENGTH) : null;
-    parent = body.parent === null ? null : Number(body.parent);
-    if (parent !== null && !Number.isInteger(parent)) return fail(400, "Ugyldig forespørsel.");
+  } catch (error) {
+    if (error instanceof InvalidDoc) return fail(400, error.message);
+    throw error;
   }
 
   try {
-    const { id } = await saveRevision({ slug, title, raw: text, comment, parentId: parent });
-    for (const path of new Set([`/wiki/${slug}`, `/wiki/${encodeURIComponent(slug)}`])) revalidatePath(path);
-    revalidatePath("/");
-    revalidatePath("/oversikt");
+    const { id } = await saveRevision({ slug, doc, comment, parentId: parent, prepare: withRegion });
+    revalidatePage(slug);
     return NextResponse.json({ id });
   } catch (error) {
     if (error instanceof StaleEditError) return fail(409, error.message, { latest: error.latestId });

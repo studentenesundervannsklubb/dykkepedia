@@ -12,10 +12,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getSchema } from "@tiptap/core";
+import { DOMParser as PMDOMParser, DOMSerializer, type Node as PMNode, type Schema } from "@tiptap/pm/model";
+import { JSDOM } from "jsdom";
 import type { EntryDetail, EntrySummary, PageKind } from "../lib/content/types";
 import type { Block, Inline } from "../lib/doc/model";
 import { type PageDoc, buildFromDoc, docFromDetail } from "../lib/doc/page-doc";
 import { NoteCollector, blocksToTiptap, bodyExtensions, inlineDoc, inlineExtensions, inlineFromDoc, tiptapToBlocks } from "../lib/doc/tiptap";
+import { getImportedDoc, getMediaIndex, resolveSlug } from "../lib/content/load";
+import { validateDoc } from "../lib/doc/validate";
+import { finishEditing, startEditing } from "../lib/doc/edit-state";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const pages = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "pages.json"), "utf8")) as Record<string, EntryDetail>;
@@ -31,12 +36,34 @@ const bodySchema = (kind: PageKind) => {
 };
 const inlineSchema = getSchema(inlineExtensions());
 
+/*
+ * Copy, cut, paste and dragging between section editors go through HTML.
+ * Every part must come back from its HTML exactly as it was.
+ */
+const { document: dom } = new JSDOM("").window;
+let htmlChecked = 0;
+function throughHtml(schema: Schema, node: PMNode, where: string) {
+  const holder = dom.createElement("div");
+  holder.appendChild(DOMSerializer.fromSchema(schema).serializeFragment(node.content, { document: dom as unknown as Document }));
+  // As ProseMirror reads its own clipboard (prosemirror-view parseFromClipboard): whitespace kept.
+  const back = PMDOMParser.fromSchema(schema).parse(holder as unknown as HTMLElement, { preserveWhitespace: true });
+  htmlChecked += 1;
+  const a = JSON.stringify(node.toJSON());
+  const b = JSON.stringify(back.toJSON());
+  if (a !== b) {
+    let at = 0;
+    while (at < a.length && a[at] === b[at]) at += 1;
+    throw new Error(`${where} changed through copy and paste${verbose ? `\n      before: …${a.slice(Math.max(0, at - 150), at + 150)}\n      after:  …${b.slice(Math.max(0, at - 150), at + 150)}` : ""}`);
+  }
+}
+
 /** What the editor does: load each part into its schema (which throws on anything invalid), then save. */
-export function throughEditor(doc: PageDoc): PageDoc {
+export function throughEditor(doc: PageDoc, checkHtml = false): PageDoc {
   const notes = new NoteCollector();
   const inline = (value: Inline[] | null) => {
     const json = inlineSchema.nodeFromJSON(inlineDoc(value, doc.notes));
     json.check();
+    if (checkHtml) throughHtml(inlineSchema, json, "a fact");
     return inlineFromDoc(json.toJSON(), notes);
   };
   const fields = {
@@ -50,6 +77,7 @@ export function throughEditor(doc: PageDoc): PageDoc {
   const sections = doc.sections.map((section) => {
     const node = schema.nodeFromJSON(blocksToTiptap(section.blocks, doc.notes));
     node.check();
+    if (checkHtml) throughHtml(schema, node, `section ${section.key}`);
     return { key: section.key, blocks: tiptapToBlocks(node.toJSON(), notes) };
   });
   return { ...doc, fields, sections, notes: notes.notes };
@@ -65,9 +93,11 @@ function runs(nodes: Inline[] | null | undefined, notes: Inline[][], marks: stri
   for (const node of nodes ?? []) {
     if (node.t === "text") {
       if (!node.v) continue;
+      // A line break inside text renders as a space (only <pre> keeps it, and that is a locked block).
+      const text = node.v.replace(/\r\n?|\n/g, " ");
       const last = out[out.length - 1];
-      if (last?.text !== undefined && last.marks === key) last.text += node.v;
-      else out.push({ text: node.v, marks: key });
+      if (last?.text !== undefined && last.marks === key) last.text += text;
+      else out.push({ text, marks: key });
     } else if (node.t === "code") out.push({ code: node.v, marks: key });
     else if (node.t === "br") out.push({ br: true, marks: key });
     else if (node.t === "ref") out.push({ note: runs(notes[node.n - 1], notes), marks: key });
@@ -126,7 +156,7 @@ for (const [slug, original] of Object.entries(pages)) {
   counts.pages += 1;
   let built;
   try {
-    built = buildFromDoc(slug, throughEditor(docFromDetail(original)), original.updatedAt);
+    built = buildFromDoc(slug, throughEditor(docFromDetail(original), true), original.updatedAt);
   } catch (error) {
     note(slug, `editor rejected the page: ${error instanceof Error ? error.message : String(error)}`);
     continue;
@@ -182,6 +212,53 @@ for (const [slug, original] of Object.entries(pages)) {
   }
 }
 
+/*
+ * Second gate: opening a stored page in the editor and saving it unchanged
+ * must store the same document. The save check (lib/doc/validate.ts) sees
+ * what the editor sends; it may not refuse it or change anything in it.
+ */
+const mediaPaths = new Set([...getMediaIndex().values()].map((value) => value[0]));
+const resolvePage = (target: string) => {
+  const found = resolveSlug(target);
+  return found ? ("redirect" in found ? found.redirect : found.page.slug) : null;
+};
+let unchangedSaves = 0;
+for (const slug of Object.keys(pages)) {
+  const stored = getImportedDoc(slug)?.doc;
+  if (!stored) {
+    note(slug, "no stored document");
+    continue;
+  }
+  const sent = throughEditor(stored);
+  // The editor's own path: the form and its starting content, saved untouched.
+  const { draft, initial } = startEditing(stored);
+  const fromForm = finishEditing(stored, draft, (key) => initial.get(key));
+  if (!same(fromForm, sent)) note(slug, "the editor's form changes the page when nothing was edited");
+  try {
+    const saved = validateDoc(JSON.parse(JSON.stringify(sent)), { base: stored, resolvePage, mediaPaths });
+    if (same(saved, sent)) unchangedSaves += 1;
+    else {
+      const parts = (["fields", "sections", "notes", "title", "kind"] as const).filter((key) => !same(saved[key], sent[key]));
+      const fields = Object.keys(sent.fields).filter((key) => !same(saved.fields[key as keyof typeof saved.fields], sent.fields[key as keyof typeof sent.fields]));
+      note(slug, `unchanged save altered ${parts.join(", ")}${fields.length ? ` (${fields.join(", ")})` : ""}${verbose ? `\n      sent:  ${JSON.stringify(sent).slice(0, 0)}` : ""}`);
+      if (verbose) {
+        for (const key of fields) console.log(slug, key, JSON.stringify(sent.fields[key as keyof typeof sent.fields]), "→", JSON.stringify(saved.fields[key as keyof typeof saved.fields]));
+        sent.sections.forEach((section, index) => {
+          const after = saved.sections[index];
+          section.blocks.forEach((block, i) => {
+            if (!same(block, after.blocks[i])) console.log(slug, section.key, i, JSON.stringify(block).slice(0, 400), "\n   →", JSON.stringify(after.blocks[i]).slice(0, 400));
+          });
+        });
+        sent.notes.forEach((item, i) => {
+          if (!same(item, saved.notes[i])) console.log(slug, "note", i, JSON.stringify(item).slice(0, 300), "\n   →", JSON.stringify(saved.notes[i]).slice(0, 300));
+        });
+      }
+    }
+  } catch (error) {
+    note(slug, `unchanged save refused: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 for (const [slug, list] of problems) console.log(`${slug}\n  ${list.join("\n  ")}`);
-console.log(`\n${counts.pages} pages, ${problems.size} with differences. ${counts.headingsMerged} section headings became fixed titles; ${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked; ${counts.orphanNotes} unreferenced footnotes moved to source lists.`);
+console.log(`\n${counts.pages} pages, ${problems.size} with differences. ${counts.headingsMerged} section headings became fixed titles; ${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked; ${counts.orphanNotes} unreferenced footnotes moved to source lists. ${unchangedSaves} pages saved unchanged through the save check; ${htmlChecked} sections and facts survived copy and paste.`);
 process.exit(problems.size > 0 ? 1 : 0);

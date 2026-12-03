@@ -12,7 +12,8 @@ How to see it working: run `bun run dev`, open `/wiki/Gravdalsneset/rediger`, ch
 
 - [x] (2026-12-03 17:30Z) Round one (OpenStreetMap default, Om copy, one-click places) committed on branch `feat/structured-editing`.
 - [x] (2026-12-03 18:35Z) Milestone 1: the page document model (`lib/doc/`), `content/docs.json` for all 1,232 pages, the site loading from it, and the round-trip gate (`bun run content:check`: 0 pages with differences).
-- [ ] Milestone 2: the Tiptap editor for existing pages, server validation, preview, history.
+- [x] (2026-12-03 19:00Z) Milestone 2: the Tiptap editor for existing pages (facts form, one editor per section, toolbar with links, sources and videos), the save check (`lib/doc/validate.ts`), preview, history and restore. The gate also saves every page unchanged through the save check, through the editor's own form code, and through copy and paste: 0 differences.
+- [x] (2026-12-03 18:20Z) Owner requests during Milestone 2, committed separately: Norway-only access (`proxy.ts`), OpenStreetMap as the only map with depth always on, longer caching of weather and tide data, map search that jumps to places and place names.
 - [ ] Milestone 3: new places (`/ny`), lookups for pages that exist only in the database, county lookup.
 - [ ] Milestone 4: votes and comments, with a moderation page.
 - [ ] Remove the wikitext parser, the import scripts and the derived content files.
@@ -28,6 +29,12 @@ How to see it working: run `bun run dev`, open `/wiki/Gravdalsneset/rediger`, ch
   Evidence: `references blocks 313 items 350`, 44 `{"t":"ref"}` nodes in `content/pages.json`. Unreferenced notes now become a bulleted source list under "Lenker og kilder"; the gate checks all of them ("304 unreferenced footnotes moved to source lists").
 - Observation: the gate catches losses. Dropping the last block of pages whose title starts with A, flipping list types on B and dropping the notes field on C gave "90 with differences".
 - Observation: building every page from documents at server start takes about 40 ms.
+- Observation: the save check, written after the first gate, refused or changed 206 untouched pages: old values break today's rules (a 61-character phone field, an access note over 200 characters, an empty contact object, a level marked as conflicting).
+  Evidence: second gate pass "1026 pages saved unchanged". Fixed by letting every value that is unchanged from the version being edited pass as it is; now 1232.
+- Observation: copy, cut, paste and dragging between section editors go through HTML, and the custom attributes (link kind, footnote text, formulas, locked blocks) were not written to HTML. Footnotes also came back as plain superscript because the superscript mark claimed `<sup>` first.
+  Evidence: the HTML round trip in the gate failed on 92 pages, then 26, then 4 (line breaks inside text, which render as spaces). All attributes are now `data-*`, the footnote rule has priority, and text line breaks load as spaces.
+- Observation: the typed wreck facts (`fields.wreck`) are never displayed; the page's "Skipet" table is built from the fact rows. The form therefore edits the fact rows and leaves `wreck` as stored.
+- Observation: the SQLITE_BUSY seen in the first build came from nine prerender workers each creating tables in `data/edits.sqlite`, not from another server. `lib/db.ts` now reads the schema first and waits on a busy file; the build passes.
 
 ## Decision Log
 
