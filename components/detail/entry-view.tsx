@@ -334,11 +334,17 @@ function PositionBlock({ page, summary, nearby, preview }: { page: EntryDetail; 
   );
 }
 
+/** "Facebook" only when the link really goes there; anything else shows its host, so the label never misleads. */
+function linkLabel(href: string) {
+  const host = new URL(href).hostname.toLowerCase();
+  return host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.com" ? "Facebook" : host.replace(/^www\./, "");
+}
+
 function ContactBlock({ page }: { page: EntryDetail }) {
   const contact = page.contact!;
   const rows = [
     contact.website ? { icon: Globe, href: contact.website, label: contact.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), external: true } : null,
-    contact.facebook ? { icon: Globe, href: contact.facebook, label: "Facebook", external: true } : null,
+    contact.facebook ? { icon: Globe, href: contact.facebook, label: linkLabel(contact.facebook), external: true } : null,
     contact.phone ? { icon: Phone, href: `tel:${contact.phone.replace(/[^\d+]/g, "")}`, label: contact.phone, external: false } : null,
     contact.email ? { icon: Mail, href: `mailto:${contact.email}`, label: contact.email, external: false } : null,
   ].filter((row) => row !== null);

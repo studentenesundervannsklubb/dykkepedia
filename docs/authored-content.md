@@ -31,6 +31,9 @@ Last reviewed: 2026-12-03.
 - The depth warning "Dypere enn {nivå}", with one fact sentence: the shallowest part against the level's limit.
 - "Merknader": the title is authored, the body is the page's own notes.
 - Editor preview: "Kartet vises etter lagring".
+- Contact links: a "facebook" link is labelled "Facebook" only when it goes to Facebook; otherwise it shows its host.
+- `components/detail/travel-from-me.tsx`: the "Kjøretid fra min posisjon" button and its four error messages.
+- `components/wiki-content.tsx`: "Kilder og fotnoter", "Tilbake til teksten", and the video and footnote titles for screen readers.
 
 ### Forhold nå (`components/conditions/conditions-panel.tsx`)
 
@@ -41,8 +44,18 @@ Last reviewed: 2026-12-03.
 
 ### Maps (`components/map/*`)
 
+- `map-view.tsx` (big map): Søk og filtre, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
+- `site-map.tsx` (map on each place): Planlegg, Stort kart, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
 - The drawing note "Tegningen lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
 - The depth layer label "Sjødybde: Vises når du zoomer inn. Ikke for navigasjon.", and the depth credit "ikke for navigasjon".
+
+### Labels and groupings (`lib/labels.ts`, `lib/weather-symbols.ts`)
+
+- Fact labels. Infobox fields use the label from the template's own label table where it has one, for example "Dypgående (m)" and "Dato forlis".
+- Tag labels such as Barnevennlig, Ferskvann, Dykkeforbud, Ikke dykkbart, Nedlagt, Gassfylling, Nitrox and Luftbank.
+- County names and their order.
+- Article themes on `/oversikt`: Dykketeori, Dykketeknikk, Utstyr, Havet, Vrak, Regioner, Reisemål, Miljø og organisasjoner, Annet. Both the grouping and the names are authored; `articleTheme()` in `lib/content/build-page.ts` assigns them from title and categories.
+- Weather descriptions for MET's symbol codes.
 
 ### Lists and filters
 
@@ -53,10 +66,16 @@ Last reviewed: 2026-12-03.
 
 - `components/edit/editor.tsx`: the "Slik skriver du" help list, the save bar and its error messages.
 - `app/wiki/[slug]/historikk/page.tsx`: "Alle versjoner av siden, nyeste først. Å gjenopprette lager en ny versjon; ingenting slettes."
+  - Row labels: "Første versjon" and "Importert" for the imported text, "Uten kommentar", "Nå".
+  - Automatic restore comments: "Tilbake til den første versjonen" and "Tilbake til versjon n".
+- `components/edit/restore-button.tsx`: "Ja, gjenopprett", "Gjenoppretter …", and its error message.
+- `app/api/pages/[slug]/route.ts`: the save errors (too long, empty, not from the site, too many saves, stale version, not set up).
 
 ### Other
 
+- `components/site-header.tsx`: the brand and the nav (Kart, Oversikt, Om).
 - `app/not-found.tsx`: "Siden finnes ikke" and one sentence.
+- Page titles and descriptions for search engines: `app/layout.tsx`, `/om`, `/oversikt`. Place pages use their own excerpt.
 - Data, not prose:
   - `lib/towns.ts` holds the 48 towns that drive times start from.
   - `lib/cmas.ts` maps the wiki's levels to CMAS.
