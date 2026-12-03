@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Layers, LocateFixed, Navigation, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, LocateFixed, Navigation, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EntrySummary } from "@/lib/content/types";
 import { activeFilterCount, matchesFilters } from "@/lib/filters";
@@ -15,9 +15,10 @@ import { EntryMeta } from "@/components/entry-meta";
 import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
 import { KindBadge, TagBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
-import { BASE_LAYERS, type BaseLayer, type Bounds, type MapView as View, readStoredView } from "@/components/map/layers";
+import { type BaseLayer, type Bounds, type MapView as View, readStoredView } from "@/components/map/layers";
+import { LayerSwitcher } from "@/components/map/layer-switcher";
 
-const LeafletMap = dynamic(() => import("@/components/map/leaflet-map").then((mod) => mod.LeafletMap), {
+const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mod) => mod.ExploreMap), {
   ssr: false,
   loading: () => <div className="grid h-full place-items-center text-sm text-muted-foreground">Laster kart …</div>,
 });
@@ -29,6 +30,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const { filters, setFilters, setParam, params } = useUrlFilters();
   const selected = params.get("sted");
   const [layer, setLayer] = useState<BaseLayer>("enkel");
+  const [depth, setDepth] = useState(true);
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
@@ -145,7 +147,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
       </aside>
 
       <div className="relative min-w-0 flex-1">
-        <LeafletMap
+        <ExploreMap
           entries={filtered}
           selected={selected}
           onSelect={select}
@@ -154,6 +156,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           focus={focus}
           userPosition={userPosition}
           layer={layer}
+          depth={depth}
         />
 
         {/* Mobile search and chips */}
@@ -175,7 +178,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
 
         {/* Map tools */}
         <div className="absolute right-3 top-[7.5rem] z-[500] flex flex-col items-end gap-2 lg:top-3">
-          <LayerSwitcher layer={layer} onChange={setLayer} />
+          <LayerSwitcher layer={layer} onChange={setLayer} depth={depth} onDepthChange={setDepth} />
           <button
             type="button"
             onClick={locate}
@@ -209,44 +212,6 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
               Vis {filtered.length} treff
             </button>
           </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function LayerSwitcher({ layer, onChange }: { layer: BaseLayer; onChange: (layer: BaseLayer) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold shadow-panel"
-        aria-expanded={open}
-        aria-label={`Kartlag: ${BASE_LAYERS[layer].label}`}
-      >
-        <Layers className="size-4" aria-hidden />
-        <span className="hidden sm:inline">{BASE_LAYERS[layer].label}</span>
-      </button>
-      {open ? (
-        <div className="absolute right-0 mt-1 w-40 overflow-hidden rounded-lg border border-border bg-card py-1 shadow-float" role="menu">
-          {(Object.keys(BASE_LAYERS) as BaseLayer[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="menuitemradio"
-              aria-checked={key === layer}
-              onClick={() => {
-                onChange(key);
-                setOpen(false);
-              }}
-              className={cn("block w-full px-3 py-2 text-left text-sm hover:bg-muted", key === layer && "font-semibold text-link")}
-            >
-              {BASE_LAYERS[key].label}
-              {key === "sjokart" ? <span className="block text-xs font-normal text-muted-foreground">Dybdekurver, ikke for navigasjon</span> : null}
-            </button>
-          ))}
         </div>
       ) : null}
     </div>
