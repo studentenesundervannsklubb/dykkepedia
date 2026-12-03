@@ -12,10 +12,12 @@ import { COUNTY_ORDER } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
 import { EntryPreview } from "@/components/entry-preview";
-import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
+import { DetailedFilters, KindChips } from "@/components/filter-controls";
 import { KindBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
 import { type Bounds, type MapView as View, readStoredView } from "@/components/map/layers";
+import { JumpSearch } from "@/components/map/jump-search";
+import type { PlaceName } from "@/app/api/steder/route";
 
 const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mod) => mod.ExploreMap), {
   ssr: false,
@@ -35,7 +37,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
   const [locating, setLocating] = useState(false);
-  const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number; key: number } | null>(null);
+  const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number; key: number; exact?: boolean } | null>(null);
 
   const bySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries]);
   const selectedEntry = selected ? (bySlug.get(selected) ?? null) : null;
@@ -72,6 +74,17 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const select = useCallback((slug: string | null) => setParam("sted", slug), [setParam]);
   const open = useCallback((slug: string) => router.push(`/wiki/${encodeURIComponent(slug)}`), [router]);
 
+  // Jumping clears the text filter, so every place around the target shows.
+  const jumpToPlace = (place: PlaceName) => {
+    setFilters({ ...filters, q: "" });
+    const zoom = /^(by|kommune|fylke)$/i.test(place.type) ? 11 : /tettsted|bydel/i.test(place.type) ? 12 : 13;
+    setFocus({ lat: place.lat, lon: place.lon, zoom, key: Date.now(), exact: true });
+  };
+  const jumpToEntry = (entry: EntrySummary) => {
+    setFilters({ ...filters, q: "" }, { sted: entry.slug });
+    if (entry.lat !== null && entry.lon !== null) setFocus({ lat: entry.lat, lon: entry.lon, zoom: 13, key: Date.now(), exact: true });
+  };
+
   const locate = () => {
     if (!navigator.geolocation) return;
     setLocating(true);
@@ -101,7 +114,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
       {/* Desktop side panel */}
       <aside className="hidden w-[380px] shrink-0 flex-col border-r border-border bg-background lg:flex" aria-label="Søk og filtre">
         <div className="space-y-3 border-b border-border p-4">
-          <SearchField value={filters.q} onChange={(q) => setFilters({ ...filters, q })} />
+          <JumpSearch value={filters.q} onChange={(q) => setFilters({ ...filters, q })} entries={entries} onPlace={jumpToPlace} onEntry={jumpToEntry} />
           <KindChips filters={filters} onChange={setFilters} className="flex-wrap" />
           <details className="group" open={filterCount > 0}>
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground">
@@ -162,7 +175,15 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
         {/* Mobile search and chips */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] space-y-2 p-3 lg:hidden">
           <div className="pointer-events-auto flex gap-2">
-            <SearchField value={filters.q} onChange={(q) => setFilters({ ...filters, q })} className="flex-1 shadow-float" placeholder="Søk …" />
+            <JumpSearch
+              value={filters.q}
+              onChange={(q) => setFilters({ ...filters, q })}
+              entries={entries}
+              onPlace={jumpToPlace}
+              onEntry={jumpToEntry}
+              className="flex-1 [&>label]:shadow-float"
+              placeholder="Søk …"
+            />
             <button
               type="button"
               onClick={() => setSheetOpen(true)}

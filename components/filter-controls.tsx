@@ -28,7 +28,7 @@ const BUSINESS_TAG_CHOICES: Tag[] = ["gas", "nitrox", "trimix_gas", "boat_ramp",
 
 export function SearchField({ value, onChange, className, placeholder = "Søk etter sted, vrak, kommune …" }: { value: string; onChange: (value: string) => void; className?: string; placeholder?: string }) {
   return (
-    <label className={cn("flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 shadow-sm focus-within:border-accent", className)}>
+    <label className={cn("flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30", className)}>
       <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       <input
         type="search"
@@ -36,7 +36,7 @@ export function SearchField({ value, onChange, className, placeholder = "Søk et
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label="Søk"
-        className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/80 [&::-webkit-search-cancel-button]:hidden"
+        className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none focus-visible:outline-none placeholder:text-muted-foreground/80 [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <button type="button" onClick={() => onChange("")} className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted" aria-label="Tøm søk">

@@ -16,7 +16,8 @@ type Props = {
   onHover: (slug: string | null) => void;
   onBoundsChange: (bounds: Bounds) => void;
   initialView: MapView;
-  focus: { lat: number; lon: number; zoom: number; key: number } | null;
+  /** Where to fly. `exact` goes to that zoom; otherwise the map never zooms out. */
+  focus: { lat: number; lon: number; zoom: number; key: number; exact?: boolean } | null;
   userPosition: [number, number] | null;
 };
 
@@ -155,7 +156,7 @@ export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBou
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focus) return;
-    map.flyTo({ center: [focus.lon, focus.lat], zoom: Math.max(map.getZoom(), focus.zoom), duration: 700, essential: true });
+    map.flyTo({ center: [focus.lon, focus.lat], zoom: focus.exact ? focus.zoom : Math.max(map.getZoom(), focus.zoom), duration: 700, essential: true });
   }, [focus]);
 
 
