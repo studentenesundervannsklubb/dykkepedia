@@ -4,9 +4,9 @@ Map and wiki of Norwegian dive sites, wrecks, clubs and shops, continuing the ol
 
 ## Working with the owner
 
-- Check in before any step that writes outside the scratchpad (`content/`, the database, git, GitHub, Vercel), unless the owner has already said go for that step. One step at a time; say what the next step is and wait.
-- Ask before every deploy. The routine: `vercel deploy --prod --yes` from the working tree; when a deploy adds or changes tables, copy the visitor tables (`revisions`, `votes`, `comments`, and newer ones) to `data/backups/` first. Turso is on the free plan (5 GB, overages off): a full database copy costs 1.4 GB, so don't make one without asking.
-- Big features (the visual editor, photo uploads): agree the approach in plan mode before writing code.
+- Ask the owner's questions up front, for a whole batch of work at once; then work through the batch independently. Anything outside the agreed batch, or a decision the answers did not settle and that is costly to undo, gets a check-in first. The agreed batch and its decisions are in `docs/roadmap-2026-12.md`.
+- Deploys: within an agreed batch, deploy a finished feature once its checks pass (owner's go-ahead of 2026-12-05). The routine: `vercel deploy --prod --yes` from the working tree, then smoke-test the live site. When a deploy adds or changes tables, copy the visitor tables (`revisions`, `votes`, `comments`, and newer ones) to `data/backups/` first. Turso is on the free plan (5 GB, overages off): a full database copy costs 1.4 GB, so don't make one without asking.
+- Push commits on the working branch as you go; no merges into `develop` without asking.
 
 ## Code and commits
 
