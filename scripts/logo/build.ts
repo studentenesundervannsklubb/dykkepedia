@@ -61,9 +61,9 @@ type Logo = {
 
 /**
  * The flag of the 2010 picture: 13.75 x 10 (the flag's 22:16), tilted 11 degrees, measured off the bitmap. The
- * bars are the flag's own shares: 6-1-2-1-12 along, 6-1-2-1-6 down.
+ * bars have the flag's own widths, 6-1-2-1-6 down and 12-1-2-1-6 along: the bitmap has the hoist on the right.
  */
-const FLAG = `<g transform="rotate(-11 98.5 62.2)"><path fill="#ef2b2d" d="M91.6 57.2h13.75v10h-13.75z"/><path fill="#fff" d="M95.35 57.2h2.5v10h-2.5zM91.6 60.95h13.75v2.5h-13.75z"/><path fill="#002868" d="M95.98 57.2h1.25v10h-1.25zM91.6 61.58h13.75v1.25h-13.75z"/></g>`;
+const FLAG = `<g transform="rotate(-11 98.5 62.2)"><path fill="#ef2b2d" d="M91.6 57.2h13.75v10h-13.75z"/><path fill="#fff" d="M99.1 57.2h2.5v10h-2.5zM91.6 60.95h13.75v2.5h-13.75z"/><path fill="#002868" d="M99.73 57.2h1.25v10h-1.25zM91.6 61.58h13.75v1.25h-13.75z"/></g>`;
 
 function logo(o: Logo): string {
   const t = o.theme, dark = t === DARK;

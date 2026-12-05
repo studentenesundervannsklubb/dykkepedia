@@ -42,7 +42,7 @@ The 2008 logo (`scripts/logo/original/Dykkepedia_logo.png`, 577 × 122 px) as cl
 ## Discoveries
 
 - The header's navy as the browser paints it is #071c47 (sampled from a screenshot), not the #13235a first assumed; the icon's tile starts from it.
-- The 2010 picture (`scripts/logo/original/Dykkepedialogoupdate.png`) is the 2008 logo unchanged with the tagline in slanted Impact under the arrow and a small Norwegian flag on the diver's hip. The tagline file reproduces both.
+- The 2010 picture (`scripts/logo/original/Dykkepedialogoupdate.png`) is the 2008 logo unchanged with the tagline in slanted Impact under the arrow and a small Norwegian flag on the diver's hip, its cross nearer the right edge (the hoist is on the right). The tagline file reproduces both.
 - A D with a down arrow can also be read as «download». At tab size it reads as the D; the owner may still prefer the D alone.
 - In the header, depth marks along the arrow come out under 1 px and the tagline 5 px high: both are variations for large sizes only.
 - The fitting scripts (parametric letters, the optimiser, the font scan, the diver's separation) were throwaway and are not in the repository; `parts.ts` is the source from here on.
