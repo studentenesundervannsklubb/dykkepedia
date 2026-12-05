@@ -36,8 +36,8 @@ export function displayPath(original: string): string {
 }
 
 /**
- * The address to show a /media picture by: its display copy, about 2560 px
- * and a few hundred kilobytes, when it has one; otherwise `src` unchanged.
+ * The address to show a /media picture by: its display copy (at most 2560 px,
+ * under 2 MB) when it has one; otherwise `src` unchanged.
  * Links, «Vis originalfilen» and the picture's facts keep the original.
  */
 export function displaySrc(src: string): string {
