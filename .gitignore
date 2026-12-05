@@ -55,11 +55,13 @@ seed-turso.mjs
 .codex/
 
 # The old wiki archive (scripts/wiki/fetch.ts): text of every revision and the
-# files we lacked. Kept as a zip on a GitHub release (old-wiki-<date>), not in git.
+# files we lacked. Kept as a zip on the release old-wiki-<date> in the private
+# repository studentenesundervannsklubb/dykkepedia-arkiv (maintainers only), not in git.
 data/dykkepedia-com/files/
 data/dykkepedia-com/revisions.jsonl
 
-# Local backups and copies of the databases; the archive database is on the release archive-db-<date>.
+# Local backups and copies of the databases; the archive database is on the release
+# archive-db-<date> in studentenesundervannsklubb/dykkepedia-arkiv (maintainers only).
 data/backups/
 
 # Agents' working copies (git worktrees)
