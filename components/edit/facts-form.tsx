@@ -2,7 +2,7 @@
 
 import type { JSONContent } from "@tiptap/core";
 import dynamic from "next/dynamic";
-import Image from "next/image";
+import { MediaImage } from "@/components/media-image";
 import { MapPin, Plus, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { CMAS_LEVELS, LEVEL_ORDER, type CmasLevel } from "@/lib/cmas";
@@ -225,7 +225,7 @@ export function FactsForm({
         <Group title="Bilde">
           <div className="flex flex-wrap items-start gap-4">
             <div className={cn("relative h-28 w-44 shrink-0 overflow-hidden rounded-lg border border-border bg-muted", !draft.keepImage && "opacity-40 grayscale")}>
-              <Image src={mediaUrl(image.src) ?? ""} alt={image.alt} fill sizes="176px" className="object-cover" />
+              <MediaImage src={mediaUrl(image.src) ?? ""} alt={image.alt} fill sizes="176px" className="object-cover" />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               {draft.keepImage ? (

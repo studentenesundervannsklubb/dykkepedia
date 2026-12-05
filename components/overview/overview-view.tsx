@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { SlidersHorizontal, ThumbsUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -13,6 +12,7 @@ import { ARTICLE_THEMES, COUNTY_ORDER, TAG_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
 import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
+import { MediaImage } from "@/components/media-image";
 import { KindBadge, KindIcon, TagBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
 
@@ -240,7 +240,7 @@ function EntryRow({ entry, position, recommended }: { entry: EntrySummary; posit
     <li className="border-b border-border/70">
       <Link href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
         <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-          {src ? <Image src={src} alt="" fill sizes="64px" className="object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
+          {src ? <MediaImage src={src} alt="" fill sizes="64px" className="object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-3">
@@ -325,7 +325,7 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
                   <Link href={`/wiki/${encodeURIComponent(article.slug)}`} className="group flex h-full gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30">
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
                       {article.image ? (
-                        <Image src={mediaUrl(article.image.src)!} alt="" fill sizes="56px" className="object-cover" />
+                        <MediaImage src={mediaUrl(article.image.src)!} alt="" fill sizes="56px" className="object-cover" />
                       ) : (
                         <KindIcon kind="article" className="absolute inset-0 m-auto" />
                       )}

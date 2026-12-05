@@ -94,7 +94,7 @@ function storedSha1s(): Set<string> {
   const known = new Set<string>();
   if (fs.existsSync(ARCHIVE_DB)) {
     const db = new Database(ARCHIVE_DB, { readonly: true });
-    for (const row of db.query("select content from media_files").iterate() as Iterable<{ content: Uint8Array }>) {
+    for (const row of db.query("select content from media_files where path like 'images/%'").iterate() as Iterable<{ content: Uint8Array }>) {
       known.add(createHash("sha1").update(row.content).digest("hex"));
     }
     db.close();
