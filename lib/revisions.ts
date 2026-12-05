@@ -100,6 +100,31 @@ export async function savedDiscussions(): Promise<Array<{ slug: string; doc: Pag
   return result.rows.map((row) => ({ slug: String(row.slug), doc: rowDoc(String(row.raw_text), String(row.detail_json)), createdAt: String(row.created_at) }));
 }
 
+/** The id of the newest version saved here, of any page; 0 when none is. Versions are never changed or deleted, so a higher id is the only sign of a change. */
+export async function latestRevisionId(): Promise<number> {
+  const result = await (await db()).execute("select max(id) as id from revisions");
+  return Number(result.rows[0]?.id ?? 0);
+}
+
+/**
+ * The newest version of every page saved after version `afterId`, as a
+ * document with its summaries, for the full-text search
+ * (`lib/content/search-index.ts`). Discussions are left out.
+ */
+export async function savedPagesSince(afterId: number): Promise<Array<{ id: number; slug: string; doc: PageDoc; entry: EntrySummary | null; article: ArticleSummary | null }>> {
+  const result = await (await db()).execute({
+    sql: `select id, slug, raw_text, detail_json, entry_json, article_json from revisions where id in (select max(id) from revisions where id > ? and ${NOT_TALK} group by slug)`,
+    args: [afterId],
+  });
+  return result.rows.map((row) => ({
+    id: Number(row.id),
+    slug: String(row.slug),
+    doc: rowDoc(String(row.raw_text), String(row.detail_json)),
+    entry: row.entry_json ? (JSON.parse(String(row.entry_json)) as EntrySummary) : null,
+    article: row.article_json ? (JSON.parse(String(row.article_json)) as ArticleSummary) : null,
+  }));
+}
+
 export async function listRevisions(slug: string): Promise<Revision[]> {
   const result = await (await db()).execute({ sql: `select ${COLUMNS} from revisions where slug = ? order by id desc limit 500`, args: [slug] });
   return result.rows.map(toRevision);
