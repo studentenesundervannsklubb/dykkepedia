@@ -19,7 +19,7 @@ In `public/logo/`, every drawing in both colourings: `-on-light` is the original
 | `mark-on-light.svg`, `mark-on-dark.svg` | The diver holding the D; `-on-dark` is what the header shows below 480 px. |
 | `tagline-on-light.svg`, `tagline-on-dark.svg` | The 2010 picture: «…alt om dykking!» under the arrow and the flag on the diver. |
 | `icon-on-dark.svg`, `icon-on-light.svg` | The square icon. It brings its own ground: the navy tile with the white diver (the tab icon), and a white tile with the black diver for dark surroundings. |
-| `bubbles-on-dark.svg` | The header's row (navy included) with the hover's bubbles stopped mid-rise. |
+| `bubbles-on-dark.svg` | The header's row (navy included) with the hover's bubbles stopped mid-rise. The two bubbles files exist on dark only: they show the header, and the bubbles are white. |
 | `bubbles-animated-on-dark.svg` | The same with the bubbles rising for ever (CSS inside the file): for showing the hover outside the site. |
 
 What the site itself uses:
@@ -38,6 +38,7 @@ What the site itself uses:
 - Hover with a mouse at 1280, 520, 390 and 340 px: ten animations start (five bubbles, rise and wobble), every visible bubble stays inside the row through the whole run (sampled every 40 ms), layout unchanged before, during and after, nothing moving 6 s after the pointer came to rest. Keyboard focus starts the same and shows the ring. With `prefers-reduced-motion: reduce`: no animation on hover or focus. Touch (no hover): a tap starts nothing.
 - The frozen bubbles file against the looping one stopped at the same moment: the same five circles to 0.04 px.
 - `/favicon.ico`, `/icon.svg` and `/apple-icon.png` answer 200 and are the three icon links in the page's head.
+- The layout and hover checks give the same results on the development server and on a production build served with `next start`; the pages log no errors, and no warnings but the browser's about preloaded fonts (development only).
 - `bun run typecheck`, `bun run lint`, `bun run test`, and a production build (`next build`).
 
 ## Decisions
@@ -59,6 +60,7 @@ What the site itself uses:
 - The drawing in the page costs 17 KB of HTML on every page: 4.8 KB gzipped, 3.0 KB with Brotli (`/om` from a production build: 66.9 KB as built, 49.8 KB with the drawing cut out). The markup is in the page twice, 8.4 KB as elements and 8.8 KB in the data Next sends for the server-rendered tree. As a picture it was 8.6 KB, fetched once and kept by the browser.
 - A media query inside an SVG shown through `<img>` did not see `prefers-reduced-motion` (Chromium, preference emulated). It no longer matters for the site, whose movement is in the page's own CSS; `bubbles-animated-on-dark.svg` may therefore move for a reader who asked for less motion, wherever it is shown as a picture.
 - The bubbles use the CSS properties `translate` and `scale` beside `transform` (Chrome 104, Firefox 72, Safari 14.1 and later). In an older browser they would appear at the mouth and fade there without rising.
+- The icon's crop costs the diver his fins at every size, 180 px included. Two looser crops were drawn and set beside it: with the legs and one fin inside the tile the D is 7 × 6 px at 16 px, with the whole mark about 5 px, and at 16 px the diver is no clearer in either. Whether the home-screen icon, which is never small, should have the looser crop is the owner's to say.
 - In the header, depth marks along the arrow come out under 1 px and the tagline 5 px high: both are variations for large sizes only.
 - The hover and the icon were checked in Chromium only; Safari and Firefox were not available. The tab strips in the renders are drawn by a page, not a browser's own.
 - `sharp`, which the build script uses for the PNG and ICO files, comes with Next and is not a dependency of its own.
