@@ -9,9 +9,9 @@
  *   section:<key>   a section's text
  *   imageCaption    the picture's caption
  *   parking, notes  formatted facts
- *   fact:<id>       the value of a row under "Andre fakta"
+ *   fact:<id>       the value of a fact row ("k:<key>" for a stored row, "n:…" for a new one)
  *
- * A fact the form does not show for a kind keeps its stored value, because
+ * A fact the editor does not show for a kind keeps its stored value, because
  * `json` falls back to the value the page was opened with.
  */
 import type { JSONContent } from "@tiptap/core";
@@ -26,7 +26,7 @@ export type FactRow = { id: string; key: string; label: string };
 export type Draft = {
   lat: number | null;
   lon: number | null;
-  /** The picture can be kept or removed; there is no upload. */
+  /** The main picture can be kept or removed, not swapped. */
   keepImage: boolean;
   level: LevelInfo | null;
   depth: DepthRange | null;
