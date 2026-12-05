@@ -144,10 +144,16 @@ function Overview({ entries, articles, discussions, url }: Props & { url: Url })
       : (OVERVIEW_TABS.find((item) => counts[item.id] > 0)?.id ?? "steder");
   const tabDef = OVERVIEW_TABS.find((item) => item.id === tab)!;
 
-  // On narrow phones the tab row scrolls; keep the open tab in view.
+  // On narrow phones the tab row scrolls; keep the open tab in view. Sideways only: scrollIntoView would also scroll the
+  // page up to the row, undoing the place back and forward return to (components/page-scroll.tsx).
   const tabRow = useRef<HTMLElement>(null);
   useEffect(() => {
-    tabRow.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const row = tabRow.current;
+    const open = row?.querySelector("[aria-current=page]")?.getBoundingClientRect();
+    if (!row || !open) return;
+    const { left, right } = row.getBoundingClientRect();
+    if (open.left < left) row.scrollLeft -= left - open.left;
+    else if (open.right > right) row.scrollLeft += open.right - right;
   }, [tab]);
 
   useEffect(() => {
@@ -226,7 +232,7 @@ function Overview({ entries, articles, discussions, url }: Props & { url: Url })
         <Discussions discussions={discussions} filters={filters} onChange={setFilters} />
       ) : (
         <div className="mt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
-          <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+          <aside className="space-y-4 lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)] lg:self-start">
             <SearchField value={filters.q} onChange={(q) => setFilters({ ...filters, q })} placeholder={tab === "klubber" ? "Søk etter klubb, butikk, sted …" : undefined} />
             {tab === "klubber" ? <KindChips filters={filters} onChange={setFilters} kinds={["club", "shop"]} /> : null}
             <details className="group rounded-xl border border-border bg-card lg:hidden">
@@ -269,7 +275,7 @@ function Overview({ entries, articles, discussions, url }: Props & { url: Url })
                 {groups.map((group) => (
                   <section key={group.name ?? "alle"} aria-label={group.name ?? undefined} className="[content-visibility:auto] [contain-intrinsic-size:auto_600px]">
                     {group.name ? (
-                      <h2 className="sticky top-[var(--header-h)] z-10 -mx-2 flex items-baseline gap-2 bg-background/95 px-2 py-2 font-display text-xl font-bold text-ink backdrop-blur">
+                      <h2 className="sticky top-[var(--sticky-top)] z-10 -mx-2 flex items-baseline gap-2 bg-background/95 px-2 py-2 font-display text-xl font-bold text-ink backdrop-blur">
                         {group.name}
                         <span className="text-sm font-normal text-muted-foreground tabular">{group.entries.length}</span>
                       </h2>

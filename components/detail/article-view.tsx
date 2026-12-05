@@ -53,7 +53,7 @@ export function ArticleView({ page, summary, preview = false, changes, versions,
       toc={
         showToc ? (
           <nav aria-label="Innhold" className="hidden lg:block">
-            <div className="sticky top-20">
+            <div className="sticky top-[calc(var(--sticky-top)+1.5rem)]">
               <p className="text-sm font-semibold text-ink">Innhold</p>
               <TocList headings={headings} />
             </div>
