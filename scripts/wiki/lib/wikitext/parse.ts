@@ -248,7 +248,11 @@ function parseBlocks(
       flushAll();
       const content = parseInline(heading.text, ctx);
       const textValue = inlineText(content);
-      if (textValue) blocks.push({ type: "heading", level: heading.level, text: textValue, id: "" });
+      if (textValue) {
+        const block: Block = { type: "heading", level: heading.level, text: textValue, id: "" };
+        headingDepth.set(block, heading.depth);
+        blocks.push(block);
+      }
       continue;
     }
 
@@ -300,7 +304,13 @@ function parseBlocks(
   return blocks;
 }
 
-function matchHeading(line: string): { level: 2 | 3 | 4; text: string } | null {
+/**
+ * How many "=" a heading had. "=Bruk=" and "==Fordeler==" both become level
+ * 2, but the second is a section of the first, so the first is not empty.
+ */
+const headingDepth = new WeakMap<Block, number>();
+
+function matchHeading(line: string): { level: 2 | 3 | 4; depth: number; text: string } | null {
   const match = line.match(/^(=+)\s*(.+?)\s*(=+)\s*$/);
   if (!match) return null;
   const depth = Math.min(match[1].length, match[3].length);
@@ -309,7 +319,7 @@ function matchHeading(line: string): { level: 2 | 3 | 4; text: string } | null {
   const extraRight = match[3].length - depth;
   const text = `${"=".repeat(extraLeft)}${match[2]}${"=".repeat(extraRight)}`.trim();
   const level = depth <= 2 ? 2 : depth === 3 ? 3 : 4;
-  return text ? { level, text } : null;
+  return text ? { level, depth, text } : null;
 }
 
 function placeholderBlock(kind: string, index: number, ctx: InlineContext, extracted: Extracted, footnotes: Inline[][]): Block | null {
@@ -605,7 +615,7 @@ function pruneEmptySections(blocks: Block[]): Block[] {
     for (let next = index + 1; next < withoutPlaceholders.length; next += 1) {
       const candidate = withoutPlaceholders[next];
       if (candidate.type === "heading") {
-        if (candidate.level <= block.level) break;
+        if ((headingDepth.get(candidate) ?? candidate.level) <= (headingDepth.get(block) ?? block.level)) break;
         continue;
       }
       if (candidate.type === "references") continue;
