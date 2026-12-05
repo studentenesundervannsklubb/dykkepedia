@@ -35,6 +35,8 @@ import path from "node:path";
 import type { EntryDetail } from "@/lib/content/types";
 import type { Block, Inline } from "@/lib/doc/model";
 import { type PageDoc, buildFromDoc } from "@/lib/doc/page-doc";
+import { formatAccess, formatDepth } from "@/lib/format";
+import { DIVE_FIELDS, HANDLED_FIELDS, LOSS_FIELDS, SHOWN_ELSEWHERE, VESSEL_FIELDS } from "@/lib/labels";
 import { mediaKey, slugifyTitle } from "@/lib/utils";
 import { parseCoordinates } from "./lib/content/normalize";
 import { decodeEntities, findClosing, replaceTemplates, splitTopLevel } from "./lib/wikitext/scan";
@@ -64,7 +66,6 @@ const IMAGE_OPTION =
   /^(?:thumb|thumbnail|miniatyr|mini|frame|framed|ramme|innrammet|frameless|rammeløs|border|kantlinje|left|venstre|right|høyre|center|centre|sentrert|senter|midtstilt|none|ingen|upright.*|baseline|middle|sub|super|top|text-top|bottom|text-bottom|\d*\s*x?\s*\d+\s*px|(?:link|lenke|page|side|class|lang)\s*=.*)$/i;
 const URL_RE = /(?:https?:\/\/|mailto:)[^\s<>[\]"{}|]+/gi;
 const WIDGETS = /<(yr|moon|dpl|dynamicpagelist|inputbox|categorytree|rss|imagemap|timeline|sketchfab)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
-const COORDINATE_LINE = /-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+/;
 /** Infobox fields the site keeps in another form; their words are not text. */
 const GAS_FIELDS = new Set(["luft", "nitrox", "trimix", "argon", "conti"]);
 /** Marks the place of something a reader sees that is not text (a picture, a video). */
@@ -191,6 +192,32 @@ export function readableUnits(source: string, title: string, infoboxParams: Info
     return out;
   };
 
+  /**
+   * A map's markers: label, description and position. A map of one marker
+   * that names only the page is the page's own position, which the site keeps.
+   */
+  const mapUnits = (lines: string[]) => {
+    const points: Array<{ position: string; icon: string; label: string; text: string[] }> = [];
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("|") || /^[a-z]+\s*=/.test(trimmed)) continue;
+      const point = trimmed.match(/^(?:\(([^)]*)\)\s*)?(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*[,|~-]?\s*(.*)$/);
+      if (point) {
+        const [label = "", ...text] = point[4].split("~");
+        points.push({ position: `${point[2]} ${point[3]}`, icon: point[1] ?? "", label: inline(label, "map point").trim(), text: text.map((part) => inline(part, "map point")) });
+      } else if (points.length > 0) {
+        const last = points[points.length - 1];
+        if (!last.label) last.label = inline(trimmed, "map point");
+        else last.text.push(inline(trimmed, "map point"));
+      }
+    }
+    const titleWords = new Set(tokens(title).map((token) => token.word));
+    const pageOnly = points.length === 1 && points[0].text.length === 0 && tokens(points[0].label).every((token) => titleWords.has(token.word));
+    if (pageOnly) return;
+    // An icon letter ("(P)") stands for the marker only when it has no name.
+    for (const point of points) for (const text of [point.label || point.icon, point.position, ...point.text]) if (text.trim()) units.push({ kind: "map point", text });
+  };
+
   const templates = (value: string, kind: string): string =>
     replaceTemplates(value, (inner) => {
       const parts = splitTopLevel(inner, "|");
@@ -202,12 +229,8 @@ export function readableUnits(source: string, title: string, infoboxParams: Info
       if (/^(#dpl|numberof|pagesincategory|kart)/.test(lower)) return WIDGET;
       if (/^(server|localurl|namespace|stubb|toc|clear|reflist)/.test(lower)) return "";
       if (lower.startsWith("#display_points")) {
-        const body = [name.slice(name.indexOf(":") + 1), ...parts.slice(1)].join("|");
-        for (const point of body.split(/[;|]/)) {
-          const label = point.replace(/^[^~]*~?/, (prefix) => (prefix.includes("~") ? "" : COORDINATE_LINE.test(prefix) ? "" : prefix)).trim();
-          if (label && !/^[a-z]+=/.test(label)) units.push({ kind: "map point", text: inline(label, "map point") });
-        }
-        return "";
+        mapUnits([name.slice(name.indexOf(":") + 1), ...parts.slice(1)].join("\n").split(/[;\n]/));
+        return WIDGET;
       }
       const infobox = /^info(?:boks|box)\b/.test(lower);
       const shownParams = infoboxParams.get(lower);
@@ -256,10 +279,11 @@ export function readableUnits(source: string, title: string, infoboxParams: Info
   text = text.replace(/<gallery\b([^>]*)>([\s\S]*?)<\/gallery>/gi, (_m, attrs: string, body: string) => gallery(attrs, body));
   text = text.replace(/<gallery\b([^>]*)>((?:[ \t]*(?:\n[ \t]*(?:(?:file|fil|bilde|image):[^\n]*)?)*))/gi, (_m, attrs: string, body: string) => gallery(attrs, body));
   text = text.replace(/<googlemap\b[^>]*>([\s\S]*?)<\/googlemap>/gi, (_m, body: string) => {
-    for (const line of body.split("\n")) {
-      const label = line.replace(/^\s*\([^)]*\)\s*/, "").replace(/^\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*,?/, "").trim();
-      if (label) units.push({ kind: "map point", text: inline(label, "map point") });
-    }
+    mapUnits(body.split("\n"));
+    return `\n${WIDGET}\n`;
+  });
+  text = text.replace(/<display[ _]points\b[^>]*>([\s\S]*?)<\/display[ _]points>/gi, (_m, body: string) => {
+    mapUnits(body.split(/[;\n]/));
     return `\n${WIDGET}\n`;
   });
   text = text.replace(WIDGETS, `\n${WIDGET}\n`).replace(/<(?:yr|moon|googlemap|dpl)\b[^>]*\/>/gi, `\n${WIDGET}\n`);
@@ -411,6 +435,57 @@ export function siteTexts(detail: EntryDetail): string[] {
   return [...out.map((text) => text.replace(URL_RE, " ")), detail.contact?.website ?? "", detail.contact?.facebook ?? ""];
 }
 
+/**
+ * What the page shows of it (--shown): as components/detail/entry-view.tsx
+ * and article-view.tsx render it. Articles show no facts; a place shows a
+ * raw level, depth or access value only when it could not be read, the GPS
+ * text only beside a position, the picture's caption only with a picture,
+ * the body without the picture shown at the top, and of the facts only those
+ * its tables take.
+ */
+export function shownTexts(detail: EntryDetail): string[] {
+  const out: string[] = [detail.title];
+  const withCaption = (text: string[]) => out.push(...text);
+  if (detail.image) withCaption([inlineWords(detail.imageCaption), detail.image.alt]);
+  const heroSrc = detail.image?.src;
+  const blocks =
+    detail.kind === "article" || !heroSrc
+      ? detail.blocks
+      : detail.blocks.flatMap((block): Block[] => {
+          if (block.type === "image") return block.image.src === heroSrc ? [] : [block];
+          if (block.type === "gallery") return [{ ...block, images: block.images.filter((image) => image.src !== heroSrc) }];
+          return [block];
+        });
+  for (const block of blocks) blockWords(block, out);
+  if (detail.kind !== "article") {
+    const isDive = detail.kind === "dive_site" || detail.kind === "wreck";
+    out.push(inlineWords(detail.notes));
+    if (isDive) {
+      out.push(detail.level && detail.level.levels.length > 0 ? "" : (detail.level?.raw ?? ""));
+      out.push(formatDepth(detail.depth) ? "" : (detail.depth?.raw ?? ""));
+      out.push(formatAccess(detail.access) ? "" : (detail.access?.raw ?? ""));
+      out.push(inlineWords(detail.parking));
+    } else {
+      const gas = detail.gas;
+      if (gas && (gas.air || gas.nitrox || gas.trimix || gas.argon || gas.continuous)) out.push(gas.notes ?? "");
+      for (const row of detail.openingHours) out.push(row.value);
+    }
+    if (detail.lat !== null && detail.lon !== null) out.push(inlineWords(detail.facts.find((fact) => fact.key === "gps")?.value));
+    if (detail.contact) {
+      const { phone, email, visitAddress, postAddress, orgNumber } = detail.contact;
+      out.push(phone ?? "", email ?? "", visitAddress ?? "", postAddress ?? "", orgNumber ?? "");
+    }
+    const isWreck = detail.kind === "wreck";
+    const tables = new Set<string>([...(isWreck ? [...VESSEL_FIELDS, ...LOSS_FIELDS] : []), ...DIVE_FIELDS.filter((key) => !SHOWN_ELSEWHERE.has(key) && key !== "dybde")]);
+    for (const fact of detail.facts) {
+      const shown = tables.has(fact.key) || (!HANDLED_FIELDS.has(fact.key) && !SHOWN_ELSEWHERE.has(fact.key) && fact.key !== "dybde");
+      if (shown) out.push(inlineWords(fact.value));
+    }
+    out.push(...detail.life);
+  }
+  return [...out.map((text) => text.replace(URL_RE, " ")), detail.contact?.website ?? "", detail.contact?.facebook ?? ""];
+}
+
 /* Matching ------------------------------------------------------------------------- */
 
 type Token = { word: string; shown: string };
@@ -462,6 +537,9 @@ const CREDIT = /\b(?:foto|fotograf\w*|copyright|tatt av)\b|©|\b(?:bilder?|bilde
 const PLACEHOLDER =
   /^(?:(?:trenger|mangler|savner|ønsker|søker|legg til)\b[^.]{0,40}|kommer(?: snart)?|ukjent|ingen info(?:rmasjon)?(?: enda| ennå)?|ikke kjent|tbd|todo|n\/a|\?+|-+|…|\.\.\.)[.!]*$/i;
 
+/** Classes that were never content: dropped on purpose by the converter. */
+const NOT_CONTENT = new Set(["empty heading over a widget", "empty heading from the page skeleton", "placeholder text"]);
+
 /** Empty headings the old page templates left on many pages ("Film", "Merknader"); filled in by the run. */
 const skeleton = new Set<string>();
 
@@ -486,6 +564,7 @@ export function classify(item: Missing, missingFiles: Set<string>): string {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  const shown = args.includes("--shown");
   const db = new Database(DB_PATH, { readonly: true });
   const rows = db.query("select id, title, slug, raw_text as raw from pages where namespace = 0").all() as Array<{ id: number; title: string; slug: string; raw: string }>;
   const sources = new Map<string, { title: string; raw: string }>();
@@ -533,7 +612,8 @@ if (import.meta.main) {
         if (!mediaNames.has(key)) missingFiles.add(key);
       }
     }
-    const result = measure(slug, units, siteTexts(buildFromDoc(slug, record.doc, record.updatedAt).detail));
+    const detail = buildFromDoc(slug, record.doc, record.updatedAt).detail;
+    const result = measure(slug, units, shown ? shownTexts(detail) : siteTexts(detail));
     results.push({ ...result, share: result.words ? result.kept / result.words : 1 });
   }
   results.sort((a, b) => a.share - b.share);
@@ -556,7 +636,17 @@ if (import.meta.main) {
   const total = results.reduce((sum, result) => sum + result.words, 0);
   const kept = results.reduce((sum, result) => sum + result.kept, 0);
   const under = (limit: number) => results.filter((result) => result.share < limit).length;
-  console.log(`${results.length} pages, ${kept}/${total} words kept (${pct(kept / total)}). Under 90 %: ${under(0.9)} pages; under 70 %: ${under(0.7)}.`);
+  console.log(`${shown ? "Shown on the page" : "Held in the document"}: ${results.length} pages, ${kept}/${total} words kept (${pct(kept / total)}). Under 90 %: ${under(0.9)} pages; under 70 %: ${under(0.7)}.`);
+  // The same without what was never content: headings over a widget or left empty by a page skeleton, and placeholders.
+  const notContent = (item: Missing) => NOT_CONTENT.has(classify(item, missingFiles));
+  const contentShare = results.map((result) => {
+    const ignored = result.missing.filter(notContent).reduce((sum, item) => sum + tokens(item.text).length, 0);
+    const words = result.words - ignored;
+    return { slug: result.slug, words, share: words ? result.kept / words : 1 };
+  });
+  const contentTotal = contentShare.reduce((sum, result) => sum + result.words, 0);
+  const contentUnder = (limit: number) => contentShare.filter((result) => result.share < limit).length;
+  console.log(`Content only (${[...NOT_CONTENT].join(", ")} left out): ${kept}/${contentTotal} words kept (${pct(kept / contentTotal)}). Under 90 %: ${contentUnder(0.9)} pages; under 70 %: ${contentUnder(0.7)}.`);
 
   const classes = new Map<string, { words: number; fragments: number; pages: Set<string>; examples: string[] }>();
   for (const result of results) {
@@ -575,9 +665,9 @@ if (import.meta.main) {
     console.log(`- ${name}: ${entry.words} words, ${entry.fragments} fragments, ${entry.pages.size} pages; ${entry.examples.join("; ")}`);
   }
 
-  const shown = args.includes("--all") ? results : results.filter((result) => result.share < 0.9);
+  const listed = args.includes("--all") ? results : results.filter((result) => result.share < 0.9);
   console.log(`\n${args.includes("--all") ? "Every page" : "Pages under 90 %"}:`);
-  for (const result of shown) console.log(`${pct(result.share).padStart(8)}  ${String(result.words - result.kept).padStart(5)} missing  ${result.slug}`);
+  for (const result of listed) console.log(`${pct(result.share).padStart(8)}  ${String(result.words - result.kept).padStart(5)} missing  ${result.slug}`);
 
   const json = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
   if (json) {

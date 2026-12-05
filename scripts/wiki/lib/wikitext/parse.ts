@@ -24,12 +24,16 @@ type Extracted = {
   youtube: string[];
   vimeo: string[];
   refs: string[];
+  maps: MapPoint[][];
 };
+
+/** A marker on one of the old wiki's maps: where it was and what it said. */
+type MapPoint = { lat: string; lon: string; icon: string; label: string; text: string };
 
 export function parseWikiText(source: string, options: ParseOptions = {}): ParsedDocument {
   const categories = extractCategories(source);
   const ctx: InlineContext = { ...options, nowiki: [], math: [] };
-  const extracted: Extracted = { galleries: [], pre: [], sketchfab: [], youtube: [], vimeo: [], refs: [] };
+  const extracted: Extracted = { galleries: [], pre: [], sketchfab: [], youtube: [], vimeo: [], refs: [], maps: [] };
   const text = preprocess(source, ctx, extracted, options.title ?? "");
 
   const footnotes = extracted.refs.map((ref) => parseInline(ref, ctx));
@@ -88,8 +92,17 @@ function preprocess(source: string, ctx: InlineContext, extracted: Extracted, ti
     extracted.galleries.push({ attrs, body });
     return `${blockMark("GALLERY", extracted.galleries.length - 1)}\n`;
   });
-  // Extension tags whose output was a widget (yr.no weather, Google Maps,
-  // moon phase, page lists). The site shows its own map and conditions.
+  // Maps with markers of their own (entry points, parking, other sites) keep
+  // them as a list; a map of only the page's own position is left to the site's map.
+  const map = (points: MapPoint[]) => {
+    extracted.maps.push(points);
+    return blockMark("MAP", extracted.maps.length - 1);
+  };
+  text = text.replace(/<googlemap\b[^>]*>([\s\S]*?)<\/googlemap\s*>/gi, (_m, body: string) => map(googlemapPoints(body)));
+  text = text.replace(/<display[ _]points\b[^>]*>([\s\S]*?)<\/display[ _]points\s*>/gi, (_m, body: string) => map(displayPoints(body)));
+  text = text.replace(/\{\{\s*#display_points\s*:([^{}]*)\}\}/gi, (_m, body: string) => map(displayPoints(body)));
+  // Extension tags whose output was a widget (yr.no weather, moon phase, page
+  // lists). The site shows its own map and conditions.
   text = text.replace(/<(yr|moon|dpl|dynamicpagelist|googlemap|display points|inputbox|categorytree|rss|imagemap|timeline)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
   text = text.replace(/<(?:yr|moon|googlemap|dpl)\b[^>]*\/>/gi, "");
   // Stray HTML from copied web pages: <img …> and link stubs like <peugen.html>.
@@ -304,6 +317,7 @@ function placeholderBlock(kind: string, index: number, ctx: InlineContext, extra
   if (kind === "VIMEO") return { type: "vimeo", id: extracted.vimeo[index] };
   if (kind === "SKETCHFAB") return { type: "sketchfab", id: extracted.sketchfab[index] };
   if (kind === "PRE") return extracted.pre[index]?.trim() ? { type: "pre", text: extracted.pre[index] } : null;
+  if (kind === "MAP") return mapList(extracted.maps[index], ctx);
   if (kind === "REFERENCES") return footnotes.length > 0 ? { type: "references", items: footnotes } : null;
   if (kind === "GALLERY") {
     const gallery = extracted.galleries[index];
@@ -330,6 +344,57 @@ function placeholderBlock(kind: string, index: number, ctx: InlineContext, extra
     return { type: "gallery", images, ...(caption ? { caption: parseInline(decodeEntities(caption), ctx) } : {}) };
   }
   return null;
+}
+
+/* Maps -------------------------------------------------------------------- */
+
+/** Marker text is wikitext with the odd line break or picture of a shop front in it. */
+const markerText = (value: string) => value.replace(/<br\s*[\\/]?\s*>/gi, " ").replace(/<\/?[a-z][^>]*>/gi, "").replace(/\s+/g, " ").trim();
+
+const POINT = /^\s*(?:\(([^)]*)\)\s*)?(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*(?:[,|~-]\s*(.*))?$/;
+
+/** Extension:Google Maps 0.9: "lat, lon, Title" (an icon letter "(P)" may lead), then lines of description. */
+function googlemapPoints(body: string): MapPoint[] {
+  const points: MapPoint[] = [];
+  for (const line of body.split("\n")) {
+    const trimmed = markerText(line);
+    if (!trimmed || trimmed.startsWith("|") || !/[\p{L}\p{N}]/u.test(trimmed)) continue;
+    const match = trimmed.match(POINT);
+    if (match) points.push({ icon: match[1]?.trim() ?? "", lat: match[2], lon: match[3], label: match[4]?.trim() ?? "", text: "" });
+    else if (points.length > 0) {
+      const point = points[points.length - 1];
+      if (!point.label) point.label = trimmed;
+      else point.text = point.text ? `${point.text} ${trimmed}` : trimmed;
+    }
+  }
+  return points;
+}
+
+/** Semantic Maps: "lat, lon~Title~Description" or "lat, lon|Title", one per line or separated by ";". */
+function displayPoints(body: string): MapPoint[] {
+  const points: MapPoint[] = [];
+  for (const part of body.split(/[;\n]/)) {
+    const trimmed = markerText(part);
+    if (!trimmed || trimmed.startsWith("|")) continue;
+    const match = trimmed.match(POINT);
+    if (!match) continue;
+    const [label = "", ...text] = (match[4] ?? "").split("~");
+    points.push({ icon: match[1]?.trim() ?? "", lat: match[2], lon: match[3], label: label.trim(), text: text.join(" ").trim() });
+  }
+  return points;
+}
+
+function mapList(points: MapPoint[], ctx: InlineContext): Block | null {
+  const key = (value: string) => cleanTitle(value).toLocaleLowerCase("nb-NO");
+  const own = (point: MapPoint) => !point.text && (!point.label || key(point.label) === key(ctx.title ?? ""));
+  if (points.length === 0 || (points.length === 1 && own(points[0]))) return null;
+  const items = points.map((point) => {
+    const text = point.text && key(point.text) !== key(point.label) ? `– ${point.text}` : "";
+    const label = [point.icon && !point.label ? point.icon : "", point.label, text].filter(Boolean).join(" ");
+    const content = parseInline(`${label}${label ? " " : ""}(${point.lat}, ${point.lon})`, ctx);
+    return { content, children: [] };
+  });
+  return { type: "list", ordered: false, items };
 }
 
 /* Lists ------------------------------------------------------------------ */
