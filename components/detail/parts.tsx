@@ -157,7 +157,7 @@ export function heroFrame(image: Pick<ImageInfo, "width" | "height">): {
     figureClass: "max-w-full shrink-0",
     width,
     figureStyle: { width },
-    boxClass: "relative block rounded-xl bg-card p-1.5 shadow-panel ring-1 ring-ink/5",
+    boxClass: "relative block overflow-hidden rounded-xl bg-card p-1.5 shadow-panel ring-1 ring-ink/5",
     imageClass: "block h-auto w-full rounded-lg bg-muted",
     sizes: `${width}px`,
   };
@@ -167,13 +167,24 @@ export function heroFrame(image: Pick<ImageInfo, "width" | "height">): {
  * A page's lead picture in its title band (see `heroFit`), opening enlarged
  * like every picture on the page. Always loaded first: it is the top of the page.
  */
-export function PageHero({ image, caption, className }: { image: ImageInfo; caption: Inline[] | null; className?: string }) {
+export function PageHero({
+  image,
+  caption,
+  mark,
+  className,
+}: {
+  image: ImageInfo;
+  caption: Inline[] | null;
+  /** A class for the picture's own box, such as the history's `diff-frame-ins`: it follows the picture's shape. */
+  mark?: string;
+  className?: string;
+}) {
   const src = mediaUrl(image.src);
   if (!src) return null;
   const frame = heroFrame(image);
   return (
     <figure className={cn(frame.figureClass, className)} style={frame.figureStyle}>
-      <a href={src} data-lightbox data-width={image.width} data-height={image.height} style={frame.boxStyle} className={frame.boxClass}>
+      <a href={src} data-lightbox data-width={image.width} data-height={image.height} style={frame.boxStyle} className={cn(frame.boxClass, mark)}>
         {frame.fit === "wide" ? (
           <MediaImage src={src} alt={image.alt} fill preload sizes={frame.sizes} className={frame.imageClass} />
         ) : (

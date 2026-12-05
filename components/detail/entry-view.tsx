@@ -87,13 +87,7 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
       title={page.title}
       summary={summary}
       breadcrumbs={!preview}
-      hero={
-        page.image ? (
-          <div className={changed.has("image") ? "diff-frame-ins rounded-xl" : undefined}>
-            <PageHero image={page.image} caption={page.imageCaption} />
-          </div>
-        ) : null
-      }
+      hero={page.image ? <PageHero image={page.image} caption={page.imageCaption} mark={changed.has("image") ? "diff-frame-ins" : undefined} /> : null}
       heroFit={page.image ? heroFit(page.image) : null}
       actions={
         preview ? null : (

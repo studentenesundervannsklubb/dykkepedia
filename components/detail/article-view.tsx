@@ -33,9 +33,7 @@ export function ArticleView({ page, summary, preview = false, changes, versions,
       summary={summary}
       hero={
         page.image ? (
-          <div className={changes?.some((change) => change.key === "image") ? "diff-frame-ins rounded-xl" : undefined}>
-            <PageHero image={page.image} caption={page.imageCaption} />
-          </div>
+          <PageHero image={page.image} caption={page.imageCaption} mark={changes?.some((change) => change.key === "image") ? "diff-frame-ins" : undefined} />
         ) : null
       }
       heroFit={page.image ? heroFit(page.image) : null}
