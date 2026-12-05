@@ -40,6 +40,8 @@ const WIDE = "(min-width: 640px)";
 const CARD_GAP = 28;
 const MENU_GAP = 12;
 const EDGE = 8;
+/** A card shortened to fit beside its point is never made shorter than this. */
+const MIN_HEIGHT = 140;
 /** A click on empty map waits this long before opening the menu, so a double click only zooms. */
 const MENU_DELAY_MS = 250;
 
@@ -121,7 +123,9 @@ export function ExploreMap({ entries, selected, card, cardFor, onHover, onTap, o
     surface.addEventListener("pointermove", notePointer, true);
     const usesMouse = () => mouseLike(pointer.current);
 
-    const placeAt = (point: { x: number; y: number }) => map.queryRenderedFeatures([point.x, point.y], { layers: ["selected", "points", "labels", "clusters"] })[0];
+    // What is under the pointer: a marker, a name (not one hidden beside the selected marker) or a cluster.
+    const placeAt = (point: { x: number; y: number }) =>
+      map.queryRenderedFeatures([point.x, point.y], { layers: ["selected", "points", "labels", "clusters"] }).find((hit) => !(hit.layer.id === "labels" && hit.state.hidden));
 
     let hovered: string | null = null;
     const hoverTo = (slug: string | null) => {
@@ -129,11 +133,13 @@ export function ExploreMap({ entries, selected, card, cardFor, onHover, onTap, o
       hovered = slug;
       live.current.onHover(slug);
     };
+    // Markers show their card on hover. A name is a link (click opens the page): a card shown on hovering it would
+    // land on the name itself, under the pointer, as the card goes right of the marker first.
     map.on("mousemove", (event) => {
       if (!usesMouse()) return;
       const hit = placeAt(event.point);
       map.getCanvas().style.cursor = hit ? "pointer" : "";
-      hoverTo(hit && hit.layer.id !== "clusters" ? String(hit.properties.slug) : null);
+      hoverTo(hit && (hit.layer.id === "points" || hit.layer.id === "selected") ? String(hit.properties.slug) : null);
     });
     map.on("mouseout", () => {
       map.getCanvas().style.cursor = "";
@@ -307,14 +313,26 @@ function mouseLike(pointerType: string | null) {
 /** Moves `box` beside the point `at` (`placeBeside`), or back to where its classes put it when `at` is null. */
 function besidePoint(map: MapLibreMap, box: HTMLElement | null, at: Spot | null, gap: number) {
   if (!box) return;
+  if (box.style.maxHeight) box.style.maxHeight = "";
   if (!at) {
     box.style.transform = "";
     box.removeAttribute("data-placed");
     return;
   }
   const area = map.getContainer();
+  const room = { width: area.clientWidth, height: area.clientHeight };
   const point = map.project([at.lon, at.lat]);
-  const { x, y } = placeBeside(point, { width: box.offsetWidth, height: box.offsetHeight }, { width: area.clientWidth, height: area.clientHeight }, { gap, margin: EDGE });
-  box.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  const place = () => placeBeside(point, { width: box.offsetWidth, height: box.offsetHeight }, room, { gap, margin: EDGE });
+  let spot = place();
+  // No side has room for all of it (a tall card on a map of middling width, the point mid-height): shorten it to the
+  // room above or below the point, where it scrolls, rather than cover the marker.
+  if (!spot.fits) {
+    const tallest = Math.max(room.height - EDGE - (point.y + gap), point.y - gap - EDGE);
+    if (tallest >= MIN_HEIGHT) {
+      box.style.maxHeight = `${Math.floor(tallest)}px`;
+      spot = place();
+    }
+  }
+  box.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
   box.setAttribute("data-placed", "");
 }
