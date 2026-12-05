@@ -1,8 +1,9 @@
 # dependencies (Vercel installs these during build)
 node_modules/
 
-# local build output
+# local build output (.next-check/ is the local production build: thousands of files)
 .next/
+.next-check/
 out/
 build/
 dist/
