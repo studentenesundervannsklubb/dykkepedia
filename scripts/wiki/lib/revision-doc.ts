@@ -47,7 +47,7 @@ export function siteContext(archiveDb: string, contentDir: string): PageContext 
   const sizes = new Map<string, { width: number; height: number } | null>();
   const byKey = new Map<string, string>();
   for (const [key, [mediaPath, width, height]] of Object.entries(media)) {
-    byKey.set(key, mediaPath);
+    byKey.set(key.normalize("NFC"), mediaPath);
     sizes.set(mediaPath, width && height ? { width, height } : null);
   }
 

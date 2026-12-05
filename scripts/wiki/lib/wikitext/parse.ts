@@ -70,6 +70,8 @@ export function extractCategories(source: string): string[] {
 function preprocess(source: string, ctx: InlineContext, extracted: Extracted, title: string): string {
   let text = source.replace(/\r\n?/g, "\n");
   text = text.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+  // A picture link whose `]]` slipped onto the next line (Ramtonveggen) is still one picture.
+  text = text.replace(/(\[\[\s*(?:fil|file|bilde|image)\s*:[^[\]\n]*)\n[ \t]*\]\]/gi, "$1]]");
   text = text.replace(/<nowiki\s*\/>/gi, "");
   text = text.replace(/<nowiki>([\s\S]*?)<\/nowiki>/gi, (_m, inner: string) => {
     ctx.nowiki.push(decodeEntities(inner));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type PageContext, buildPage } from "../scripts/wiki/lib/content/build-page";
-import { inlineText } from "../scripts/wiki/lib/wikitext/inline";
+import { type PageContext, buildPage, mediaKey } from "../scripts/wiki/lib/content/build-page";
+import { cleanTitle, inlineText } from "../scripts/wiki/lib/wikitext/inline";
 import { parseWikiText } from "../scripts/wiki/lib/wikitext/parse";
 import type { Block } from "../scripts/wiki/lib/wikitext/types";
 
@@ -72,5 +72,38 @@ describe("pages built from the old wiki", () => {
   it("join a picture's two captions when the infobox and the text both have one", () => {
     const detail = build(`{{Infoboks dykkested\n|bilde=Har.jpg\n|bildetekst=Torsk\n}}\n${intro}\n[[Fil:Har.jpg|thumb|Foto: Ola]]`);
     expect(detail.imageCaption?.map((node) => (node.t === "text" ? node.v : node.t))).toEqual(["Torsk", "br", "Foto: Ola"]);
+  });
+});
+
+describe("file names", () => {
+  it("match whether letters are composed or not, and without direction marks", () => {
+    expect(mediaKey("Håkon_Funnen.jpg")).toBe(mediaKey("Håkon Funnen.jpg"));
+    expect(mediaKey("Fil:Gulen.png‎")).toBe("gulen.png");
+    expect(cleanTitle("Blackbill01.jpg‎")).toBe("Blackbill01.jpg");
+  });
+
+  it("read a picture link whose end slipped onto the next line", () => {
+    const { blocks } = parseWikiText("[[Bilde:Har.jpg|Holmen, sett mot øst\n]]\n\nTekst.", { title: "Sted" });
+    expect(blocks[0]).toMatchObject({ type: "image", image: { file: "Har.jpg" } });
+  });
+});
+
+describe("infoboxes", () => {
+  const ctx: PageContext = { resolvePage: () => null, resolveMedia: (file) => `images/${file}`, sizeOf: () => ({ width: 800, height: 600 }) };
+  const build = (raw: string) => buildPage({ slug: "Sted", title: "Sted", raw, updated: null }, ctx).detail;
+
+  it("take the first of several picture links as the page's picture, and put the rest at the top of the text", () => {
+    const detail = build("{{Infoboks dykkested\n| bilde = [[Fil:A.jpg]]\n[[Fil:B.jpg]]\n| bildetekst = Fra veien\n}}\nTekst.");
+    expect(detail.image?.src).toBe("images/A.jpg");
+    expect(detail.blocks[0]).toMatchObject({ type: "image", image: { src: "images/B.jpg" } });
+  });
+
+  it("put a second infobox into the text: its name, picture and values", () => {
+    const detail = build(
+      "{{Infoboks vrak\n| navn = Kjelløy\n| type = Fiskefartøy\n}}\n{{Infoboks vrak\n| navn = Bjarte\n| bilde = Bjarte.jpg\n| type = Taubåt\n| lengde = 25 meter\n| tilstand = Ukjent\n}}\nTekst."
+    );
+    expect(detail.facts.map((fact) => inlineText(fact.value))).toEqual(["Kjelløy", "Fiskefartøy"]);
+    expect(detail.blocks.slice(0, 3)).toMatchObject([{ type: "paragraph", content: [{ t: "strong" }] }, { type: "image", image: { src: "images/Bjarte.jpg" } }, { type: "list" }]);
+    expect(listTexts(detail.blocks)).toEqual(["Type: Taubåt", "Lengde (m): 25 meter"]);
   });
 });
