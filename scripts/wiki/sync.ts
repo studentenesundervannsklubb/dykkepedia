@@ -3,6 +3,11 @@
  *
  *   bun scripts/wiki/sync.ts [--site-edited slugs.txt]
  *
+ * Needs the `turso` CLI, logged in: it asks production (database
+ * `dykkepedia`, with a read-only token that expires in a day) which pages have
+ * a revision saved on this site. `--site-edited` gives that list from a file
+ * instead (one slug per line).
+ *
  * Reads the archive that scripts/wiki/fetch.ts wrote (data/dykkepedia-com/)
  * and the archive database (data/dykkepedia.sqlite, never changed). In a
  * scratch copy of the database it sets every main page to its newest text on
@@ -12,8 +17,9 @@
  * Into content/ it takes only what the old wiki changed:
  *   docs.json       the documents of pages whose text changed or that are new
  *   redirects.json  and media.json, whole, from the converter's output
- * A page named in --site-edited (one slug per line: pages with a revision
- * saved on this site) is reported and left alone.
+ * A page with a revision saved on this site is reported and left alone: the
+ * site lays its revisions over docs.json, so a changed baseline would be
+ * invisible there and would only resurface on a restore.
  *
  * Re-running after a new fetch brings in only what changed since. The
  * pictures' bytes go into the databases with push-media.ts.
@@ -38,7 +44,17 @@ type Image = { name: string; sha1: string; url: string };
 
 const args = process.argv.slice(2);
 const editedFile = args.includes("--site-edited") ? args[args.indexOf("--site-edited") + 1] : null;
-const siteEdited = new Set(editedFile ? fs.readFileSync(editedFile, "utf8").split("\n").map((line) => line.trim()).filter(Boolean) : []);
+const siteEdited = new Set(editedFile ? fs.readFileSync(editedFile, "utf8").split("\n").map((line) => line.trim()).filter(Boolean) : await editedInProduction());
+
+/** Slugs with a revision in production. Fails loudly: syncing blind could bury an edit. */
+async function editedInProduction(): Promise<string[]> {
+  const { createClient } = await import("@libsql/client");
+  const turso = (...cliArgs: string[]) => execFileSync("turso", cliArgs, { encoding: "utf8" }).trim();
+  const client = createClient({ url: turso("db", "show", "dykkepedia", "--url"), authToken: turso("db", "tokens", "create", "dykkepedia", "--read-only", "--expiration", "1d") });
+  const rows = await client.execute("select distinct slug from revisions");
+  client.close();
+  return rows.rows.map((row) => String(row.slug));
+}
 
 /* The newest text of every main page on the old wiki ---------------------- */
 
@@ -141,5 +157,5 @@ const lines = Object.entries(current)
 fs.writeFileSync(path.join(CONTENT, "docs.json"), `{\n${lines.join(",\n")}\n}\n`);
 for (const file of ["redirects.json", "media.json"]) fs.copyFileSync(path.join(out, file), path.join(CONTENT, file));
 
-const report = { applied, skippedSiteEdited: skipped, nowRedirects, renamedOnOldWiki: renamed, goneFromOldWiki: gone, newMedia };
+const report = { siteEdited: [...siteEdited], applied, skippedSiteEdited: skipped, nowRedirects, renamedOnOldWiki: renamed, goneFromOldWiki: gone, newMedia };
 console.log(JSON.stringify(report, null, 2));

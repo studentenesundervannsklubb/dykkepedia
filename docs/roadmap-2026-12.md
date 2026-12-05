@@ -40,7 +40,7 @@ From the owner's review feedback and answers. This is the task list: done in thi
 
 ## Found on the way
 
-- [ ] `scripts/wiki/sync.ts` should read the pages edited on this site from production itself instead of from a hand-made list.
+- [x] `scripts/wiki/sync.ts` reads the pages edited on this site from production itself instead of from a hand-made list.
 - [ ] Open question for the owner: take `data/dykkepedia.sqlite` out of git (Git LFS) going forward; production reads Turso and the old wiki's files are in the release archive. On 2026-12-05 the file was set to skip-worktree on the owner's machine, after git's LFS handling of the modified 1.4 GB file helped fill the disk.
 - [ ] `/_next/image` answers 400 for very large source pictures (seen with a 27 MB file).
 - [ ] Open question for the owner, not blocking: when to switch off the old wiki.
