@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Enrichment, EntrySummary } from "@/lib/content/types";
+import type { EntrySummary } from "@/lib/content/types";
 import { newDoc, buildFromDoc } from "@/lib/doc/page-doc";
 import {
   MAX_ROAD_DISTANCE,
@@ -26,9 +26,10 @@ const alverstraumen = fixture<TableResponse>("osrm-table-alverstraumen.json");
 /** Ålesund and Ørsta → Arisan, a wreck 3.4 km from the nearest road. */
 const arisan = fixture<TableResponse>("osrm-table-arisan.json");
 const kommuneinfo = fixture<{ fylkesnavn: string; kommunenavn: string }>("geonorge-punkt-alverstraumen.json");
-const enrichment = JSON.parse(fs.readFileSync(path.join(process.cwd(), "content", "enrichment.json"), "utf8")) as Record<string, Enrichment>;
 
 const ALVERSTRAUMEN = { lat: 60.576877, lon: 5.228931 };
+/** What the content build stored for Alverstraumen (content/enrichment.json, 2026-12-03). */
+const ALVERSTRAUMEN_TRAVEL = { city: "Bergen", driveMinutes: 40, driveKm: 33.4, roadDistance: 95 };
 
 describe("nearestTowns", () => {
   it("gives the two nearest towns, nearest first", () => {
@@ -49,7 +50,7 @@ describe("canRoute", () => {
 
 describe("travelFromTable", () => {
   it("reads the drive from each town, as the content build stored it", () => {
-    expect(travelFromTable(alverstraumen, { name: "Bergen" }, 0, 0)).toEqual(enrichment.Alverstraumen.travel);
+    expect(travelFromTable(alverstraumen, { name: "Bergen" }, 0, 0)).toEqual(ALVERSTRAUMEN_TRAVEL);
     expect(travelFromTable(alverstraumen, { name: "Voss" }, 1, 0)).toEqual({ city: "Voss", driveMinutes: 112, driveKm: 105.6, roadDistance: 95 });
   });
 
@@ -57,7 +58,6 @@ describe("travelFromTable", () => {
     expect(arisan.destinations?.[0].distance).toBeGreaterThan(MAX_ROAD_DISTANCE);
     expect(travelFromTable(arisan, { name: "Ålesund" }, 0, 0)).toBeNull();
     expect(travelFromTable(arisan, { name: "Ørsta" }, 1, 0)).toBeNull();
-    expect(enrichment.Arisan.travel).toBeNull();
   });
 
   it("keeps a site exactly 3 km from a road", () => {
@@ -128,7 +128,7 @@ afterEach(() => {
 
 describe("lookupTravel", () => {
   it("asks for both nearest towns at once and keeps the faster", async () => {
-    expect(await lookupTravel(ALVERSTRAUMEN.lat, ALVERSTRAUMEN.lon)).toEqual({ ok: true, value: enrichment.Alverstraumen.travel });
+    expect(await lookupTravel(ALVERSTRAUMEN.lat, ALVERSTRAUMEN.lon)).toEqual({ ok: true, value: ALVERSTRAUMEN_TRAVEL });
     expect(calls).toEqual(["routing"]);
   });
 
@@ -171,7 +171,7 @@ describe("withPlaceFacts", () => {
   it("looks up county and drive time for a new place", async () => {
     const { entry } = await withPlaceFacts(null)(built("Ny_plass", ALVERSTRAUMEN));
     expect(entry?.region).toEqual({ county: "Vestland", municipality: "Alver", source: "geonorge" });
-    expect(entry?.travel).toEqual(enrichment.Alverstraumen.travel);
+    expect(entry?.travel).toEqual(ALVERSTRAUMEN_TRAVEL);
     expect(entry?.travelChecked).toBe(true);
     expect(calls.sort()).toEqual(["county", "routing"]);
   });
@@ -207,14 +207,14 @@ describe("withPlaceFacts", () => {
     behaviour.routing = { status: 200, body: alverstraumen };
     const second = (await withPlaceFacts(first)(built("Ny_plass", ALVERSTRAUMEN))).entry!;
     expect(calls).toEqual(["routing"]);
-    expect(second.travel).toEqual(enrichment.Alverstraumen.travel);
+    expect(second.travel).toEqual(ALVERSTRAUMEN_TRAVEL);
   });
 
   it("saves without county when the county service is down", async () => {
     behaviour.county = "refused";
     const { entry } = await withPlaceFacts(null)(built("Ny_plass", ALVERSTRAUMEN));
     expect(entry?.region.county).toBeNull();
-    expect(entry?.travel).toEqual(enrichment.Alverstraumen.travel);
+    expect(entry?.travel).toEqual(ALVERSTRAUMEN_TRAVEL);
   });
 
   it("asks nothing for an imported place where the content build has it", async () => {
