@@ -13,11 +13,12 @@ import {
   ScaleControl,
   setWorkerUrl,
   type GeoJSONSource,
+  type SymbolLayerSpecification,
   type StyleSpecification,
 } from "maplibre-gl";
 import type { CmasLevel } from "@/lib/cmas";
 import type { EntryKind } from "@/lib/content/types";
-import { BASE_LAYER, DEPTH_LAYER, INK, KIND_COLOR, LEVEL_COLOR } from "@/components/map/layers";
+import { BASE_LAYER, DEPTH_LAYER, INK, KIND_COLOR, LABEL_FONT, LEVEL_COLOR, mapLabel } from "@/components/map/layers";
 
 export type { GeoJSONSource, MapLibreMap };
 
@@ -68,6 +69,8 @@ function baseStyle(): StyleSpecification {
   const base = BASE_LAYER;
   return {
     version: 8,
+    // Our own glyphs, for the place names (LABEL_FONT in layers.ts).
+    glyphs: `${window.location.origin}/glyphs/{fontstack}/{range}.pbf`,
     sources: {
       base: { type: "raster", tiles: [base.tiles], tileSize: 256, maxzoom: base.maxzoom, attribution: base.attribution },
       depth: { type: "raster", tiles: [DEPTH_LAYER.tiles], tileSize: 256, minzoom: DEPTH_LAYER.minzoom, maxzoom: 18, attribution: DEPTH_LAYER.attribution },
@@ -204,9 +207,56 @@ export function pointsToGeoJSON(points: MapPoint[], size: "s" | "x" = "s"): GeoJ
     features: points.map((point) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [point.lon, point.lat] },
-      properties: { slug: point.slug, title: point.title, icon: markerImageId(point.kind, point.level, size) },
+      properties: { slug: point.slug, title: point.title, label: mapLabel(point.title), icon: markerImageId(point.kind, point.level, size) },
     })),
   };
 }
 
 export const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+const LABEL_SIZE = 12;
+
+/**
+ * Place names beside the markers, where there is room: a name that would
+ * overlap another name or a marker is left out, so dense areas show fewer
+ * names and more appear as you zoom in.
+ *
+ * A text-only layer, added below the marker layers. MapLibre places symbols
+ * from the top layer down, so the markers (which must set
+ * `icon-ignore-placement: false`) claim their space first and every name
+ * avoids every marker. That includes its own: `offset` (pixels from the
+ * point to the text) must clear half the marker image, 19 px for the normal
+ * markers, or no name fits. The marker layers also set `icon-padding: 0`,
+ * so their boxes are no larger than their images.
+ *
+ * A name with the feature state `hidden` is not drawn but keeps its room (the
+ * big map hides the name of the place whose large marker and card are up).
+ */
+export function labelLayer(id: string, source: string, offset: number, filter?: SymbolLayerSpecification["filter"]): SymbolLayerSpecification {
+  const em = offset / LABEL_SIZE;
+  return {
+    id,
+    type: "symbol",
+    source,
+    ...(filter ? { filter } : {}),
+    layout: {
+      "text-field": ["get", "label"],
+      "text-font": [LABEL_FONT],
+      "text-size": LABEL_SIZE,
+      "text-max-width": 9,
+      "text-line-height": 1.15,
+      "text-variable-anchor": ["left", "right", "top", "bottom"],
+      "text-radial-offset": em,
+      "text-justify": "auto",
+      "text-padding": 1,
+    },
+    paint: {
+      "text-color": INK,
+      "text-halo-color": "rgba(255, 255, 255, 0.92)",
+      "text-halo-width": 1.6,
+      "text-halo-blur": 0.4,
+      "text-opacity": ["case", ["boolean", ["feature-state", "hidden"], false], 0, 1],
+    },
+  };
+}
+

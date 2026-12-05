@@ -4,7 +4,7 @@ import { Marker, Popup } from "maplibre-gl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatLength, lineLength, tidyStroke, type XY } from "@/lib/drawing";
-import { EMPTY, createMap, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap, type MapPoint } from "@/components/map/gl";
+import { EMPTY, createMap, labelLayer, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap, type MapPoint } from "@/components/map/gl";
 
 export type PlanLine = { id: string; color: string; coordinates: XY[] };
 
@@ -18,7 +18,8 @@ type Props = {
   onAddLine: (line: PlanLine) => void;
 };
 
-const SYMBOL_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": true } as const;
+/** Markers always show, and the names of the places around keep clear of them (`labelLayer` in gl.ts). */
+const SYMBOL_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": false, "icon-padding": 0 } as const;
 
 function lineFeatures(lines: PlanLine[]): GeoJSON.FeatureCollection {
   return {
@@ -45,6 +46,8 @@ export function SiteMapCanvas({ point, nearby, expanded, drawing, color, lines, 
 
     map.on("load", () => {
       map.addSource("nearby", { type: "geojson", data: pointsToGeoJSON(neighbours, "x") });
+      // The small markers' images are 24 px across: names start 13 px from the point.
+      map.addLayer(labelLayer("nearby-labels", "nearby", 13));
       map.addLayer({ id: "nearby", type: "symbol", source: "nearby", layout: { ...SYMBOL_LAYOUT, "icon-image": ["get", "icon"] } });
       map.addSource("plan", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "plan-casing", type: "line", source: "plan", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 7, "line-opacity": 0.9 } });

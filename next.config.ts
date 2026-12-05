@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
       // The header's logo is a picture from public/logo/ (components/site-logo.tsx): let browsers keep it a day
       // without asking, then use it while they check. The names carry no hash, so a new drawing shows within a day.
       { source: "/logo/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      // The map's glyphs (public/glyphs/, for place names) never change; another font would get another folder.
+      { source: "/glyphs/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] },
     ];
   },
 };

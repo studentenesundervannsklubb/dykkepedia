@@ -49,6 +49,29 @@ export const LEVEL_COLOR: Record<CmasLevel, string> = {
 export const INK = "#06183d";
 export const USER_COLOR = "#007df3";
 
+/**
+ * Place names drawn on the map need glyphs, which MapLibre loads as
+ * signed-distance-field ranges of 256 characters. We serve our own from
+ * `public/glyphs/` (Noto Sans, SIL OFL 1.1, NOTICE.md) instead of a
+ * third-party glyph server: no outside request, and they are cached with the
+ * site. Only these ranges are there: Latin-1 (æ ø å), Latin Extended-A and
+ * General Punctuation (– — ’ “ ” …).
+ */
+export const LABEL_FONT = "noto-sans-bold";
+const GLYPH_RANGES: [number, number][] = [
+  [0, 511],
+  [8192, 8447],
+];
+
+/** The name to draw beside a marker, or "" when it has a character we have no glyph for (the card still shows it). */
+export function mapLabel(title: string): string {
+  for (const char of title) {
+    const code = char.codePointAt(0)!;
+    if (!GLYPH_RANGES.some(([from, to]) => code >= from && code <= to)) return "";
+  }
+  return title.trim();
+}
+
 /** Map position as stored: center is [lat, lon]. */
 export type MapView = { center: [number, number]; zoom: number };
 export type Bounds = { south: number; west: number; north: number; east: number };

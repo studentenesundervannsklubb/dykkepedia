@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LocateFixed, SlidersHorizontal, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EntrySummary } from "@/lib/content/types";
 import { activeFilterCount, filtersFromParams, matchesFilters } from "@/lib/filters";
 import { haversineKm } from "@/lib/geo";
@@ -24,14 +24,19 @@ const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mo
 });
 
 const NORWAY: View = { center: [64.6, 13.5], zoom: 5 };
+const HOVER_GRACE_MS = 250;
 
 export function MapView({ entries }: { entries: EntrySummary[] }) {
   const { filters, setFilters, setParam, params } = useUrlFilters();
   const router = useRouter();
-  // A place named by a link (?sted=) keeps its card open; hovering shows another for a moment.
+  // A place named by a link (?sted=) keeps its card open, at the corner. Hovering (mouse) or tapping (finger) a place
+  // shows its card beside its marker instead (across the bottom on phones). A tap is not put in the address: going
+  // back from the page should bring the map back as it was, not centred on the place.
   const linked = params.get("sted");
   const [hovered, setHovered] = useState<string | null>(null);
-  const selected = hovered ?? linked;
+  const [tapped, setTapped] = useState<string | null>(null);
+  const active = hovered ?? tapped;
+  const selected = active ?? linked;
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null);
@@ -39,8 +44,29 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom: number; key: number; exact?: boolean } | null>(null);
 
   const bySlug = useMemo(() => new Map(entries.map((entry) => [entry.slug, entry])), [entries]);
-  const selectedEntry = selected ? (bySlug.get(selected) ?? null) : null;
-  const pinned = selectedEntry !== null && selectedEntry.slug === linked && hovered === null;
+  const filtered = useMemo(() => entries.filter((entry) => matchesFilters(entry, filters)), [entries, filters]);
+  const onMap = useMemo(() => new Set(filtered.map((entry) => entry.slug)), [filtered]);
+  // A hovered or tapped card belongs to its marker: it goes when a filter hides the marker.
+  const activeEntry = active && onMap.has(active) ? (bySlug.get(active) ?? null) : null;
+  const pinnedEntry = !activeEntry && linked ? (bySlug.get(linked) ?? null) : null;
+
+  // The mouse may cross from a marker onto its card (to click it): the card stays a moment after the marker is left,
+  // and as long as the mouse is on the card. (The card hears the pointer arrive before the map hears it leave.)
+  const hideTimer = useRef<number | undefined>(undefined);
+  const onCard = useRef(false);
+  const hover = useCallback((slug: string | null) => {
+    window.clearTimeout(hideTimer.current);
+    if (slug) {
+      onCard.current = false;
+      setHovered(slug);
+    } else hideTimer.current = window.setTimeout(() => onCard.current || setHovered(null), HOVER_GRACE_MS);
+  }, []);
+  const unhover = useCallback(() => {
+    window.clearTimeout(hideTimer.current);
+    onCard.current = false;
+    setHovered(null);
+  }, []);
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
 
   const [initialView] = useState<View>(() => {
     if (typeof window === "undefined") return NORWAY;
@@ -48,8 +74,6 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
     if (entry?.lat != null && entry.lon != null) return { center: [entry.lat, entry.lon], zoom: 12 };
     return readStoredView() ?? (window.innerWidth < 640 ? { center: [64.6, 13.5], zoom: 4 } : NORWAY);
   });
-
-  const filtered = useMemo(() => entries.filter((entry) => matchesFilters(entry, filters)), [entries, filters]);
 
   const counties = useMemo(() => {
     const counts = new Map<string, number>();
@@ -69,14 +93,22 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
       .map(({ entry }) => entry);
   }, [filtered, bounds]);
 
-  const select = useCallback((slug: string | null) => setParam("sted", slug), [setParam]);
   const open = useCallback((slug: string) => router.push(`/wiki/${encodeURIComponent(slug)}`), [router]);
+  const dismiss = useCallback(() => {
+    unhover();
+    setTapped(null);
+    setParam("sted", null);
+  }, [unhover, setParam]);
+  const distanceTo = (entry: EntrySummary) =>
+    userPosition && entry.lat !== null && entry.lon !== null ? haversineKm(userPosition[0], userPosition[1], entry.lat, entry.lon) : null;
 
   // The search in the site header moves the map. Jumping clears the text
-  // filter, so every place around the target shows.
+  // filter, so every place around the target shows, and a tapped card, so the
+  // place searched for gets its card.
   useEffect(() => {
     const onFocus = (event: Event) => {
       const { lat, lon, zoom, slug } = (event as CustomEvent<MapFocus>).detail;
+      setTapped(null);
       setFilters({ ...filtersFromParams(new URLSearchParams(window.location.search)), q: "" }, slug ? { sted: slug } : {});
       setFocus({ lat, lon, zoom, key: Date.now(), exact: true });
     };
@@ -136,10 +168,10 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
             <li key={entry.slug}>
               <Link
                 href={`/wiki/${encodeURIComponent(entry.slug)}`}
-                onMouseEnter={() => setHovered(entry.slug)}
-                onMouseLeave={() => setHovered(null)}
-                onFocus={() => setHovered(entry.slug)}
-                onBlur={() => setHovered(null)}
+                onMouseEnter={() => hover(entry.slug)}
+                onMouseLeave={unhover}
+                onFocus={() => hover(entry.slug)}
+                onBlur={unhover}
                 className={cn("block w-full rounded-lg px-2 py-2 text-left no-underline transition-colors hover:bg-muted", entry.slug === selected && "bg-muted")}
               >
                 <span className="flex items-center justify-between gap-2">
@@ -168,9 +200,29 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           <ExploreMap
             entries={filtered}
             selected={selected}
-            onSelect={select}
+            cardFor={activeEntry?.slug ?? null}
+            card={
+              activeEntry ? (
+                <EntryPreview
+                  entry={activeEntry}
+                  distanceKm={distanceTo(activeEntry)}
+                  onClose={hovered ? undefined : () => setTapped(null)}
+                  className="min-h-0"
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") onCard.current = true;
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType !== "mouse") return;
+                    onCard.current = false;
+                    if (hovered) hover(null);
+                  }}
+                />
+              ) : null
+            }
+            onHover={hover}
+            onTap={setTapped}
             onOpen={open}
-            onHover={setHovered}
+            onDismiss={dismiss}
             onBoundsChange={setBounds}
             initialView={initialView}
             focus={focus}
@@ -209,15 +261,12 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           {filtered.length} treff
         </span>
 
-        {selectedEntry ? (
+        {pinnedEntry ? (
           <EntryPreview
-            entry={selectedEntry}
-            distanceKm={userPosition && selectedEntry.lat !== null && selectedEntry.lon !== null ? haversineKm(userPosition[0], userPosition[1], selectedEntry.lat, selectedEntry.lon) : null}
-            onClose={pinned ? () => select(null) : undefined}
-            className={cn(
-              "absolute inset-x-2 bottom-2 z-[600] max-h-[60%] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[360px] sm:max-h-[calc(100%-2rem)]",
-              !pinned && "pointer-events-none"
-            )}
+            entry={pinnedEntry}
+            distanceKm={distanceTo(pinnedEntry)}
+            onClose={() => setParam("sted", null)}
+            className="absolute inset-x-2 bottom-2 z-[600] max-h-[60%] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[360px] sm:max-h-[calc(100%-2rem)]"
           />
         ) : null}
       </div>
