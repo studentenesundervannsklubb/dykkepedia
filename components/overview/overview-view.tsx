@@ -206,7 +206,7 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
                 {groups.map((group) => (
                   <section key={group.name ?? "alle"} aria-label={group.name ?? undefined} className="[content-visibility:auto] [contain-intrinsic-size:auto_600px]">
                     {group.name ? (
-                      <h2 className="sticky top-14 z-10 -mx-2 flex items-baseline gap-2 bg-background/95 px-2 py-2 font-display text-xl font-bold text-ink backdrop-blur">
+                      <h2 className="sticky top-[var(--header-h)] z-10 -mx-2 flex items-baseline gap-2 bg-background/95 px-2 py-2 font-display text-xl font-bold text-ink backdrop-blur">
                         {group.name}
                         <span className="text-sm font-normal text-muted-foreground tabular">{group.entries.length}</span>
                       </h2>

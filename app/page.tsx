@@ -7,7 +7,7 @@ export default async function MapPage() {
   return (
     <main className="flex-1">
       <h1 className="sr-only">Kart over dykkesteder, vrak, klubber og butikker</h1>
-      <Suspense fallback={<div className="h-[calc(100dvh-3.5rem)]" />}>
+      <Suspense fallback={<div className="h-[calc(100dvh-var(--header-h))]" />}>
         <MapView entries={entries} />
       </Suspense>
     </main>

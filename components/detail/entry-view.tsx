@@ -1,4 +1,4 @@
-import { Check, Globe, History, Mail, MapPin, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
+import { Check, Globe, History, Mail, Map as MapIcon, MapPin, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, depthExceedsLevel } from "@/lib/cmas";
@@ -316,10 +316,16 @@ function PositionBlock({ page, summary, nearby, preview }: { page: EntryDetail; 
             {formatCoordinate(lat, "lat")}, {formatCoordinate(lon, "lon")}
           </span>
         </p>
-        <a href={directionsUrl(lat, lon)} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
-          <Navigation className="size-3.5" aria-hidden />
-          Google Maps
-        </a>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <Link href={`/?sted=${encodeURIComponent(page.slug)}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
+            <MapIcon className="size-3.5" aria-hidden />
+            Finn i kart
+          </Link>
+          <a href={directionsUrl(lat, lon)} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
+            <Navigation className="size-3.5" aria-hidden />
+            Google Maps
+          </a>
+        </div>
       </div>
       {gps ? (
         <p className="mt-2 text-xs text-muted-foreground">

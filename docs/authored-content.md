@@ -46,7 +46,9 @@ Last reviewed: 2026-12-03 (after the release).
 ### Maps (`components/map/*`)
 
 - `components/entry-preview.tsx` (the card on Kart, shown on hover and for a `?sted=` link): "Sist oppdatert {dato}", and for a link also "Åpne", "Google Maps" and Lukk.
-- `map-view.tsx` (big map): Søk og filtre, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
+- `map-view.tsx` (big map): Filtre og treff, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
+- `components/site-search.tsx` (the search in the site header, on every page): "Søk etter sted, by eller dykkested …", Forslag, Tøm søk, and "Finn i kart" on each place in the list (Alt+Enter does the same). The kind names come from `lib/labels.ts`; place names come from Kartverket.
+- Place pages (`components/detail/entry-view.tsx`): "Finn i kart" above "Google Maps", which opens the big map at the place.
 - `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
 - The drawing note "Lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
 - The depth credit "ikke for navigasjon" in the map attribution.

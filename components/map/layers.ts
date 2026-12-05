@@ -72,3 +72,18 @@ export function storeView(view: MapView) {
     // storage unavailable
   }
 }
+
+/** Where the search wants the map to go; `slug` also opens that place's card. */
+export type MapFocus = { lat: number; lon: number; zoom: number; slug?: string };
+
+export const MAP_FOCUS_EVENT = "dykkepedia:kart";
+
+/**
+ * Moves the map, from outside it (the search in the site header). On the
+ * map page the map listens for the event; `store` also saves the spot as the
+ * map's last view, so the map opens there when it is not on screen yet.
+ */
+export function showOnMap(focus: MapFocus, { store = false }: { store?: boolean } = {}) {
+  if (store) storeView({ center: [focus.lat, focus.lon], zoom: focus.zoom });
+  else window.dispatchEvent(new CustomEvent<MapFocus>(MAP_FOCUS_EVENT, { detail: focus }));
+}

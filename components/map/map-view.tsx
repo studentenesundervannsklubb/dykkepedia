@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { LocateFixed, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EntrySummary } from "@/lib/content/types";
-import { activeFilterCount, matchesFilters } from "@/lib/filters";
+import { activeFilterCount, filtersFromParams, matchesFilters } from "@/lib/filters";
 import { haversineKm } from "@/lib/geo";
 import { COUNTY_ORDER } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -15,10 +15,8 @@ import { EntryPreview } from "@/components/entry-preview";
 import { DetailedFilters, KindChips } from "@/components/filter-controls";
 import { KindBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
-import { type Bounds, type MapView as View, readStoredView } from "@/components/map/layers";
-import { JumpSearch } from "@/components/map/jump-search";
+import { MAP_FOCUS_EVENT, type Bounds, type MapFocus, type MapView as View, readStoredView } from "@/components/map/layers";
 import { MapBoundary } from "@/components/map/map-boundary";
-import type { PlaceName } from "@/app/api/steder/route";
 
 const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mod) => mod.ExploreMap), {
   ssr: false,
@@ -46,7 +44,6 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
 
   const [initialView] = useState<View>(() => {
     if (typeof window === "undefined") return NORWAY;
-    const linked = new URLSearchParams(window.location.search).get("sted");
     const entry = linked ? entries.find((candidate) => candidate.slug === linked) : null;
     if (entry?.lat != null && entry.lon != null) return { center: [entry.lat, entry.lon], zoom: 12 };
     return readStoredView() ?? (window.innerWidth < 640 ? { center: [64.6, 13.5], zoom: 4 } : NORWAY);
@@ -75,16 +72,17 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const select = useCallback((slug: string | null) => setParam("sted", slug), [setParam]);
   const open = useCallback((slug: string) => router.push(`/wiki/${encodeURIComponent(slug)}`), [router]);
 
-  // Jumping clears the text filter, so every place around the target shows.
-  const jumpToPlace = (place: PlaceName) => {
-    setFilters({ ...filters, q: "" });
-    const zoom = /^(by|kommune|fylke)$/i.test(place.type) ? 11 : /tettsted|bydel/i.test(place.type) ? 12 : 13;
-    setFocus({ lat: place.lat, lon: place.lon, zoom, key: Date.now(), exact: true });
-  };
-  const jumpToEntry = (entry: EntrySummary) => {
-    setFilters({ ...filters, q: "" }, { sted: entry.slug });
-    if (entry.lat !== null && entry.lon !== null) setFocus({ lat: entry.lat, lon: entry.lon, zoom: 13, key: Date.now(), exact: true });
-  };
+  // The search in the site header moves the map. Jumping clears the text
+  // filter, so every place around the target shows.
+  useEffect(() => {
+    const onFocus = (event: Event) => {
+      const { lat, lon, zoom, slug } = (event as CustomEvent<MapFocus>).detail;
+      setFilters({ ...filtersFromParams(new URLSearchParams(window.location.search)), q: "" }, slug ? { sted: slug } : {});
+      setFocus({ lat, lon, zoom, key: Date.now(), exact: true });
+    };
+    window.addEventListener(MAP_FOCUS_EVENT, onFocus);
+    return () => window.removeEventListener(MAP_FOCUS_EVENT, onFocus);
+  }, [setFilters]);
 
   const locate = () => {
     if (!navigator.geolocation) return;
@@ -111,12 +109,11 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const filterCount = activeFilterCount({ ...filters, q: "", kinds: [] });
 
   return (
-    <div className="relative flex h-[calc(100dvh-3.5rem)] min-h-[480px]">
+    <div className="relative flex h-[calc(100dvh-var(--header-h))] min-h-[480px]">
       {/* Desktop side panel */}
-      <aside className="hidden w-[380px] shrink-0 flex-col border-r border-border bg-background lg:flex" aria-label="Søk og filtre">
+      <aside className="hidden w-[400px] shrink-0 flex-col border-r border-border bg-background lg:flex" aria-label="Filtre og treff">
         <div className="space-y-3 border-b border-border p-4">
-          <JumpSearch value={filters.q} onChange={(q) => setFilters({ ...filters, q })} entries={entries} onPlace={jumpToPlace} onEntry={jumpToEntry} />
-          <KindChips filters={filters} onChange={setFilters} className="flex-wrap" />
+          <KindChips filters={filters} onChange={setFilters} className="gap-1.5 [&>button]:px-2.5" />
           <details className="group" open={filterCount > 0}>
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground">
               <SlidersHorizontal className="size-4" aria-hidden />
@@ -181,33 +178,22 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
           />
         </MapBoundary>
 
-        {/* Mobile search and chips */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] space-y-2 p-3 lg:hidden">
-          <div className="pointer-events-auto flex gap-2">
-            <JumpSearch
-              value={filters.q}
-              onChange={(q) => setFilters({ ...filters, q })}
-              entries={entries}
-              onPlace={jumpToPlace}
-              onEntry={jumpToEntry}
-              className="flex-1 [&>label]:shadow-float"
-              placeholder="Søk …"
-            />
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-card shadow-float"
-              aria-label="Filtre"
-            >
-              <SlidersHorizontal className="size-5" aria-hidden />
-              {filterCount > 0 ? <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-ink text-[11px] font-bold text-white">{filterCount}</span> : null}
-            </button>
-          </div>
-          <KindChips filters={filters} onChange={setFilters} className="pointer-events-auto [&>button]:shadow-sm" />
+        {/* Mobile chips and filters (the search is in the site header) */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] flex items-start gap-2 p-3 lg:hidden">
+          <KindChips filters={filters} onChange={setFilters} className="pointer-events-auto min-w-0 flex-1 [&>button]:shadow-sm" />
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className="pointer-events-auto relative grid size-9 shrink-0 place-items-center rounded-full border border-border bg-card shadow-float"
+            aria-label="Filtre"
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            {filterCount > 0 ? <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-ink text-[11px] font-bold text-white">{filterCount}</span> : null}
+          </button>
         </div>
 
         {/* Map tools */}
-        <div className="absolute right-3 top-[7.5rem] z-[500] flex flex-col items-end gap-2 lg:top-3">
+        <div className="absolute right-3 top-16 z-[500] flex flex-col items-end gap-2 lg:top-3">
           <button
             type="button"
             onClick={locate}

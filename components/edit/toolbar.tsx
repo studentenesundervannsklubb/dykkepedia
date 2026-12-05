@@ -120,7 +120,7 @@ export function Toolbar({ editor, kind, line, titles }: { editor: Editor | null;
   const off = !editor;
 
   return (
-    <div className="sticky top-14 z-20 -mx-1 rounded-xl border border-border bg-card/95 shadow-sm backdrop-blur">
+    <div className="sticky top-[var(--header-h)] z-20 -mx-1 rounded-xl border border-border bg-card/95 shadow-sm backdrop-blur">
       <div className="flex flex-wrap items-center gap-0.5 px-1 py-1" role="toolbar" aria-label="Formatering">
         <ToolButton label="Fet (⌘B)" active={state?.bold} disabled={off} onClick={run((e) => e.chain().focus().toggleBold().run())}>
           <Bold className="size-4" aria-hidden />
