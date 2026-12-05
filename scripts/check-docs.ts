@@ -21,11 +21,15 @@ import type { EntryDetail, PageKind } from "../lib/content/types";
 import type { Block, Inline } from "../lib/doc/model";
 import { type PageDoc, buildFromDoc } from "../lib/doc/page-doc";
 import { NoteCollector, blocksToTiptap, bodyExtensions, inlineDoc, inlineExtensions, inlineFromDoc, tiptapToBlocks } from "../lib/doc/tiptap";
-import { getImportedDoc, getMediaIndex, getPageSlugs, resolveSlug } from "../lib/content/load";
+import { getImportedDoc, getMediaIndex, getPageSlugs } from "../lib/content/load";
+import { archivedDocs } from "../lib/content/archive";
+import { resolveKnownSlug } from "../lib/content/namespaces";
 import { validateDoc } from "../lib/doc/validate";
 import { finishEditing, startEditing } from "../lib/doc/edit-state";
 
-const slugs = getPageSlugs().sort();
+// Discussions (content/archive/talk.json) are edited like any page, so they pass the same gates.
+const archived = archivedDocs();
+const slugs = [...getPageSlugs(), ...archived.filter((item) => item.kind === "talk").map((item) => item.slug)].sort();
 const verbose = process.argv.includes("--verbose");
 
 const schemas = new Map<string, ReturnType<typeof getSchema>>();
@@ -228,10 +232,8 @@ for (const slug of slugs) {
  * what the editor sends; it may not refuse it or change anything in it.
  */
 const mediaPaths = new Set([...getMediaIndex().values()].map((value) => value[0]));
-const resolvePage = (target: string) => {
-  const found = resolveSlug(target);
-  return found ? ("redirect" in found ? found.redirect : found.page.slug) : null;
-};
+// As the save check resolves links (lib/content/live.ts findLiveSlug), minus pages created on the site.
+const resolvePage = (target: string) => resolveKnownSlug(target);
 let unchangedSaves = 0;
 for (const slug of slugs) {
   const stored = getImportedDoc(slug)?.doc;
@@ -269,6 +271,31 @@ for (const slug of slugs) {
   }
 }
 
+/*
+ * Third gate: the converter (scripts/wiki/archive.ts, build-content.ts) and
+ * the save check must agree on where a link goes. The save check keeps links
+ * already in the page, so gate 2 cannot see a disagreement: every page link
+ * must resolve to itself.
+ */
+function pageLinks(value: unknown, out: string[] = []): string[] {
+  if (Array.isArray(value)) for (const item of value) pageLinks(item, out);
+  else if (value && typeof value === "object") {
+    const node = value as Record<string, unknown>;
+    if (node.t === "link" && node.kind === "page" && typeof node.href === "string") out.push(node.href);
+    for (const child of Object.values(node)) pageLinks(child, out);
+  }
+  return out;
+}
+let linksChecked = 0;
+const linked = [...getPageSlugs().map((slug) => ({ slug, doc: getImportedDoc(slug)?.doc })), ...archived.map((item) => ({ slug: item.slug, doc: item.page.doc }))];
+for (const { slug, doc } of linked) {
+  for (const href of pageLinks(doc)) {
+    linksChecked += 1;
+    const found = resolvePage(href);
+    if (found !== href) note(slug, `link to ${href} resolves to ${found ?? "nothing"}`);
+  }
+}
+
 for (const [slug, list] of problems) console.log(`${slug}\n  ${list.join("\n  ")}`);
-console.log(`\n${counts.pages} pages, ${problems.size} with differences (${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked). ${unchangedSaves} pages saved unchanged through the save check; ${htmlChecked} sections and facts survived copy and paste.`);
+console.log(`\n${counts.pages} pages, ${problems.size} with differences (${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked). ${unchangedSaves} pages saved unchanged through the save check; ${htmlChecked} sections and facts survived copy and paste; ${linksChecked} page links in ${linked.length} documents lead where the save check sends them.`);
 process.exit(problems.size > 0 ? 1 : 0);
