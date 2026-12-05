@@ -157,7 +157,7 @@ export function ProfileView({ slug, person }: { slug: string; person: PersonReco
           <h2 id="endringer" className="font-display text-2xl font-bold tracking-tight text-ink">
             Endringer
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Nyeste først. Sider som ikke er med i denne versjonen, står uten lenke.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Nyeste først. Fra før 2023 er bare den siste endringen på hver side bevart. Sider som ikke er med i denne versjonen, står uten lenke.</p>
           <div className="mt-4">
             <Folded
               rows={person.edits}
