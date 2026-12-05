@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, LEVEL_ORDER } from "@/lib/cmas";
 import { SITE_LICENCE } from "@/lib/licence";
@@ -118,6 +119,9 @@ export default function AboutPage() {
               </a>{" "}
               ({SITE_LICENCE.short}), med mindre annet er angitt. Det var lisensen på dykkepedia.com, og den gjelder også det som legges til her. Et bilde kan ha egne vilkår; de
               står da ved bildet.
+            </p>
+            <p>
+              Alle bildene, også de som ikke står på noen side nå, finnes i <Link href="/bilder">bildearkivet</Link>.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
