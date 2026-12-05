@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleView } from "@/components/detail/article-view";
+import { ProfileView, ProjectView } from "@/components/detail/archive-views";
 import { EntryView } from "@/components/detail/entry-view";
+import { TalkView } from "@/components/detail/talk-view";
 import { Footer } from "@/components/footer";
 import type { MapPoint } from "@/components/map/gl";
 import { placePictures } from "@/lib/content/archive-files";
+import { getPerson, getProjectPage } from "@/lib/content/archive";
 import { getPageSlugs } from "@/lib/content/load";
-import { getLiveArticles, getLiveEntries, getLivePage } from "@/lib/content/live";
+import { getLiveArticles, getLiveEntries, getLivePage, talkOf } from "@/lib/content/live";
+import { resolveInNamespace } from "@/lib/content/namespaces";
 import { haversineKm } from "@/lib/geo";
 import { pageVersions } from "@/lib/history";
+import { splitNamespace, wikiHref } from "@/lib/wiki-namespaces";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -18,11 +23,38 @@ export function generateStaticParams() {
   return getPageSlugs().map((slug) => ({ slug }));
 }
 
+/**
+ * A profile or project page (read-only, from content/archive/): its slug as
+ * written here, a redirect for other spellings, or null.
+ */
+function archivedView(requested: string): { profile: string } | { project: string } | { redirect: string } | null {
+  const namespaced = splitNamespace(requested);
+  if (!namespaced || namespaced.ns === "talk") return null;
+  const slug = resolveInNamespace(requested);
+  if (!slug) return null;
+  let decoded = requested;
+  try {
+    decoded = decodeURIComponent(requested);
+  } catch {
+    // keep as is
+  }
+  if (slug !== decoded) return { redirect: slug };
+  return namespaced.ns === "profile" ? { profile: slug } : { project: slug };
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const archived = archivedView(slug);
+  if (archived && "profile" in archived) return { title: getPerson(archived.profile)?.name, robots: { index: false } };
+  if (archived && "project" in archived) return { title: getProjectPage(archived.project)?.doc.title, alternates: { canonical: wikiHref(archived.project) } };
+  if (splitNamespace(slug) && splitNamespace(slug)?.ns !== "talk") return {};
   const live = await getLivePage(slug);
   if (!live || "redirect" in live) return {};
   const { page } = live;
+  if (live.talk) {
+    // An empty discussion is only an invitation; search engines get the ones with text.
+    return { title: `Diskusjon: ${live.talk.main?.title ?? page.title.replace(/^Diskusjon:\s*/, "")}`, alternates: { canonical: wikiHref(page.slug) }, robots: page.blocks.length ? undefined : { index: false } };
+  }
   return {
     title: page.title,
     description: page.excerpt ?? undefined,
@@ -45,20 +77,48 @@ async function nearbyPoints(slug: string, lat: number, lon: number): Promise<Map
 
 export default async function WikiPage({ params }: Props) {
   const { slug } = await params;
+  const archived = archivedView(slug);
+  if (archived && "redirect" in archived) permanentRedirect(wikiHref(archived.redirect));
+  if (archived) {
+    const person = "profile" in archived ? getPerson(archived.profile) : null;
+    const project = "project" in archived ? getProjectPage(archived.project) : null;
+    return (
+      <>
+        <main id="innhold" className="flex-1">
+          {"profile" in archived && person ? <ProfileView slug={archived.profile} person={person} /> : null}
+          {"project" in archived && project ? <ProjectView slug={archived.project} page={project} /> : null}
+        </main>
+        <Footer />
+      </>
+    );
+  }
+  if (splitNamespace(slug) && splitNamespace(slug)?.ns !== "talk") notFound();
+
   const live = await getLivePage(slug);
   if (!live) notFound();
-  if ("redirect" in live) permanentRedirect(`/wiki/${encodeURIComponent(live.redirect)}`);
+  if ("redirect" in live) permanentRedirect(splitNamespace(live.redirect) ? wikiHref(live.redirect) : `/wiki/${encodeURIComponent(live.redirect)}`);
 
   const { page, entry } = live;
+  if (live.talk) {
+    return (
+      <>
+        <main id="innhold" className="flex-1">
+          <TalkView page={page} talk={live.talk} />
+        </main>
+        <Footer />
+      </>
+    );
+  }
   // The old wiki front page is replaced by the map and the overview.
   if (page.slug === "Forside") permanentRedirect("/oversikt");
   const versions = await pageVersions(page.slug, { imported: live.imported, saved: live.revisionId !== null });
+  const talk = await talkOf(page.slug);
 
   return (
     <>
       <main id="innhold" className="flex-1">
         {page.kind === "article" ? (
-          <ArticleView page={page} summary={(await getLiveArticles()).find((article) => article.slug === page.slug) ?? null} versions={versions} />
+          <ArticleView page={page} summary={(await getLiveArticles()).find((article) => article.slug === page.slug) ?? null} versions={versions} talk={talk} />
         ) : (
           <EntryView
             page={page}
@@ -66,6 +126,7 @@ export default async function WikiPage({ params }: Props) {
             nearby={page.lat !== null && page.lon !== null ? await nearbyPoints(page.slug, page.lat, page.lon) : []}
             pictures={page.kind === "dive_site" || page.kind === "wreck" ? placePictures(page) : []}
             versions={versions}
+            talk={talk}
           />
         )}
       </main>

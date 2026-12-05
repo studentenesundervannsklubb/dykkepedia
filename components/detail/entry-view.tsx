@@ -14,6 +14,7 @@ import { Callout, KindBadge, LevelRange, TagBadge } from "@/components/ui";
 import { ConditionsSection } from "@/components/conditions/conditions-section";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
 import { Breadcrumbs, FactTable, HeroImage, SectionHeading } from "@/components/detail/parts";
+import { TalkLink } from "@/components/detail/talk-view";
 import { TravelFromMe } from "@/components/detail/travel-from-me";
 import { SiteMap } from "@/components/map/site-map";
 import { Comments } from "@/components/community/comments";
@@ -57,9 +58,11 @@ type Props = {
   changes?: FieldChange[];
   /** Every version of the page, newest first, for the changelog. */
   versions?: Version[];
+  /** The page's discussion (components/detail/talk-view.tsx). */
+  talk?: { slug: string; exists: boolean } | null;
 };
 
-export function EntryView({ page, summary, nearby = [], pictures = [], preview = false, changes, versions }: Props) {
+export function EntryView({ page, summary, nearby = [], pictures = [], preview = false, changes, versions, talk = null }: Props) {
   const kind = page.kind === "article" ? "dive_site" : page.kind;
   const isDive = kind === "dive_site" || kind === "wreck";
   const tab = tabForKind(kind);
@@ -102,6 +105,7 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
         {preview ? null : (
           <div className="flex flex-wrap items-start gap-2">
             <VoteButtons slug={page.slug} />
+            {talk ? <TalkLink talk={talk} /> : null}
             <Link href={editHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
               <Pencil className="size-4" aria-hidden />
               Rediger

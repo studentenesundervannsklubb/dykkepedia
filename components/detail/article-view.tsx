@@ -7,6 +7,7 @@ import { PageFooter } from "@/components/detail/entry-view";
 import { ChangedFacts } from "@/components/detail/diff-parts";
 import type { FieldChange } from "@/lib/doc/diff";
 import type { Version } from "@/lib/version";
+import { TalkLink } from "@/components/detail/talk-view";
 
 type Props = {
   page: EntryDetail;
@@ -16,9 +17,11 @@ type Props = {
   changes?: FieldChange[];
   /** Every version of the page, newest first, for the changelog. */
   versions?: Version[];
+  /** The page's discussion (components/detail/talk-view.tsx). */
+  talk?: { slug: string; exists: boolean } | null;
 };
 
-export function ArticleView({ page, summary, preview = false, changes, versions }: Props) {
+export function ArticleView({ page, summary, preview = false, changes, versions, talk = null }: Props) {
   const headings = page.blocks.flatMap((block) => (block.type === "heading" && block.level <= 3 && block.diff !== "del" ? [{ id: block.id, text: block.text, level: block.level }] : []));
   const editHref = `/wiki/${encodeURIComponent(page.slug)}/rediger`;
   const theme = summary?.theme;
@@ -38,7 +41,8 @@ export function ArticleView({ page, summary, preview = false, changes, versions 
           <header>
             <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{page.title}</h1>
             {preview ? null : (
-              <p className="mt-3">
+              <p className="mt-3 flex flex-wrap gap-2">
+                {talk ? <TalkLink talk={talk} /> : null}
                 <Link href={editHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
                   <Pencil className="size-4" aria-hidden />
                   Rediger

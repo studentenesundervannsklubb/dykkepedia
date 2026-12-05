@@ -14,7 +14,8 @@ Last reviewed: 2026-12-03 (after the release).
 
 - Intro: the owner's text inviting divers to share what they know ("Vi håper at engasjerte dykkere …").
 - Nivåer: one row per level. The level names, depth limits and descriptions come from the wiki's own level category pages. Two parts are authored: the CMAS equivalents "CMAS ★ (P1)", "CMAS ★★ (P2)" and "CMAS ★★★ (P3)" (NDF's course names), and the name "Nivå 3 og opp" (the owner's choice).
-- Data og lisenser: the source, use and licence table. Its first row is Dykkepedia itself (text and pictures, CC BY-NC-SA 3.0 "med mindre annet er angitt"), with a paragraph above the table (`#lisens`). The licence is the one dykkepedia.com stated in its footer in 2021; it is defined once in `lib/licence.ts`.
+- Historie (`#historie`, added 2026-12-05): one paragraph on Dykkepedia's own history (started in 2008 by the team behind DIN, 2003–2008; the earlier version at dykkepedia.com; over 200 contributors and more than 1 200 pages, continued here), then links to the earlier version's Om, Dykkepedia Team and Nyhetsbrev 1, each with a one-line note ("Hvordan Dykkepedia ble til, fortalt i 2010", "De som har drevet Dykkepedia", "Dykkepedia to år, januar 2011").
+- Data og lisenser: the source, use and licence table. Its first row is Dykkepedia itself ("Tekst og bilder på sidene", CC BY-NC-SA 3.0 "med mindre annet er angitt"), with a paragraph above the table (`#lisens`): the licence, that it was so in earlier versions of Dykkepedia and still is, that a picture may have its own terms, and a link to Tillatelser. Reworded 2026-12-05 so Dykkepedia is not cited as a source of itself. The licence is defined once in `lib/licence.ts`.
 - The footer line "Innholdet er tilgjengelig under CC BY-NC-SA 3.0, med mindre annet er angitt." and the editor's note under the save button ("Når du lagrer, publiseres bidraget under CC BY-NC-SA 3.0, som resten av Dykkepedia.").
 - Kontakt oss: the owner's list, as given: NDF sentralbord and NDF epost, and the webmaster's phone and e-mail. The e-mail addresses stay written out ("[@]").
 
@@ -110,12 +111,23 @@ Last reviewed: 2026-12-03 (after the release).
 - Upload errors: `components/upload/use-photo-drafts.ts` ("Høyst n bilder.", "Fikk ikke kontakt med serveren. Prøv igjen." …), `lib/upload/prepare.ts` (file too large, cannot be opened, still too large after resizing), `lib/upload/sanitize.ts` (the server's refusals), `lib/checkins/rules.ts` (dive date and measurements), and the API errors in `app/api/pages/[slug]/bilder` and `app/api/pages/[slug]/kommentarer`.
 - `components/community/moderation.tsx`: the intro now says "Skjulte kommentarer og bilder vises ikke på sidene, men kan vises igjen."; per photo "Foto: {navn}", "Med GPS-posisjon", "Skjult", "Skjul bildet" / "Vis bildet".
 
+### Discussions, profiles and project pages (`docs/talk-and-profiles.md`, added 2026-12-05)
+
+- `components/detail/talk-view.tsx`:
+  - On every place and article page: the «Diskusjon» button beside Rediger, marked when a discussion exists; its tooltip "Les diskusjonen om siden" or "Ingen diskusjon ennå".
+  - The discussion page: the title "Diskusjon: {side}", "Til siden", and one line under the title: "Her diskuteres hva som skal stå på siden. Erfaringer fra dykk på stedet hører hjemme i kommentarene på siden." (places), "Her diskuteres hva som skal stå i artikkelen." (articles), or "Fra forrige versjon av Dykkepedia. Siden den handler om, er ikke med i denne versjonen."
+  - Empty: "Ingen har skrevet her ennå. Trykk Rediger for å starte en diskusjon." Below the text: "Skriv nye innlegg nederst, med navnet ditt og datoen under." and "Sist oppdatert {dato}".
+- `components/edit/page-editor.tsx` for a discussion: "Rediger diskusjon: {side}", the same line under the toolbar, and the placeholder "Skriv det første innlegget her."
+- `components/detail/archive-views.tsx`:
+  - Profiles: "Bidragsyter", "{n} endringer og {n} bilder i forrige versjon av Dykkepedia, {år}–{år}.", the headings Brukerside, Endringer and Bilder, "Sist oppdatert {dato} av {navn}.", the lines "Nyeste først. Fra før 2023 er bare den siste endringen på hver side bevart. Sider som ikke er med i denne versjonen, står uten lenke." and "Nyeste først.", and "Vis alle {n} endringer/bilder". Edit comments, user page text and names are the contributors' own; IP addresses show as "anonym".
+  - Project pages and user pages: the note «Fra forrige versjon av Dykkepedia» with "Sist oppdatert {dato}." The page text is the earlier version's own, with one sentence left out of Om (its live page counters).
+
 ### Other
 
 - `components/site-header.tsx`: the brand and the nav (Kart, Oversikt, Om).
 - `app/not-found.tsx`: "Siden finnes ikke" and one sentence.
-- `components/lightbox.tsx` (a picture clicked on any page opens enlarged over it): "2 av 7", "Vis originalfilen", and the button names Lukk, Forrige bilde, Neste bilde. The caption is the picture's own (for the photo timeline: its date and credit line).
-- Page titles and descriptions for search engines: `app/layout.tsx`, `/om`, `/oversikt`. Place pages use their own excerpt.
+- `components/lightbox.tsx` (a picture clicked on any page opens enlarged over it): "2 av 7", "Vis originalfilen", and the button names Lukk, Forrige bilde, Neste bilde. The caption is the picture's own.
+- Page titles and descriptions for search engines: `app/layout.tsx`, `/om`, `/oversikt`. Place pages use their own excerpt. Discussions are titled "Diskusjon: {side}"; empty discussions and profiles are not indexed.
 - Data, not prose:
   - `lib/towns.ts` holds the 48 towns that drive times start from.
   - `lib/cmas.ts` maps the wiki's levels to CMAS.

@@ -2,12 +2,20 @@
  * Content as visitors see it: the imported pages with the newest saved
  * version of each page laid over them, plus pages created on the site.
  * Server only (reads the edits database).
+ *
+ * A page's discussion (`Diskusjon:<slug>`, docs/talk-and-profiles.md) is a
+ * page of its own here: it starts from the old wiki's discussion when there
+ * was one, else empty, and is saved like any page. It is never part of the
+ * map, the lists or the search.
  */
 import { cache } from "react";
+import { archiveIndex, getArchivedTalk } from "@/lib/content/archive";
 import { enrichEntry, getArticles, getEntries, getEntry, getImportedDoc, getMediaIndex, resolveSlug } from "@/lib/content/load";
+import { NO_TALK, resolveInNamespace } from "@/lib/content/namespaces";
 import type { ArticleSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
-import type { PageDoc } from "@/lib/doc/page-doc";
+import { type PageDoc, buildFromDoc, newDoc } from "@/lib/doc/page-doc";
 import { createdSlug, editedSummaries, latestRevision } from "@/lib/revisions";
+import { mainOfTalk, nameKey, splitNamespace, talkSlug } from "@/lib/wiki-namespaces";
 
 export type LivePage = {
   page: EntryDetail;
@@ -18,6 +26,13 @@ export type LivePage = {
   revisionId: number | null;
   /** False for pages created on the site: they have no imported first version. */
   imported: boolean;
+  /** Set for a discussion. */
+  talk?: TalkOf;
+};
+
+export type TalkOf = {
+  /** The page discussed; null for an old discussion of a page this site does not have. */
+  main: { slug: string; title: string; place: boolean } | null;
 };
 
 function decode(value: string) {
@@ -30,6 +45,9 @@ function decode(value: string) {
 
 /** A page by requested slug, edits included; `redirect` for other spellings; null when missing. */
 export const getLivePage = cache(async (requested: string): Promise<LivePage | { redirect: string } | null> => {
+  const namespaced = splitNamespace(requested);
+  // Profiles and project pages are read-only views, not pages (lib/content/archive.ts).
+  if (namespaced) return namespaced.ns === "talk" ? getLiveTalk(requested, namespaced.rest) : null;
   const resolved = resolveSlug(requested);
   if (resolved && "redirect" in resolved) return resolved;
   if (resolved) {
@@ -45,8 +63,55 @@ export const getLivePage = cache(async (requested: string): Promise<LivePage | {
   return { page: revision.detail, entry: revision.entry ? enrichEntry(revision.entry) : null, doc: revision.doc, revisionId: revision.id, imported: false };
 });
 
-/** A page link target → slug of a page that exists, imported or created here. */
+/** The main page a discussion belongs to, redirects followed; null when there is none (or it is not shown). */
+async function discussedPage(name: string): Promise<LivePage | null> {
+  let live = await getLivePage(name);
+  if (live && "redirect" in live) live = await getLivePage(live.redirect);
+  return live && !("redirect" in live) && !live.talk && !NO_TALK.has(live.page.slug) ? live : null;
+}
+
+/**
+ * `Diskusjon:<name>`: the old wiki's discussion filed under that name (or an
+ * old address of one), else the discussion of the page called that, empty
+ * until someone saves it.
+ */
+async function getLiveTalk(requested: string, name: string): Promise<LivePage | { redirect: string } | null> {
+  let slug = archiveIndex().talk.get(nameKey(name)) ?? null;
+  if (!slug) {
+    const page = await discussedPage(name);
+    if (!page) return null;
+    slug = talkSlug(page.page.slug);
+  }
+  if (slug !== decode(requested).trim()) return { redirect: slug };
+
+  const main = await discussedPage(mainOfTalk(slug)!);
+  const talk: TalkOf = { main: main ? { slug: main.page.slug, title: main.page.title, place: main.entry !== null } : null };
+  const archived = getArchivedTalk(slug);
+  const revision = await latestRevision(slug);
+  if (revision) return { page: revision.detail, entry: null, doc: revision.doc, revisionId: revision.id, imported: archived !== null, talk };
+  if (archived) return { page: buildFromDoc(slug, archived.doc, archived.updatedAt).detail, entry: null, doc: archived.doc, revisionId: null, imported: true, talk };
+  const doc = newDoc("article", `Diskusjon:${main!.page.title}`);
+  return { page: buildFromDoc(slug, doc, null).detail, entry: null, doc, revisionId: null, imported: false, talk };
+}
+
+/** A main page's discussion: its slug, and whether anything is written in it. Null for the old front page. */
+export async function talkOf(mainSlug: string): Promise<{ slug: string; exists: boolean } | null> {
+  if (NO_TALK.has(mainSlug)) return null;
+  const slug = talkSlug(mainSlug);
+  const revision = await latestRevision(slug);
+  return { slug, exists: revision ? revision.detail.blocks.length > 0 : getArchivedTalk(slug) !== null };
+}
+
+/** A page link target → slug of a page that exists (imported or created here), a discussion, a profile or a project page. */
 export async function findLiveSlug(target: string): Promise<string | null> {
+  const namespaced = resolveInNamespace(target);
+  if (namespaced !== undefined) {
+    if (namespaced) return namespaced;
+    // The discussion of a page created on the site.
+    const split = splitNamespace(target)!;
+    const main = split.ns === "talk" ? await createdSlug(split.rest) : null;
+    return main ? talkSlug(main) : null;
+  }
   const resolved = resolveSlug(target);
   if (resolved) return "redirect" in resolved ? resolved.redirect : resolved.page.slug;
   return createdSlug(target);

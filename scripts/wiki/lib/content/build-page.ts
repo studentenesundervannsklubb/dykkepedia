@@ -37,6 +37,8 @@ export type PageContext = {
   resolveMedia: (file: string) => string | null;
   /** Stored media path → pixel size, or null when it is not a readable image. */
   sizeOf: (mediaPath: string) => { width: number; height: number } | null;
+  /** Links into the other namespaces shown (see ParseOptions); left out for main pages. */
+  resolveNamespaced?: (target: string) => string | null | undefined;
 };
 
 export type BuiltPage = {
@@ -93,7 +95,7 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
   const infobox = extractInfobox(source.raw);
   const fields = infobox?.fields ?? {};
   const kind: PageKind = classifyInfobox(infobox?.type ?? null);
-  const doc = parseWikiText(source.raw, { title: source.title, resolvePage: ctx.resolvePage, resolveMedia: ctx.resolveMedia });
+  const doc = parseWikiText(source.raw, { title: source.title, resolvePage: ctx.resolvePage, resolveMedia: ctx.resolveMedia, resolveNamespaced: ctx.resolveNamespaced });
   const blocks = resolveImages(doc.blocks);
   const categories = doc.categories;
 
@@ -112,7 +114,7 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
 
   const heroFile = fields.bilde ? plainText(fields.bilde).replace(/^(fil|file|bilde|image):/i, "") : null;
   /** Infobox values are inline wikitext with the odd <br> or <code> wrapper. */
-  const fieldInline = (value: string) => parseInline(value.replace(/<br\s*[\\/]?\s*>/gi, "\u0003").replace(/<\/?code>/gi, ""), { nowiki: [], resolvePage: ctx.resolvePage });
+  const fieldInline = (value: string) => parseInline(value.replace(/<br\s*[\\/]?\s*>/gi, "\u0003").replace(/<\/?code>/gi, ""), { nowiki: [], resolvePage: ctx.resolvePage, resolveNamespaced: ctx.resolveNamespaced });
   const caption = fields.bildetekst ? fieldInline(fields.bildetekst) : null;
   const firstBodyImage = blocks.flatMap((block) => (block.type === "image" ? [block.image] : block.type === "gallery" ? block.images : []))[0];
   const image =

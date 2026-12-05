@@ -10,8 +10,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { getArchivedTalk } from "@/lib/content/archive";
 import type { ArticleSummary, Enrichment, EntryDetail, EntrySummary } from "@/lib/content/types";
 import { type PageDoc, buildFromDoc } from "@/lib/doc/page-doc";
+import { isTalkSlug } from "@/lib/wiki-namespaces";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
@@ -65,8 +67,9 @@ function load(): Store {
   return store;
 }
 
-/** The imported version of a page as a document: its first version. */
+/** The imported version of a page as a document: its first version. A discussion's is in content/archive/talk.json. */
 export function getImportedDoc(slug: string): ImportedPage | null {
+  if (isTalkSlug(slug)) return getArchivedTalk(slug);
   return load().docs[slug] ?? null;
 }
 

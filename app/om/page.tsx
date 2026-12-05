@@ -1,14 +1,23 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, LEVEL_ORDER } from "@/lib/cmas";
 import { SITE_LICENCE } from "@/lib/licence";
+import { wikiHref } from "@/lib/wiki-namespaces";
 import { Footer } from "@/components/footer";
 import { LevelBadge } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Om",
-  description: "Om Dykkepedia: nivåene, datakildene og kontakt.",
+  description: "Om Dykkepedia: historien, nivåene, datakildene og kontakt.",
 };
+
+/** Dykkepedia's own history, as its earlier version told it (content/archive/project.json). */
+const HISTORY = [
+  { slug: "Dykkepedia:Om", title: "Om Dykkepedia", note: "Hvordan Dykkepedia ble til, fortalt i 2010" },
+  { slug: "Dykkepedia:Dykkepedia_Team", title: "Dykkepedia Team", note: "De som har drevet Dykkepedia" },
+  { slug: "Dykkepedia:Nyhetsbrev_1", title: "Nyhetsbrev 1", note: "Dykkepedia to år, januar 2011" },
+];
 
 /** Written as given. The e-mail addresses stay spelled out, out of reach of address harvesters. */
 const CONTACTS: Array<{ label: string; value: string; tel?: string }> = [
@@ -28,7 +37,7 @@ const SOURCES: Array<{ name: string; href: string; use: string; licence: ReactNo
   {
     name: "Dykkepedia",
     href: "#lisens",
-    use: "Tekst og bilder på sidene, fra dykkepedia.com og lagt til her",
+    use: "Tekst og bilder på sidene",
     licence: (
       <>
         <a href={SITE_LICENCE.url} className="underline">
@@ -88,6 +97,24 @@ export default function AboutPage() {
             </p>
           </header>
 
+          <Section id="historie" title="Historie">
+            <p>
+              Dykkepedia ble startet i 2008 av teamet bak DIN (Diving-In-Norway.com), dykkeportalen som var i drift fra 2003 til 2008, som en wiki der norske dykkere kunne dele
+              det de vet om dykkesteder og dykking. Forrige versjon av Dykkepedia lå på dykkepedia.com. Der skrev over 200 bidragsytere mer enn 1 200 sider, og sidene er med
+              videre her.
+            </p>
+            <ul className="divide-y divide-border border-y border-border">
+              {HISTORY.map((item) => (
+                <li key={item.slug} className="py-3">
+                  <Link href={wikiHref(item.slug)} className="font-semibold underline">
+                    {item.title}
+                  </Link>
+                  <span className="block text-sm text-muted-foreground">{item.note}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
           <Section id="nivaer" title="Nivåer">
             <ul className="divide-y divide-border border-y border-border">
               {LEVEL_ORDER.map((level) => {
@@ -116,8 +143,12 @@ export default function AboutPage() {
               <a href={SITE_LICENCE.url} className="underline">
                 {SITE_LICENCE.name}
               </a>{" "}
-              ({SITE_LICENCE.short}), med mindre annet er angitt. Det var lisensen på dykkepedia.com, og den gjelder også det som legges til her. Et bilde kan ha egne vilkår; de
-              står da ved bildet.
+              ({SITE_LICENCE.short}), med mindre annet er angitt. Slik var det i tidligere versjoner av Dykkepedia, og slik er det fortsatt, også for alt som legges til nå. Et
+              bilde kan ha egne vilkår; de står da ved bildet. Tillatelsene Dykkepedia har fått til å bruke bilder og tekst fra andre, står i{" "}
+              <Link href={wikiHref("Dykkepedia:Tillatelser")} className="underline">
+                Tillatelser
+              </Link>
+              .
             </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[30rem] border-collapse text-left text-sm">

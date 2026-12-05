@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { lookupKey } from "@/lib/content/load";
 import type { ArticleSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
 import { type BuiltPage, type PageDoc, buildFromDoc, docFromDetail, isPageDoc } from "@/lib/doc/page-doc";
+import { PREFIX, isTalkSlug } from "@/lib/wiki-namespaces";
 
 export { writingAvailable as editingAvailable } from "@/lib/db";
 
@@ -73,9 +74,12 @@ export async function latestRevision(slug: string): Promise<LatestRevision | nul
   };
 }
 
-/** The newest summary of every page saved here, for the map and the lists. */
+/** Discussions are saved as pages too (`Diskusjon:<slug>`); they are never listed, searched or mapped. */
+const NOT_TALK = `slug not like '${PREFIX.talk}%'`;
+
+/** The newest summary of every page saved here, for the map and the lists. Discussions are left out. */
 export async function editedSummaries(): Promise<Map<string, { entry: EntrySummary | null; article: ArticleSummary | null }>> {
-  const result = await (await db()).execute("select slug, entry_json, article_json from revisions where id in (select max(id) from revisions group by slug)");
+  const result = await (await db()).execute(`select slug, entry_json, article_json from revisions where id in (select max(id) from revisions where ${NOT_TALK} group by slug)`);
   return new Map(
     result.rows.map((row) => [
       String(row.slug),
@@ -102,6 +106,7 @@ export async function revisionDoc(slug: string, id: number): Promise<PageDoc | n
 /**
  * The slug of a page that exists only here (created on the site), matched
  * the way imported titles are: case and spaces or underscores ignored.
+ * Never a discussion.
  */
 export async function createdSlug(requested: string): Promise<string | null> {
   const key = lookupKey(requested);
@@ -112,10 +117,10 @@ export async function createdSlug(requested: string): Promise<string | null> {
   } catch {
     // keep as is
   }
-  const exact = await client.execute({ sql: "select slug from revisions where slug = ? limit 1", args: [decoded.trim().replace(/[\s_]+/g, "_")] });
+  const exact = await client.execute({ sql: `select slug from revisions where slug = ? and ${NOT_TALK} limit 1`, args: [decoded.trim().replace(/[\s_]+/g, "_")] });
   if (exact.rows[0]) return String(exact.rows[0].slug);
   // SQLite's lower() only knows A–Z, so names with Æ, Ø or Å are compared here.
-  const all = await client.execute("select distinct slug from revisions");
+  const all = await client.execute(`select distinct slug from revisions where ${NOT_TALK}`);
   return all.rows.map((row) => String(row.slug)).find((slug) => lookupKey(slug) === key) ?? null;
 }
 
@@ -148,7 +153,9 @@ export async function saveRevision(input: {
 }) {
   const createdAt = new Date().toISOString();
   let built = buildFromDoc(input.slug, input.doc, createdAt);
-  if (input.prepare) built = await input.prepare(built);
+  // A discussion has no place on the map or in the lists, so it stores no summary.
+  if (isTalkSlug(input.slug)) built = { ...built, entry: null, article: null };
+  else if (input.prepare) built = await input.prepare(built);
   const client = await db();
   const tx = await client.transaction("write");
   try {
