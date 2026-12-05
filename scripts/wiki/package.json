@@ -1,7 +1,8 @@
 {
   "name": "dykkepedia-wiki-scripts",
   "private": true,
-  "description": "Tools for bringing content from the old dykkepedia.com across (docs/old-wiki-sync.md). Not part of the site.",
+  "license": "AGPL-3.0-only",
+  "description": "Tools for bringing the content of the earlier version of Dykkepedia (dykkepedia.com) across (docs/old-wiki-sync.md). Not part of the site.",
   "type": "module",
   "dependencies": {
     "image-size": "^2",
