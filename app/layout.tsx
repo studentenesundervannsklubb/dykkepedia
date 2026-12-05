@@ -20,9 +20,18 @@ export const viewport: Viewport = {
   themeColor: "#0b1d45",
 };
 
+/**
+ * Marks the page when the browser's scrollbars take a strip of their own rather than float over it (app/globals.css,
+ * `data-scrollbars`). Runs before the page is drawn, so the scrollbar doesn't change under the reader.
+ */
+const SCROLLBAR_PROBE = `(()=>{const d=document.createElement("div");d.style.cssText="position:absolute;top:-200px;width:100px;height:100px;overflow:scroll";document.documentElement.appendChild(d);if(d.offsetWidth>d.clientWidth)document.documentElement.dataset.scrollbars="classic";d.remove()})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="nb" className={`${display.variable} ${body.variable}`}>
+    <html lang="nb" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCROLLBAR_PROBE }} />
+      </head>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         <SiteHeader logo={<SiteLogo />} />
         {children}

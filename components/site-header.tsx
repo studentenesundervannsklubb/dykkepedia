@@ -14,6 +14,31 @@ const NAV = [
 ];
 
 /**
+ * The diver stops breathing out (owner, 2026-12-05): each bubble on its way up finishes its rise and fades, the ones
+ * still waiting their turn don't start, and the bubbles' CSS animations are given no further rounds. When the last
+ * has gone, `data-dl` comes off; is the pointer back on the logo by then, the diver starts again.
+ */
+function lastBreath(link: HTMLElement) {
+  const rising: Promise<unknown>[] = [];
+  for (const animation of link.getAnimations({ subtree: true })) {
+    if (!(animation instanceof CSSAnimation) || animation.animationName !== "dl-rise" || !animation.effect) continue;
+    const { currentIteration } = animation.effect.getComputedTiming();
+    if (currentIteration == null) {
+      animation.cancel();
+    } else {
+      animation.effect.updateTiming({ iterations: currentIteration + 1 });
+      rising.push(animation.finished);
+    }
+  }
+  void Promise.allSettled(rising).then(() => {
+    link.removeAttribute("data-dl");
+    if (!link.matches(":hover")) return;
+    link.getBoundingClientRect(); // let the old animations end before new ones begin
+    link.setAttribute("data-dl", "");
+  });
+}
+
+/**
  * Full width, so the logo lines up with the map's side panel. On wide screens
  * the search starts where the map does, right of the 400px panel; on narrow
  * ones it has a row of its own; the height of both is `--header-h` (app/globals.css). The line under it is an inset
@@ -21,8 +46,8 @@ const NAV = [
  *
  * `logo` is the picture inside the link to the map (components/site-logo.tsx). It comes from the layout, so it
  * stays out of this file's script; it shows the link's focus ring itself. Hovered with a mouse or focused from the
- * keyboard, the link gets `data-dl`, which sets the diver breathing out (components/site-logo.css); it stays until
- * the last bubble has risen and faded, so leaving early doesn't make the bubbles vanish.
+ * keyboard, the link gets `data-dl`, which sets the diver breathing out (components/site-logo.css). Leaving stops
+ * the breathing without making the bubbles vanish: see `lastBreath`.
  */
 export function SiteHeader({ logo }: { logo: ReactNode }) {
   const pathname = usePathname() ?? "/";
@@ -33,6 +58,8 @@ export function SiteHeader({ logo }: { logo: ReactNode }) {
           href="/"
           onPointerEnter={(event) => event.pointerType !== "touch" && event.currentTarget.setAttribute("data-dl", "")}
           onFocus={(event) => event.currentTarget.matches(":focus-visible") && event.currentTarget.setAttribute("data-dl", "")}
+          onPointerLeave={(event) => event.pointerType !== "touch" && !event.currentTarget.matches(":focus-visible") && lastBreath(event.currentTarget)}
+          onBlur={(event) => !event.currentTarget.matches(":hover") && lastBreath(event.currentTarget)}
           onAnimationEnd={(event) => event.animationName === "dl-rise" && (event.target as Element).matches(".dl-b circle:last-child") && event.currentTarget.removeAttribute("data-dl")}
           className="group flex h-14 items-center gap-2.5 text-primary-foreground no-underline focus-visible:outline-none lg:w-[calc(400px-2rem)]" aria-label="Dykkepedia – til kartet">
           {logo}

@@ -9,7 +9,7 @@ import { LevelBadge } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Om",
-  description: "Om Dykkepedia: historien, nivåene, datakildene og kontakt.",
+  description: "Om Dykkepedia: historien, nivåene, datakildene, kildekoden og kontakt.",
 };
 
 /** Dykkepedia's own history, as its earlier version told it (content/archive/project.json). */
@@ -26,6 +26,9 @@ const CONTACTS: Array<{ label: string; value: string; tel?: string }> = [
   { label: "Webmaster telefon", value: "(+ 47) 91 75 22 14", tel: "+4791752214" },
   { label: "Webmaster epost", value: "skjefstad . joakim [@] gmail.com" },
 ];
+
+/** The public repository: the code (AGPL-3.0, section 13 asks for this offer) and the data dump on its releases. */
+const SOURCE_REPOSITORY = "https://github.com/studentenesundervannsklubb/dykkepedia";
 
 const CC_BY = (
   <a href="https://creativecommons.org/licenses/by/4.0/deed.no" className="underline">
@@ -49,7 +52,7 @@ const SOURCES: Array<{ name: string; href: string; use: string; licence: ReactNo
   },
   { name: "MET Norway", href: "https://api.met.no/", use: "Værvarsel og havvarsel", licence: CC_BY },
   { name: "Kartverket", href: "https://www.kartverket.no/", use: "Tidevann, vannstand og sjødybder", licence: CC_BY },
-  { name: "Geonorge", href: "https://ws.geonorge.no/kommuneinfo/v1/", use: "Kommune og fylke", licence: CC_BY },
+  { name: "Geonorge", href: "https://www.geonorge.no/", use: "Kommune og fylke, og stedsnavnene i søket", licence: CC_BY },
   { name: "Open-Meteo", href: "https://open-meteo.com/", use: "Vær siste sju døgn, sjøtemperatur siste 30 døgn", licence: CC_BY },
   {
     name: "OpenStreetMap",
@@ -183,6 +186,21 @@ export default function AboutPage() {
                 </tbody>
               </table>
             </div>
+          </Section>
+
+          <Section id="kildekode" title="Kildekode">
+            <p>
+              Koden bak Dykkepedia er åpen kildekode under{" "}
+              <a href="https://www.gnu.org/licenses/agpl-3.0.html" className="underline">
+                AGPL-3.0
+              </a>{" "}
+              og ligger på{" "}
+              <a href={SOURCE_REPOSITORY} className="underline">
+                GitHub
+              </a>
+              . Der kan du melde feil, foreslå endringer og laste ned en kopi av databasen med bildene, for å kjøre siden selv eller bygge videre på den. Navnet og logoen er
+              ikke en del av kodelisensen.
+            </p>
           </Section>
 
           <Section id="kontakt" title="Kontakt oss">
