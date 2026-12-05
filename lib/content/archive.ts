@@ -16,6 +16,15 @@ import { PREFIX, nameKey, userKey } from "@/lib/wiki-namespaces";
 
 const ARCHIVE_DIR = path.join(process.cwd(), "content", "archive");
 
+/**
+ * Profiles show the person's old user page as dykkepedia.com showed it. Owner,
+ * 2026-12-05: "lose nothing", though several hold birth dates and home towns
+ * and some were written by someone else. Spam accounts are never in
+ * people.json; technical (.js/.css) and empty user pages are listed there
+ * under `hidden`, not shown.
+ */
+export const SHOW_USER_PAGE_TEXT = true;
+
 /** A page as the old wiki had it last, converted. `source` is its title there. */
 export type ArchivedPage = { updatedAt: string | null; source: string; doc: PageDoc };
 
@@ -95,6 +104,18 @@ function load(): Store {
 }
 
 export const archiveIndex = () => load().index;
+
+/** Every archived page with a document of its own, by slug: discussions, project pages, user pages. */
+export function archivedDocs(): Array<{ slug: string; page: ArchivedPage; kind: "talk" | "project" | "profile" }> {
+  const { talk, project, people } = load();
+  return [
+    ...Object.entries(talk.pages).map(([slug, page]) => ({ slug, page, kind: "talk" as const })),
+    ...Object.entries(project.pages).map(([slug, page]) => ({ slug, page, kind: "project" as const })),
+    ...Object.entries(people.people).flatMap(([slug, person]) =>
+      person.userPage ? [{ slug, page: { updatedAt: person.userPage.updatedAt, source: "", doc: person.userPage.doc }, kind: "profile" as const }] : []
+    ),
+  ];
+}
 
 /** An archived discussion by its slug. */
 export function getArchivedTalk(slug: string): ArchivedPage | null {

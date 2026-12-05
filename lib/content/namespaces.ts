@@ -38,6 +38,13 @@ export function resolveInNamespace(target: string, index: ArchiveIndex = archive
   return main && !NO_TALK.has(main) ? talkSlug(main) : null;
 }
 
+/** A page in a contributor's edit list (old-wiki title and namespace number) → its slug here, or null when it is not shown. */
+export function oldPageSlug(title: string, ns: number): string | null {
+  if (ns === 0) return importedSlug(title);
+  if (ns === 1 || ns === 2 || ns === 4) return resolveInNamespace(title) ?? null;
+  return null;
+}
+
 /** Any link target → slug of an imported or archived page, without the database. */
 export function resolveKnownSlug(target: string, index?: ArchiveIndex): string | null {
   const namespaced = resolveInNamespace(target, index);
