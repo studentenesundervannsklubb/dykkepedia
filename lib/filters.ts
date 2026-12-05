@@ -23,8 +23,14 @@ export type Filters = {
 
 export const EMPTY_FILTERS: Filters = { q: "", kinds: [], level: null, access: null, county: null, tags: [], category: null };
 
-const KIND_PARAM: Record<EntryKind, string> = { dive_site: "dykkested", wreck: "vrak", club: "klubb", shop: "butikk" };
-const PARAM_KIND = Object.fromEntries(Object.entries(KIND_PARAM).map(([kind, param]) => [param, kind])) as Record<string, EntryKind>;
+/** A place kind as written in addresses (`?type=vrak`), on the map, in Oversikt and on /ny. */
+export const KIND_PARAM: Record<EntryKind, string> = { dive_site: "dykkested", wreck: "vrak", club: "klubb", shop: "butikk" };
+const PARAM_KIND = new Map(Object.entries(KIND_PARAM).map(([kind, param]) => [param, kind as EntryKind]));
+
+/** The kind an address names, or null. */
+export function kindFromParam(value: string | null | undefined): EntryKind | null {
+  return (value && PARAM_KIND.get(value)) || null;
+}
 const ACCESS_PARAM: Record<AccessFilter, string> = { shore: "land", boat: "bat" };
 
 type Params = { get(name: string): string | null };
@@ -36,8 +42,8 @@ export function filtersFromParams(params: Params): Filters {
     q: params.get("q") ?? "",
     kinds: (params.get("type") ?? "")
       .split(",")
-      .map((value) => PARAM_KIND[value])
-      .filter(Boolean),
+      .map(kindFromParam)
+      .filter((kind) => kind !== null),
     level: level && (LEVEL_ORDER as readonly string[]).includes(level) ? (level as CmasLevel) : null,
     access: access === "land" ? "shore" : access === "bat" ? "boat" : null,
     county: params.get("fylke"),
