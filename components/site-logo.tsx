@@ -4,8 +4,9 @@ import { BUBBLES, LOGO, MARK } from "./site-logo-markup";
 /**
  * The header's logo: a picture the browser fetches once and keeps (public/logo/, written by scripts/logo/build.ts),
  * with only the diver's bubbles drawn into the page, so the link around it can set them going: while the link is
- * hovered or focused the diver breathes out three puffs of bubbles (site-logo.css; nothing moves for a reader who
- * asks for less motion, and phones have no hover). A server component, handed to the header from app/layout.tsx.
+ * hovered or focused the diver breathes out three puffs of bubbles, which play to their end even when the pointer
+ * leaves sooner (site-logo.css, components/site-header.tsx; nothing moves for a reader who asks for less motion,
+ * and phones have no hover). A server component, handed to the header from app/layout.tsx.
  *
  * From 480 px the picture is the 2008 logo, redrawn, with a short arrow that ends level with the diver's hands, so
  * the word is as large as the row allows. The diver, the «y» and the arrow hang below the word, so the picture is

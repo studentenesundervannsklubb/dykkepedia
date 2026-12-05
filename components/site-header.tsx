@@ -20,14 +20,21 @@ const NAV = [
  * shadow, not a border, so the header is exactly that high: the map page fills the window below it to the pixel.
  *
  * `logo` is the picture inside the link to the map (components/site-logo.tsx). It comes from the layout, so it
- * stays out of this file's script; it shows the link's focus ring itself.
+ * stays out of this file's script; it shows the link's focus ring itself. Hovered with a mouse or focused from the
+ * keyboard, the link gets `data-dl`, which sets the diver breathing out (components/site-logo.css); it stays until
+ * the last bubble has risen and faded, so leaving early doesn't make the bubbles vanish.
  */
 export function SiteHeader({ logo }: { logo: ReactNode }) {
   const pathname = usePathname() ?? "/";
   return (
     <header className="sticky top-0 z-[1000] shrink-0 bg-primary text-primary-foreground shadow-[inset_0_-1px_0_rgb(255_255_255/0.1)]">
       <div className="flex h-[var(--header-h)] flex-wrap items-center gap-x-4 px-4 lg:flex-nowrap">
-        <Link href="/" className="group flex h-14 items-center gap-2.5 text-primary-foreground no-underline focus-visible:outline-none lg:w-[calc(400px-2rem)]" aria-label="Dykkepedia – til kartet">
+        <Link
+          href="/"
+          onPointerEnter={(event) => event.pointerType !== "touch" && event.currentTarget.setAttribute("data-dl", "")}
+          onFocus={(event) => event.currentTarget.matches(":focus-visible") && event.currentTarget.setAttribute("data-dl", "")}
+          onAnimationEnd={(event) => event.animationName === "dl-rise" && (event.target as Element).matches(".dl-b circle:last-child") && event.currentTarget.removeAttribute("data-dl")}
+          className="group flex h-14 items-center gap-2.5 text-primary-foreground no-underline focus-visible:outline-none lg:w-[calc(400px-2rem)]" aria-label="Dykkepedia – til kartet">
           {logo}
         </Link>
         <nav aria-label="Hovedmeny" className="ml-auto flex h-14 items-center gap-0.5 sm:gap-1 lg:order-3">

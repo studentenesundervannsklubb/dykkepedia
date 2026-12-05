@@ -108,8 +108,11 @@ const BUBBLE_OPACITY: Array<[way: number, opacity: number]> = [[0, 0], [0.12, 1]
 const FROZEN_AT = 2.4;
 
 /**
- * The CSS that moves the bubbles: in the page (`forPage`) under a hovered or focused link, three breaths long; in
- * a file of its own for ever. Nothing moves for a reader who asks for less motion; phones have no hover.
+ * The CSS that moves the bubbles: in the page (`forPage`) under a link with `data-dl`, three breaths long; in a
+ * file of its own for ever. The header sets `data-dl` when the logo is hovered or focused and takes it away when
+ * the last bubble is gone (components/site-header.tsx), so the breaths play to their end and the last bubbles fade
+ * out as usual, however soon the pointer leaves (owner, 2026-12-05). Nothing moves for a reader who asks for less
+ * motion; phones have no hover.
  * `translate` and `scale` carry the rise and the growth and `transform` the wobble, so each keeps its own timing
  * (the wobble is inside the scale: it widens as the bubble grows). The page can shorten the rise with --dl-rise:
  * where it shows only the diver and the D, larger, the row's upper edge is nearer.
@@ -118,7 +121,7 @@ function bubbleCss(forPage: boolean): string {
   const breaths = forPage ? String(BREATHS) : "infinite";
   const swings = forPage ? String(Math.round((BREATHS * BUBBLE_SECONDS) / WOBBLE_SECONDS)) : "infinite";
   const run = `animation:dl-rise ${BUBBLE_SECONDS}s linear var(--t) ${breaths},dl-wob ${WOBBLE_SECONDS}s ease-in-out var(--t) ${swings} alternate`;
-  const rules = forPage ? `a:focus-visible .dl-b circle{${run}}@media (hover:hover){a:hover .dl-b circle{${run}}}` : `.dl-b circle{${run}}`;
+  const rules = forPage ? `a[data-dl] .dl-b circle{${run}}` : `.dl-b circle{${run}}`;
   const last = BUBBLE_OPACITY.length - 1;
   const rise = BUBBLE_OPACITY.map(([way, opacity], i) =>
     i === 0 ? `0%{translate:0 0;scale:${BUBBLE_START};opacity:${opacity}}`
