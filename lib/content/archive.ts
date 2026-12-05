@@ -130,6 +130,15 @@ export function getPerson(slug: string): PersonRecord | null {
   return load().people.people[slug] ?? null;
 }
 
+/**
+ * People known to have edited a page or uploaded a picture on the earlier
+ * versions. A lower bound: before its 2023 upgrade the old wiki kept only the
+ * last editor of each page.
+ */
+export function knownContributorCount(): number {
+  return Object.values(load().people.people).filter((person) => person.edits.length > 0 || person.uploads.length > 0).length;
+}
+
 /** Title and namespace of a page in the edit lists. */
 export function editedPage(index: number): [string, number] | null {
   return load().people.pages[index] ?? null;
