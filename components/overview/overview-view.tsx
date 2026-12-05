@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MessagesSquare, SlidersHorizontal, ThumbsUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ArticleSummary, DiscussionSummary, EntryKind, EntrySummary, PageKind } from "@/lib/content/types";
@@ -307,7 +307,7 @@ function EntryRow({ entry, position, recommended }: { entry: EntrySummary; posit
 
   return (
     <li className="border-b border-border/70">
-      <Link href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
+      <HoverPrefetchLink href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
         <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
           {src ? <MediaImage src={src} alt="" width={64} height={64} className="size-full object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
         </div>
@@ -351,7 +351,7 @@ function EntryRow({ entry, position, recommended }: { entry: EntrySummary; posit
           {entry.excerpt ? <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-foreground/85">{entry.excerpt}</p> : null}
           {updated ? <p className="mt-1 text-xs text-muted-foreground">Sist oppdatert {updated}</p> : null}
         </div>
-      </Link>
+      </HoverPrefetchLink>
     </li>
   );
 }
@@ -391,7 +391,7 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
             <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.items.map((article) => (
                 <li key={article.slug}>
-                  <Link href={`/wiki/${encodeURIComponent(article.slug)}`} className="group flex h-full gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30">
+                  <HoverPrefetchLink href={`/wiki/${encodeURIComponent(article.slug)}`} className="group flex h-full gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30">
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
                       {article.image ? (
                         <MediaImage src={mediaUrl(article.image.src)!} alt="" width={56} height={56} className="size-full object-cover" />
@@ -403,7 +403,7 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
                       <p className="font-semibold leading-snug text-ink group-hover:underline">{article.title}</p>
                       {article.excerpt ? <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{article.excerpt}</p> : null}
                     </div>
-                  </Link>
+                  </HoverPrefetchLink>
                 </li>
               ))}
             </ul>
@@ -437,7 +437,7 @@ function Discussions({ discussions, filters, onChange }: { discussions: Discussi
             const updated = formatDate(discussion.updatedAt);
             return (
               <li key={discussion.slug} className="border-b border-border/70">
-                <Link href={wikiHref(discussion.slug)} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
+                <HoverPrefetchLink href={wikiHref(discussion.slug)} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
                   <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                     <MessagesSquare className="size-5" aria-hidden />
                   </div>
@@ -447,7 +447,7 @@ function Discussions({ discussions, filters, onChange }: { discussions: Discussi
                     {discussion.excerpt ? <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-foreground/85">{discussion.excerpt}</p> : null}
                     {updated ? <p className="mt-1 text-xs text-muted-foreground">Sist oppdatert {updated}</p> : null}
                   </div>
-                </Link>
+                </HoverPrefetchLink>
               </li>
             );
           })}

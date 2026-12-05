@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer } from "@/components/footer";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-parts";
 import { type Change, recentChanges } from "@/lib/history";
 import { wikiHref } from "@/lib/version";
@@ -71,12 +72,12 @@ export default async function RecentChangesPage({ searchParams }: Props) {
                     <span className="tabular text-muted-foreground">{change.at ? time.format(new Date(change.at)) : ""}</span>
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={wikiHref(change.slug)} className="font-semibold text-ink hover:underline">
+                        <HoverPrefetchLink href={wikiHref(change.slug)} className="font-semibold text-ink hover:underline">
                           {change.title}
-                        </Link>
-                        <Link href={change.href} className="text-xs font-semibold text-link underline underline-offset-2">
+                        </HoverPrefetchLink>
+                        <HoverPrefetchLink href={change.href} className="text-xs font-semibold text-link underline underline-offset-2">
                           {change.first ? "Vis" : "Endringer"}
-                        </Link>
+                        </HoverPrefetchLink>
                         <Who by={change.by} />
                         {change.source === "wiki" ? <OldWikiBadge /> : null}
                       </p>

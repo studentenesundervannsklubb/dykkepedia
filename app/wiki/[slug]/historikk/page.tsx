@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleView } from "@/components/detail/article-view";
 import { EntryView } from "@/components/detail/entry-view";
 import { RestoreButton } from "@/components/edit/restore-button";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-parts";
 import { getLivePage } from "@/lib/content/live";
 import type { EntryDetail } from "@/lib/content/types";
@@ -90,13 +91,13 @@ export default async function HistoryPage({ params, searchParams }: Props) {
             </div>
             <div className="flex items-center gap-3">
               {index < versions.length - 1 ? (
-                <Link href={compareHref(slug, version.key)} className="text-xs font-semibold text-link underline underline-offset-2">
+                <HoverPrefetchLink href={compareHref(slug, version.key)} className="text-xs font-semibold text-link underline underline-offset-2">
                   Endringer
-                </Link>
+                </HoverPrefetchLink>
               ) : null}
-              <Link href={`?vis=${version.key}`} scroll={false} className="text-xs font-semibold text-link underline underline-offset-2">
+              <HoverPrefetchLink href={`?vis=${version.key}`} scroll={false} className="text-xs font-semibold text-link underline underline-offset-2">
                 Vis
-              </Link>
+              </HoverPrefetchLink>
               {version.restore === null || !editingAvailable ? null : <RestoreButton slug={slug} target={version.restore} label="Gjenopprett" />}
             </div>
           </li>

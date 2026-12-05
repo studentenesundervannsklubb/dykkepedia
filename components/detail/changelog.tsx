@@ -1,5 +1,6 @@
 import { ChevronDown, History } from "lucide-react";
 import Link from "next/link";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-parts";
 import { type Version, formatWhen, versionHref, wikiHref } from "@/lib/version";
 
@@ -51,9 +52,9 @@ export function Changelog({ slug, versions }: { slug: string; versions: Version[
           <li key={version.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-2.5">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Link href={versionHref(slug, versions, index)} className="font-semibold tabular text-link underline-offset-2 hover:underline">
+                <HoverPrefetchLink href={versionHref(slug, versions, index)} className="font-semibold tabular text-link underline-offset-2 hover:underline">
                   {formatWhen(version.at) || "Første versjon"}
-                </Link>
+                </HoverPrefetchLink>
                 <Who by={version.by} />
                 {version.source === "wiki" ? <OldWikiBadge /> : null}
                 {version.current ? <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Nå</span> : null}

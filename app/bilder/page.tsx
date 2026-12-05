@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer } from "@/components/footer";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MediaImage } from "@/components/media-image";
 import { getMediaIndex, pageTitle } from "@/lib/content/load";
 import { inlineText } from "@/lib/doc/model";
@@ -222,9 +223,9 @@ function PictureCard({ picture, place }: { picture: Picture; place: string | nul
         </a>
         <figcaption className="mt-1.5 line-clamp-2 break-words text-sm font-semibold leading-5 text-ink">
           {home ? (
-            <Link href={placeHref(home.slug)} className="text-ink no-underline hover:underline">
+            <HoverPrefetchLink href={placeHref(home.slug)} className="text-ink no-underline hover:underline">
               {placeName(home.slug)}
-            </Link>
+            </HoverPrefetchLink>
           ) : (
             file
           )}

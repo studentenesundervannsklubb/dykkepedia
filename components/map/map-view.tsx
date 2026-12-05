@@ -12,6 +12,7 @@ import { COUNTY_ORDER } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
 import { EntryPreview } from "@/components/entry-preview";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { DetailedFilters, KindChips } from "@/components/filter-controls";
 import { KindBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
@@ -154,7 +155,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
         <ul className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
           {inView.map((entry) => (
             <li key={entry.slug}>
-              <Link
+              <HoverPrefetchLink
                 href={`/wiki/${encodeURIComponent(entry.slug)}`}
                 onMouseEnter={() => hover(entry.slug)}
                 onMouseLeave={unhover}
@@ -170,7 +171,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
                   {[entry.region.municipality, entry.region.county].filter(Boolean).join(", ")}
                 </span>
                 <EntryMeta entry={entry} className="mt-1 text-xs" showTravel={false} />
-              </Link>
+              </HoverPrefetchLink>
             </li>
           ))}
           {bounds && inView.length === 0 ? <li className="px-2 py-6 text-sm text-muted-foreground">Ingen treff her. Zoom ut eller endre filtrene.</li> : null}
