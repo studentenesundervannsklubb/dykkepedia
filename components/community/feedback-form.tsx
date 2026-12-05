@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { formatPagePath } from "@/lib/format";
 
-/** The «Gi tilbakemelding» form. `page` is where the footer link was clicked; it goes along with the message. */
-export function FeedbackForm({ page, maxLength }: { page: string | null; maxLength: number }) {
+/**
+ * The «Gi tilbakemelding» form. `page` is where the link was clicked; it goes along with the message.
+ * In the popover (`components/feedback-popover.tsx`, `onClose` given) it is smaller, with an h2, and the
+ * page is named rather than linked, since the reader is on it; the thank-you closes the popover.
+ */
+export function FeedbackForm({ page, maxLength, onClose, onSent }: { page: string | null; maxLength: number; onClose?: () => void; onSent?: () => void }) {
   const ids = { body: useId(), email: useId(), emailHint: useId(), trap: useId() };
   const [body, setBody] = useState("");
   const [email, setEmail] = useState("");
@@ -14,6 +18,9 @@ export function FeedbackForm({ page, maxLength }: { page: string | null; maxLeng
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const thanks = useRef<HTMLHeadingElement>(null);
+  const inPopover = onClose !== undefined;
+  const Heading = inPopover ? "h2" : "h1";
+  const heading = `font-display font-bold tracking-tight text-ink ${inPopover ? "pr-8 text-xl" : "text-3xl"}`;
 
   useEffect(() => {
     if (sent) thanks.current?.focus();
@@ -33,6 +40,7 @@ export function FeedbackForm({ page, maxLength }: { page: string | null; maxLeng
       const data = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!response.ok || !data.ok) throw new Error(data.error ?? "Kunne ikke sende tilbakemeldingen.");
       setSent(true);
+      onSent?.();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Kunne ikke sende tilbakemeldingen.");
     } finally {
@@ -40,30 +48,38 @@ export function FeedbackForm({ page, maxLength }: { page: string | null; maxLeng
     }
   };
 
-  const back = page ? (
+  const back = !page ? null : inPopover ? (
+    <span className="font-semibold text-ink">{formatPagePath(page)}</span>
+  ) : (
     <Link href={page} className="font-semibold text-link underline">
       {formatPagePath(page)}
     </Link>
-  ) : null;
+  );
 
   if (sent) {
     return (
       <div>
-        <h1 ref={thanks} tabIndex={-1} className="font-display text-3xl font-bold tracking-tight text-ink focus:outline-none">
+        <Heading ref={thanks} tabIndex={-1} className={`${heading} focus:outline-none`}>
           Takk for tilbakemeldingen
-        </h1>
+        </Heading>
         <p className="mt-3 text-[15px] leading-7">Meldingen er sendt.</p>
-        <p className="mt-6 text-sm">{back ? <>Tilbake til {back}</> : <Link href="/" className="font-semibold text-link underline">Til kartet</Link>}</p>
+        {inPopover ? (
+          <button type="button" onClick={onClose} className="mt-5 h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            Lukk
+          </button>
+        ) : (
+          <p className="mt-6 text-sm">{back ? <>Tilbake til {back}</> : <Link href="/" className="font-semibold text-link underline">Til kartet</Link>}</p>
+        )}
       </div>
     );
   }
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Gi tilbakemelding</h1>
-      <p className="mt-2 text-muted-foreground">Fant du en feil, eller har du et forslag? Skriv det her.</p>
+      <Heading className={heading}>Gi tilbakemelding</Heading>
+      <p className={`mt-2 text-muted-foreground ${inPopover ? "text-sm" : ""}`}>Fant du en feil, eller har du et forslag? Skriv det her.</p>
 
-      <form onSubmit={send} className="mt-6 grid gap-4">
+      <form onSubmit={send} className={`grid gap-4 ${inPopover ? "mt-4" : "mt-6"}`}>
         {back ? <p className="text-sm text-muted-foreground">Sendes fra {back}</p> : null}
         <div className="grid gap-1">
           <label htmlFor={ids.body} className="text-sm font-semibold text-ink">
@@ -74,7 +90,7 @@ export function FeedbackForm({ page, maxLength }: { page: string | null; maxLeng
             value={body}
             onChange={(event) => setBody(event.target.value)}
             required
-            rows={6}
+            rows={inPopover ? 4 : 6}
             maxLength={maxLength}
             className="resize-y rounded-lg border border-border bg-card p-3 text-[15px] focus:border-ring focus:outline-none"
           />

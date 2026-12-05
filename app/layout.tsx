@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Sans } from "next/font/google";
 import { FeedbackButton } from "@/components/feedback-link";
+import { FeedbackPopover } from "@/components/feedback-popover";
 import { Lightbox } from "@/components/lightbox";
 import { SiteHeader } from "@/components/site-header";
 import { SiteLogo } from "@/components/site-logo";
+import { MAX_FEEDBACK_BODY } from "@/lib/feedback";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -37,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Lightbox />
         <FeedbackButton />
+        <FeedbackPopover maxLength={MAX_FEEDBACK_BODY} />
       </body>
     </html>
   );
