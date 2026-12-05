@@ -126,6 +126,8 @@ export function heroFit(image: Pick<ImageInfo, "width" | "height">): HeroFit {
 export function heroFrame(image: Pick<ImageInfo, "width" | "height">): {
   fit: HeroFit;
   figureClass: string;
+  /** A framed picture: the width it is shown at (CSS px). */
+  width?: number;
   figureStyle?: CSSProperties;
   boxClass: string;
   boxStyle?: CSSProperties;
@@ -153,6 +155,7 @@ export function heroFrame(image: Pick<ImageInfo, "width" | "height">): {
   return {
     fit: "framed",
     figureClass: "max-w-full shrink-0",
+    width,
     figureStyle: { width },
     boxClass: "relative block rounded-xl bg-card p-1.5 shadow-panel ring-1 ring-ink/5",
     imageClass: "block h-auto w-full rounded-lg bg-muted",

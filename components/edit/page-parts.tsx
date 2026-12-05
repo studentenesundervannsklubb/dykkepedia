@@ -65,7 +65,7 @@ export function HeroEditor() {
   const imageClass = cn(frame.imageClass, !kept && "opacity-30 grayscale");
   return (
     // A framed picture can be small; its caption field gets room of its own.
-    <figure className={frame.figureClass} style={frame.fit === "wide" ? undefined : { width: Math.max(Number(frame.figureStyle?.width ?? 0), 288) }}>
+    <figure className={frame.figureClass} style={frame.width ? { width: Math.max(frame.width, 288) } : undefined}>
       <div className={cn(frame.boxClass, frame.fit === "framed" && "max-w-full")} style={frame.fit === "wide" ? frame.boxStyle : frame.figureStyle}>
         {src ? (
           frame.fit === "wide" ? (
