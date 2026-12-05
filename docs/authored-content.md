@@ -88,6 +88,13 @@ Last reviewed: 2026-12-03 (after the release).
 - `components/edit/restore-button.tsx`: "Ja, gjenopprett", "Gjenoppretter …", and its error message.
 - `app/api/pages/[slug]/route.ts`: the save errors (too long, empty, not from the site, too many saves, stale version, not set up).
 
+### Feedback
+
+- `components/feedback-link.tsx`: the footer link "Gi tilbakemelding".
+- `components/community/feedback-form.tsx` (`/tilbakemelding`): the heading "Gi tilbakemelding", "Fant du en feil, eller har du et forslag? Skriv det her.", "Sendes fra {side}", the labels Melding and "E-post (valgfritt)", the privacy line "Brukes bare til å svare deg, og vises ikke for andre.", "Skjemaet trenger JavaScript for å sende.", the errors, and the thank-you: "Takk for tilbakemeldingen", "Meldingen er sendt.", "Tilbake til {side}" or "Til kartet". A page is named as in `formatPagePath` (`lib/format.ts`): a wiki page by its name, the front page "Kartet".
+- `components/community/feedback-moderation.tsx` (in `/moderering`): "Tilbakemeldinger", "Fra «Gi tilbakemelding». Bare du ser dem.", "Uten side", "Uten e-post", "Behandlet", "Merk som behandlet" and "Merk som ubehandlet"; `components/community/moderation.tsx` got the heading "Kommentarer" above the comments.
+- The API errors are in `lib/feedback.ts`, `app/api/tilbakemelding` and `app/api/moderering/tilbakemelding`.
+
 ### Other
 
 - `components/site-header.tsx`: the brand and the nav (Kart, Oversikt, Om).
