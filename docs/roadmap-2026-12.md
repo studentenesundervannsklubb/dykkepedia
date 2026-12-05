@@ -30,6 +30,9 @@ From the owner's review feedback and answers. This is the task list: done in thi
   Done means: every dropped fragment is either recovered into the page or listed as markup with no content; `bun run content:check` passes.
 - [ ] 13. A home for every picture (229 of 2,094 are used on no page): shown on the page an older version used it on, on the place its description or filename names (in the photo timeline, «Fra arkivet»), on user/discussion/project pages that use it, on the uploader's profile, and in a «Bildearkiv» of all pictures.
   Done means: every picture in `content/media.json` can be reached from the site.
+- [ ] 14. Drive time and walk from the road for places created or moved on the site (owner asked 2026-12-03; answered 2026-12-05: compute on save).
+  Done means: a place created on the live site shows drive time from the nearest towns like imported places do.
+- [ ] 15. Housekeeping (owner, 2026-12-05): Turso delete protection on `dykkepedia`; functions in Vercel's Dublin region next to Turso; «Sist oppdatert» everywhere instead of «Sist endret»; delete the old empty Vercel project `dykkepedia`. Keep «Dykkerulykke? Ring 113» in the footer.
 
 ## Decided 2026-12-05 (not to do now)
 

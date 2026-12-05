@@ -2,6 +2,8 @@
 
 Map and wiki of Norwegian dive sites, wrecks, clubs and shops, continuing the old dykkepedia.com. Next.js 16 (App Router), Turso (libSQL), deployed on Vercel. Everything readers see is in Norwegian (bokmål).
 
+This site is Dykkepedia: the next version of the wiki at dykkepedia.com, not a copy or a successor of someone else's site (owner, 2026-12-05). It tells its own history the way the old Om page told how Dykkepedia continued DIN. So no page cites dykkepedia.com as a source of its content, and the earlier wiki is «forrige versjon av Dykkepedia» (or by year), never «den gamle Dykkepedia» or an outside source. Naming dykkepedia.com as the earlier address in history is fine.
+
 ## Working with the owner
 
 - Ask the owner's questions up front, for a whole batch of work at once; then work through the batch on your own. The agreed batch, its decisions and what "done" means for each item are in `docs/roadmap-2026-12.md`: that file is the task list. Tick items off there as you finish them, and add work you discover.
