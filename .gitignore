@@ -54,10 +54,10 @@ auth-wal
 seed-turso.mjs
 .codex/
 
-# The standalone Dykkepedia database is intentionally versioned through Git LFS.
-!data/dykkepedia.sqlite
-
 # The old wiki archive (scripts/wiki/fetch.ts): text of every revision and the
 # files we lacked. Kept as a zip on a GitHub release (old-wiki-<date>), not in git.
 data/dykkepedia-com/files/
 data/dykkepedia-com/revisions.jsonl
+
+# Local backups and copies of the databases; the archive database is on the release archive-db-<date>.
+data/backups/

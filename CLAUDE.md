@@ -15,14 +15,14 @@ Map and wiki of Norwegian dive sites, wrecks, clubs and shops, continuing the ol
 ## Code and commits
 
 - Checks: `bun run typecheck`, `bun run lint`, `bun run test`, and `bun run content:check` when `content/` changes.
-- Commit by explicit path. `data/dykkepedia.sqlite` and `next-env.d.ts` often show as modified; leave them out unless the change is meant.
+- Commit by explicit path. `next-env.d.ts` often shows as modified; leave it out unless the change is meant.
 - Text written for the site (labels, hints, notices) is listed in `docs/authored-content.md`; keep it current. Page text belongs to its writers and is not listed.
 - The content licence (CC BY-NC-SA 3.0, as on dykkepedia.com) is in `lib/licence.ts`; reuse it, don't restate it.
 
 ## Data
 
 - Imported pages: `content/docs.json` (structured documents, `lib/doc/page-doc.ts`). Edits made on the site: the `revisions` table, laid on top at render time (`lib/content/live.ts`).
-- Pictures: bytes in the `media_files` table (local `data/dykkepedia.sqlite`, production Turso `dykkepedia`), index in `content/media.json`.
+- Pictures: bytes in the `media_files` table (production Turso `dykkepedia`; locally `data/dykkepedia.sqlite`, which is not in git: get it from the private GitHub release `archive-db-<date>` and unpack with `zstd -d --long=27`), index in `content/media.json`. Never commit a database or other large file; history was rewritten on 2026-12-05 to take the database out of Git LFS.
 - `data/` and `scripts/` are not deployed (`.vercelignore`); whatever the site reads at run time lives in `content/` or the database.
 - The old wiki is still online at dykkepedia.com. `bun scripts/wiki/fetch.ts` fetches what it has into `data/dykkepedia-com/`; the full archive is a zip on the private GitHub release `old-wiki-<date>` (`gh release download old-wiki-2026-12-05`).
 
