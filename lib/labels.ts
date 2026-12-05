@@ -40,6 +40,9 @@ export const TAG_LABEL: Record<Tag, string> = {
  * (Mal:Infoboks dykkested / vrak / flyvrak / klubb / butikk).
  */
 export const FIELD_LABEL: Record<string, string> = {
+  // Any infobox: the name it was headed with on the old wiki, kept when it says more than the page's title
+  navn: "Navn",
+  fax: "Faks",
   // Dive site
   nivå: "Nivå",
   tilgjengelighet: "Tilgjengelighet",
@@ -157,7 +160,6 @@ export const OPENING_HOURS_FIELDS = ["hverdager", "mandag", "tirsdag", "onsdag",
 
 /** Fields rendered by dedicated components rather than the generic fact list. */
 export const HANDLED_FIELDS = new Set([
-  "navn",
   "bilde",
   "bildetekst",
   "posisjon",
@@ -170,7 +172,6 @@ export const HANDLED_FIELDS = new Set([
   "besokadresse",
   "postadresse",
   "orgnr",
-  "fax",
   "twitter",
   "luft",
   "nitrox",

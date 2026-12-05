@@ -169,7 +169,7 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
   const excerpt = makeExcerpt(paragraphs);
 
   const facts: Fact[] = Object.entries(fields)
-    .filter(([key]) => !HANDLED_FIELDS.has(key))
+    .filter(([key, value]) => !HANDLED_FIELDS.has(key) && (key !== "navn" || namesMore(value, source.title)))
     .map(([key, value]) => ({ key, label: fieldLabel(key, kind), value: fieldInline(value) }))
     .filter((fact) => fact.value.length > 0 && !/^(ukjent|\?|-|n\/a)$/i.test(inlineText(fact.value)));
 
@@ -237,6 +237,13 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
 /** In the text where a picture the archive lacks stood: its caption, said to be about a missing picture. */
 export function missingPicture(caption: Inline[]): Block {
   return { type: "paragraph", content: [{ t: "em", c: [{ t: "text", v: "Bildet mangler: " }, ...caption] }] };
+}
+
+/** The infobox's name says more than the page's title: "D/S Lyngen" on Lyngen, "Focke-Wulf Fw 190" on Messerschmitt_(Lyngvær). */
+function namesMore(name: string, title: string): boolean {
+  const words = (text: string) => text.toLocaleLowerCase("nb-NO").match(/[\p{L}\p{N}]+/gu) ?? [];
+  const own = new Set(words(title));
+  return words(plainText(name)).some((word) => !own.has(word));
 }
 
 /** Two captions of one picture, the second on its own line unless the first already says it. */

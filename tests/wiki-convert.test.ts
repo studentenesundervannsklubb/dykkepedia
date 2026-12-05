@@ -38,7 +38,7 @@ describe("headings", () => {
   });
 });
 
-describe("pictures the archive lacks", () => {
+describe("pages built from the old wiki", () => {
   const ctx: PageContext = {
     resolvePage: () => null,
     resolveMedia: (file) => (file.startsWith("Har") ? `images/${file}` : null),
@@ -48,7 +48,7 @@ describe("pictures the archive lacks", () => {
   const lines = (blocks: Block[]) => blocks.flatMap((block) => (block.type === "paragraph" ? [inlineText(block.content)] : []));
   const intro = "Et langt avsnitt om stedet, lengre enn førti tegn, som blir sidens sammendrag.";
 
-  it("keep their captions, once per page, below the summary", () => {
+  it("keep the captions of pictures the archive lacks, once per page, below the summary", () => {
     const detail = build(
       `{{Infoboks dykkested\n|bilde=Mangler.jpg\n|bildetekst=Bratt vegg. Foto: Kari\n}}\n${intro}\n<gallery>\nMangler1.jpg|Foto: Ola\nMangler2.jpg|Foto: Ola\nHar.jpg|Torsk\n</gallery>\n== Dykking ==\n[[Fil:Mangler3.jpg|thumb|Foto: Ola]]\n[[Fil:Mangler4.jpg|thumb]]`
     );
@@ -57,6 +57,16 @@ describe("pictures the archive lacks", () => {
     // The picture shown at the top is the gallery's, with its own caption, not the missing one's.
     expect(detail.image?.src).toBe("images/Har.jpg");
     expect(detail.imageCaption && inlineText(detail.imageCaption)).toBe("Torsk");
+  });
+
+  it("keep the infobox's name when it says more than the title, and what a gas field says besides yes", () => {
+    const facts = (raw: string) => build(raw).facts.map((fact) => [fact.key, inlineText(fact.value)]);
+    expect(facts("{{Infoboks vrak\n|navn=D/S Sted\n|fax=12 34 56 78\n}}")).toEqual([
+      ["navn", "D/S Sted"],
+      ["fax", "12 34 56 78"],
+    ]);
+    expect(facts("{{Infoboks vrak\n|navn=sted\n}}")).toEqual([]);
+    expect(build("{{Infoboks klubb\n|luft=60kr pr fylling\n|nitrox=ja\n|luftbank=30.000\n}}").gas).toMatchObject({ air: true, nitrox: true, notes: "Luft: 60kr pr fylling. Luftbank: 30.000" });
   });
 
   it("join a picture's two captions when the infobox and the text both have one", () => {
