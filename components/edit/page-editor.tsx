@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import type { EntryDetail, ImageInfo } from "@/lib/content/types";
 import { type Draft, finishEditing, startEditing } from "@/lib/doc/edit-state";
 import { type PageDoc, SECTION_OUTLINES } from "@/lib/doc/page-doc";
+import { SITE_LICENCE } from "@/lib/licence";
 import { cn } from "@/lib/utils";
 import { ArticleView } from "@/components/detail/article-view";
 import { EntryView } from "@/components/detail/entry-view";
@@ -291,6 +292,13 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
             {status.kind === "busy" && status.action === "save" ? "Lagrer …" : creating ? "Lag siden" : "Lagre"}
           </button>
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Når du lagrer, publiseres bidraget under{" "}
+          <a href={SITE_LICENCE.url} target="_blank" rel="noopener noreferrer" className="underline">
+            {SITE_LICENCE.short}
+          </a>
+          , som resten av Dykkepedia.
+        </p>
         {!canSave ? <p className="mt-2 text-sm text-danger-ink">Lagring er ikke satt opp på denne serveren.</p> : null}
         {problem && dirty ? <p className="mt-2 text-sm text-danger-ink">{problem}</p> : null}
         {status.kind === "error" ? (

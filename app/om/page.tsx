@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, LEVEL_ORDER } from "@/lib/cmas";
+import { SITE_LICENCE } from "@/lib/licence";
 import { Footer } from "@/components/footer";
 import { LevelBadge } from "@/components/ui";
 
@@ -24,6 +25,19 @@ const CC_BY = (
 );
 
 const SOURCES: Array<{ name: string; href: string; use: string; licence: ReactNode }> = [
+  {
+    name: "Dykkepedia",
+    href: "#lisens",
+    use: "Tekst og bilder på sidene, fra dykkepedia.com og lagt til her",
+    licence: (
+      <>
+        <a href={SITE_LICENCE.url} className="underline">
+          {SITE_LICENCE.short}
+        </a>
+        , med mindre annet er angitt
+      </>
+    ),
+  },
   { name: "MET Norway", href: "https://api.met.no/", use: "Værvarsel og havvarsel", licence: CC_BY },
   { name: "Kartverket", href: "https://www.kartverket.no/", use: "Tidevann, vannstand og sjødybder", licence: CC_BY },
   { name: "Geonorge", href: "https://ws.geonorge.no/kommuneinfo/v1/", use: "Kommune og fylke", licence: CC_BY },
@@ -97,6 +111,14 @@ export default function AboutPage() {
           </Section>
 
           <Section id="kilder" title="Data og lisenser">
+            <p id="lisens" className="scroll-mt-20">
+              Tekst og bilder på Dykkepedia er tilgjengelig under{" "}
+              <a href={SITE_LICENCE.url} className="underline">
+                {SITE_LICENCE.name}
+              </a>{" "}
+              ({SITE_LICENCE.short}), med mindre annet er angitt. Det var lisensen på dykkepedia.com, og den gjelder også det som legges til her. Et bilde kan ha egne vilkår; de
+              står da ved bildet.
+            </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
                 <thead>

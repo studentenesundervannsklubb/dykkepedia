@@ -14,7 +14,8 @@ Last reviewed: 2026-12-03 (after the release).
 
 - Intro: the owner's text inviting divers to share what they know ("Vi håper at engasjerte dykkere …").
 - Nivåer: one row per level. The level names, depth limits and descriptions come from the wiki's own level category pages. Two parts are authored: the CMAS equivalents "CMAS ★ (P1)", "CMAS ★★ (P2)" and "CMAS ★★★ (P3)" (NDF's course names), and the name "Nivå 3 og opp" (the owner's choice).
-- Data og lisenser: the source, use and licence table.
+- Data og lisenser: the source, use and licence table. Its first row is Dykkepedia itself (text and pictures, CC BY-NC-SA 3.0 "med mindre annet er angitt"), with a paragraph above the table (`#lisens`). The licence is the one dykkepedia.com stated in its footer in 2021; it is defined once in `lib/licence.ts`.
+- The footer line "Innholdet er tilgjengelig under CC BY-NC-SA 3.0, med mindre annet er angitt." and the editor's note under the save button ("Når du lagrer, publiseres bidraget under CC BY-NC-SA 3.0, som resten av Dykkepedia.").
 - Kontakt oss: the owner's list, as given: NDF sentralbord and NDF epost, and the webmaster's phone and e-mail. The e-mail addresses stay written out ("[@]").
 
 ### Place pages (`components/detail/entry-view.tsx`)

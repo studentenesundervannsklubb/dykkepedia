@@ -1,5 +1,6 @@
 import { Phone } from "lucide-react";
 import Link from "next/link";
+import { SITE_LICENCE } from "@/lib/licence";
 
 export function Footer() {
   return (
@@ -15,9 +16,18 @@ export function Footer() {
             </a>
           </p>
         </div>
-        <p className="max-w-xs leading-6 text-muted-foreground">
-          Kart © OpenStreetMap. Sjødybder og tidevann: Kartverket. Vær og hav: MET Norway, Open-Meteo. <Link href="/om#kilder" className="underline">Lisenser</Link>
-        </p>
+        <div className="max-w-sm space-y-2 leading-6 text-muted-foreground">
+          <p>
+            Innholdet er tilgjengelig under{" "}
+            <a href={SITE_LICENCE.url} className="underline">
+              {SITE_LICENCE.short}
+            </a>
+            , med mindre annet er angitt.
+          </p>
+          <p>
+            Kart © OpenStreetMap. Sjødybder og tidevann: Kartverket. Vær og hav: MET Norway, Open-Meteo. <Link href="/om#kilder" className="underline">Lisenser</Link>
+          </p>
+        </div>
       </div>
     </footer>
   );
