@@ -256,7 +256,7 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
   return (
     <EditProvider value={context}>
       <PictureUploadProvider upload={pictures.upload}>
-        <div className="sticky top-[var(--header-h)] z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur" data-edit-tools>
+        <div className="sticky top-[var(--sticky-top)] z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur" data-edit-tools>
           <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6">
             {onBack ? (
               <button type="button" onClick={onBack} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-muted" aria-label="Endre navn, type eller posisjon" title="Endre navn, type eller posisjon">

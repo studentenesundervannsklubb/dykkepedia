@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, IBM_Plex_Sans } from "next/font/google";
 import { FeedbackButton } from "@/components/feedback-link";
 import { FeedbackPopover } from "@/components/feedback-popover";
 import { Lightbox } from "@/components/lightbox";
+import { PageScroll } from "@/components/page-scroll";
 import { SiteHeader } from "@/components/site-header";
 import { SiteLogo } from "@/components/site-logo";
 import { MAX_FEEDBACK_BODY } from "@/lib/feedback";
@@ -23,10 +24,12 @@ export const viewport: Viewport = {
 };
 
 /**
- * Marks the page when the browser's scrollbars take a strip of their own rather than float over it (app/globals.css,
- * `data-scrollbars`). Runs before the page is drawn, so the scrollbar doesn't change under the reader.
+ * Marks the page when the browser's scrollbars take a strip of their own rather than float over it: there the page
+ * below the header scrolls by itself (`[data-page]`, app/globals.css), so the scrollbar starts under the header, and
+ * `--scrollbar-w` is the strip's width, for what floats at the right edge (components/feedback-link.tsx). Runs before
+ * the page is drawn, so the layout doesn't change under the reader.
  */
-const SCROLLBAR_PROBE = `(()=>{const d=document.createElement("div");d.style.cssText="position:absolute;top:-200px;width:100px;height:100px;overflow:scroll";document.documentElement.appendChild(d);if(d.offsetWidth>d.clientWidth)document.documentElement.dataset.scrollbars="classic";d.remove()})()`;
+const SCROLLBAR_PROBE = `(()=>{const h=document.documentElement,d=document.createElement("div");d.style.cssText="position:absolute;top:-200px;width:100px;height:100px;overflow:scroll";h.appendChild(d);const w=d.offsetWidth-d.clientWidth;if(w>0){h.dataset.scrollbars="classic";h.style.setProperty("--scrollbar-w",w+"px")}d.remove()})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -36,10 +39,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         <SiteHeader logo={<SiteLogo />} />
-        {children}
+        <div data-page>{children}</div>
         <Lightbox />
         <FeedbackButton />
         <FeedbackPopover maxLength={MAX_FEEDBACK_BODY} />
+        <PageScroll />
       </body>
     </html>
   );

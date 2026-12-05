@@ -12,6 +12,7 @@ import { KIND_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/components/ui";
 import { PageEditor } from "@/components/edit/page-editor";
+import { pageScroller } from "@/components/page-scroll";
 import type { PageTitle } from "@/components/edit/toolbar";
 
 const PositionMap = dynamic(() => import("@/components/edit/position-map"), {
@@ -105,7 +106,7 @@ export function NewPage({ places, titles, canSave, initial }: { places: KnownPla
         titles={titles}
         onBack={() => {
           setDoc(null);
-          window.scrollTo({ top: 0 });
+          pageScroller().scrollTo({ top: 0 });
         }}
       />
     );
@@ -132,7 +133,7 @@ export function NewPage({ places, titles, canSave, initial }: { places: KnownPla
     const next = newDoc(kind, name);
     if (place && position) next.fields = { ...next.fields, lat: position.lat, lon: position.lon };
     setDoc(next);
-    window.scrollTo({ top: 0 });
+    pageScroller().scrollTo({ top: 0 });
   };
 
   return (
