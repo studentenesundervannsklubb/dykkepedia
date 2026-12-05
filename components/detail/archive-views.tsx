@@ -3,7 +3,6 @@
  * contributor's profile (/wiki/Bruker:Name) and the project pages shown
  * (/wiki/Dykkepedia:Om and three more). Server components.
  */
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ImageInfo } from "@/lib/content/types";
 import { type ArchivedPage, type PersonRecord, SHOW_USER_PAGE_TEXT, editedPage } from "@/lib/content/archive";
@@ -16,6 +15,7 @@ import { mediaKey } from "@/lib/utils";
 import { wikiHref } from "@/lib/wiki-namespaces";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
 import { Breadcrumbs, HeroImage } from "@/components/detail/parts";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MediaImage } from "@/components/media-image";
 
 const day = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -173,7 +173,7 @@ export function ProfileView({ slug, person }: { slug: string; person: PersonReco
                 render={([page, date, comment], index) => {
                   const [title, ns] = editedPage(page) ?? ["", 0];
                   const target = oldPageSlug(title, ns);
-                  return <Row key={index} date={date} note={comment} title={target ? <Link href={wikiHref(target)} className="text-link underline underline-offset-2">{title}</Link> : title} />;
+                  return <Row key={index} date={date} note={comment} title={target ? <HoverPrefetchLink href={wikiHref(target)} className="text-link underline underline-offset-2">{title}</HoverPrefetchLink> : title} />;
                 }}
               />
             </div>

@@ -1,11 +1,11 @@
 "use client";
 
 import { MapPin, Map as MapIcon, Search, X } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { KIND_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { KindIcon } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
 import { showOnMap } from "@/components/map/layers";
@@ -187,7 +187,7 @@ export function SiteSearch({ className }: { className?: string }) {
                 onPointerEnter={() => setActive(index)}
                 className={cn("flex items-center gap-1 pr-2", index === active && "bg-muted")}
               >
-                <Link
+                <HoverPrefetchLink
                   href={`/wiki/${encodeURIComponent(item.page.slug)}`}
                   tabIndex={-1}
                   onPointerDown={(event) => event.preventDefault()}
@@ -199,7 +199,7 @@ export function SiteSearch({ className }: { className?: string }) {
                     <span className="block truncate text-sm font-semibold text-ink">{item.page.title}</span>
                     <span className="block truncate text-xs text-muted-foreground">{[KIND_LABEL[item.page.kind], item.page.place].filter(Boolean).join(" · ")}</span>
                   </span>
-                </Link>
+                </HoverPrefetchLink>
                 {item.page.lat !== null && item.page.lon !== null ? (
                   <button
                     type="button"

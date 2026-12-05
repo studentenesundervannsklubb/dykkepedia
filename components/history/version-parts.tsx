@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { cn } from "@/lib/utils";
 import { type Person, wikiHref } from "@/lib/version";
 
@@ -6,9 +6,9 @@ import { type Person, wikiHref } from "@/lib/version";
 export function Who({ by, className }: { by: Person | null; className?: string }) {
   if (!by) return <span className={cn("text-muted-foreground", className)}>anonym</span>;
   return (
-    <Link href={wikiHref(by.slug)} className={cn("text-link hover:underline", className)}>
+    <HoverPrefetchLink href={wikiHref(by.slug)} className={cn("text-link hover:underline", className)}>
       {by.name}
-    </Link>
+    </HoverPrefetchLink>
   );
 }
 
