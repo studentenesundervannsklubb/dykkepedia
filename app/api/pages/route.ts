@@ -14,7 +14,7 @@ import { buildFromDoc, newDoc } from "@/lib/doc/page-doc";
 import { InvalidDoc, validateDoc } from "@/lib/doc/validate";
 import { clientAddress, fail, rateLimited, readJson, sameOrigin } from "@/lib/guards";
 import { pageResolver, revalidatePage } from "@/lib/page-saves";
-import { withRegion } from "@/lib/region";
+import { withPlaceFacts } from "@/lib/place-facts";
 import { MAX_COMMENT_LENGTH, MAX_DOC_LENGTH, SlugTakenError, StaleEditError, editingAvailable, saveRevision } from "@/lib/revisions";
 import type { PageKind } from "@/lib/content/types";
 
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 
   const comment = typeof body.comment === "string" && body.comment.trim() ? body.comment.trim().slice(0, MAX_COMMENT_LENGTH) : null;
   try {
-    await saveRevision({ slug, doc, comment, parentId: null, create: true, prepare: withRegion });
+    await saveRevision({ slug, doc, comment, parentId: null, create: true, prepare: withPlaceFacts(null) });
     revalidatePage(slug);
     return NextResponse.json({ slug });
   } catch (error) {

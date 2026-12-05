@@ -15,7 +15,7 @@ import { buildFromDoc } from "@/lib/doc/page-doc";
 import { InvalidDoc, validateDoc } from "@/lib/doc/validate";
 import { clientAddress, fail, rateLimited, readJson, sameOrigin } from "@/lib/guards";
 import { pageResolver, revalidatePage } from "@/lib/page-saves";
-import { withRegion } from "@/lib/region";
+import { withPlaceFacts } from "@/lib/place-facts";
 import { MAX_COMMENT_LENGTH, MAX_DOC_LENGTH, StaleEditError, editingAvailable, revisionDoc, saveRevision } from "@/lib/revisions";
 
 type Body = { doc?: unknown; comment?: unknown; parent?: unknown; preview?: unknown; restore?: unknown; website?: unknown };
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   try {
-    const { id } = await saveRevision({ slug, doc, comment, parentId: parent, prepare: withRegion });
+    const { id } = await saveRevision({ slug, doc, comment, parentId: parent, prepare: withPlaceFacts(live.entry) });
     revalidatePage(slug);
     return NextResponse.json({ id });
   } catch (error) {

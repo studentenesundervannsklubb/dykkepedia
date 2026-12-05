@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLivePage } from "@/lib/content/live";
 import { validCoordinates } from "@/lib/geo";
+import { ROUTING_URL, ROUTING_USER_AGENT } from "@/lib/place-facts";
 
 /**
  * Driving time from the visitor's position to a site, on request only.
@@ -10,9 +11,6 @@ import { validCoordinates } from "@/lib/geo";
  * ROUTING_URL selects the OSRM instance; the public demo server is meant for
  * light use, so run your own instance if traffic grows.
  */
-const ROUTING_URL = (process.env.ROUTING_URL ?? "https://router.project-osrm.org").replace(/\/$/, "");
-// Deliberately not MET_USER_AGENT: that one carries the owner's contact address, which the routing server does not need.
-const USER_AGENT = process.env.ROUTING_USER_AGENT ?? "dykkepedia/1.0";
 
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("to") ?? "";
@@ -27,7 +25,7 @@ export async function GET(request: NextRequest) {
   const url = `${ROUTING_URL}/route/v1/driving/${lon},${lat};${entry.lon.toFixed(6)},${entry.lat.toFixed(6)}?overview=false&alternatives=false`;
   try {
     const response = await fetch(url, {
-      headers: { "user-agent": USER_AGENT },
+      headers: { "user-agent": ROUTING_USER_AGENT },
       next: { revalidate: 86400 },
       signal: AbortSignal.timeout(8000),
     });

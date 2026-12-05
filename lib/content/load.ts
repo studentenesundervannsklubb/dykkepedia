@@ -80,9 +80,19 @@ function withEnrichment(entry: EntrySummary, enrichment: Record<string, Enrichme
   return { ...entry, region: extra.region, travel: extra.travel };
 }
 
-/** Add county and drive time to an entry built after the content build (an edit). */
+/**
+ * Add county and drive time to an entry built after the content build (an
+ * edit). An entry at a position the build has not covered keeps its own,
+ * looked up when it was saved (`lib/place-facts.ts`).
+ */
 export function enrichEntry(entry: EntrySummary): EntrySummary {
   return withEnrichment(entry, load().enrichment);
+}
+
+/** Whether content/enrichment.json has this entry at its present position. */
+export function enrichmentCovers(entry: Pick<EntrySummary, "slug" | "lat" | "lon">): boolean {
+  const extra = load().enrichment[entry.slug];
+  return Boolean(extra) && extra.lat === entry.lat && extra.lon === entry.lon;
 }
 
 /** Slug for a page title or link target, following redirects; null for missing pages. */

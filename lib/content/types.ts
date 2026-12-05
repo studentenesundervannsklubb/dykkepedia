@@ -107,9 +107,18 @@ export type EntrySummary = {
   tags: Tag[];
   categories: string[];
   updatedAt: string | null;
-  /** Filled from content/enrichment.json at load time. */
+  /**
+   * From content/enrichment.json at load time; for a place created or moved
+   * on the site, looked up when it was saved (`lib/place-facts.ts`).
+   */
   region: Region;
   travel: Travel | null;
+  /**
+   * Saved on the site: drive time was looked up for this position, so a null
+   * `travel` means no route or no road within reach. Missing when the lookup
+   * failed or was never made; the next save tries again.
+   */
+  travelChecked?: boolean;
 };
 
 export type WreckFacts = {
