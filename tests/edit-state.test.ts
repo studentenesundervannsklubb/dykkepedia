@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { factHidden, factKey, finishEditing, parseNumber, startEditing, videoFromUrl } from "@/lib/doc/edit-state";
+import { factHidden, factKey, finishEditing, newFactRowId, parseNumber, startEditing, videoFromUrl } from "@/lib/doc/edit-state";
 import { newDoc } from "@/lib/doc/page-doc";
 
 describe("parseNumber", () => {
@@ -46,5 +46,26 @@ describe("startEditing and finishEditing", () => {
     const doc = newDoc("dive_site", "Testodden");
     const { draft, initial } = startEditing(doc);
     expect(finishEditing(doc, draft, (key) => initial.get(key))).toEqual(doc);
+  });
+});
+
+describe("fact row ids", () => {
+  it("are the same every time a page is opened, and unique when a key repeats", () => {
+    const doc = newDoc("wreck", "Testvraket");
+    doc.fields.facts = [
+      { key: "type", label: "Type", value: [{ t: "text", v: "Lasteskip" }] },
+      { key: "egen", label: "Egen", value: [{ t: "text", v: "a" }] },
+      { key: "egen", label: "Egen", value: [{ t: "text", v: "b" }] },
+    ];
+    const first = startEditing(doc).draft.facts.map((fact) => fact.id);
+    expect(first).toEqual(["k:type", "k:egen", "k:egen#2"]);
+    expect(startEditing(doc).draft.facts.map((fact) => fact.id)).toEqual(first);
+    const { draft, initial } = startEditing(doc);
+    expect(finishEditing(doc, draft, (key) => initial.get(key))).toEqual(doc);
+  });
+  it("never collide for rows added while editing", () => {
+    const ids = new Set(Array.from({ length: 50 }, () => newFactRowId()));
+    expect(ids.size).toBe(50);
+    expect([...ids].every((id) => id.startsWith("n:"))).toBe(true);
   });
 });
