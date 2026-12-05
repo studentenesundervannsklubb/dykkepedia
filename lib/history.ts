@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getImportedDoc, pageTitle } from "@/lib/content/load";
+import { resolveInNamespace } from "@/lib/content/namespaces";
 import { db } from "@/lib/db";
 import type { PageDoc } from "@/lib/doc/page-doc";
 import { revisionDoc } from "@/lib/revisions";
@@ -130,12 +131,15 @@ function allOldChanges(): Change[] {
   if (oldChanges) return oldChanges;
   const list: Change[] = [];
   for (const [slug, history] of Object.entries(oldWikiHistories())) {
+    // A discussion is listed only when the site shows it; one kept at an old address links to where it is now.
+    const shownAt = slug.startsWith("Diskusjon:") ? resolveInNamespace(slug) : slug;
+    if (!shownAt) continue;
     const title = pageTitle(slug) ?? slug.replaceAll("_", " ");
     history.revisions.forEach((revision, index) => {
       // The base is the imported version; the oldest has nothing before it to compare with.
       const key = revision.id === history.base ? "import" : `w${revision.id}`;
       const first = index === history.revisions.length - 1;
-      const href = first ? `${wikiHref(slug)}/historikk?vis=${key}` : compareHref(slug, key);
+      const href = shownAt !== slug ? wikiHref(shownAt) : first ? `${wikiHref(slug)}/historikk?vis=${key}` : compareHref(slug, key);
       list.push({ slug, title, key, source: "wiki", at: revision.at, by: revision.by ?? null, comment: revision.comment ?? null, delta: revision.delta ?? null, href, first });
     });
   }
