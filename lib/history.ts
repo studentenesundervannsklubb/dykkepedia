@@ -12,11 +12,11 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { getImportedDoc } from "@/lib/content/load";
+import { getImportedDoc, pageTitle } from "@/lib/content/load";
 import { db } from "@/lib/db";
 import type { PageDoc } from "@/lib/doc/page-doc";
 import { revisionDoc } from "@/lib/revisions";
-import type { Person, Version } from "@/lib/version";
+import { type Person, type Version, compareHref, wikiHref } from "@/lib/version";
 
 /** One old-wiki revision, as content/archive/history.json holds it. */
 export type OldRevision = { id: number; at: string; by?: Person; comment?: string; size: number; delta?: number; minor?: true };
@@ -111,4 +111,81 @@ export async function versionDoc(slug: string, key: string): Promise<PageDoc | n
     return docs && key.slice(1) in docs ? docs[key.slice(1)] : undefined;
   }
   return undefined;
+}
+
+/* Siste endringer -------------------------------------------------------------- */
+
+/** One change anywhere on the site, for Siste endringer. */
+export type Change = Omit<Version, "restore" | "current"> & {
+  slug: string;
+  title: string;
+  /** What it changed, or the version itself when it is the page's first. */
+  href: string;
+  first: boolean;
+};
+
+let oldChanges: Change[] | null = null;
+/** Every old-wiki revision of every page, newest first. */
+function allOldChanges(): Change[] {
+  if (oldChanges) return oldChanges;
+  const list: Change[] = [];
+  for (const [slug, history] of Object.entries(oldWikiHistories())) {
+    const title = pageTitle(slug) ?? slug.replaceAll("_", " ");
+    history.revisions.forEach((revision, index) => {
+      // The base is the imported version; the oldest has nothing before it to compare with.
+      const key = revision.id === history.base ? "import" : `w${revision.id}`;
+      const first = index === history.revisions.length - 1;
+      const href = first ? `${wikiHref(slug)}/historikk?vis=${key}` : compareHref(slug, key);
+      list.push({ slug, title, key, source: "wiki", at: revision.at, by: revision.by ?? null, comment: revision.comment ?? null, delta: revision.delta ?? null, href, first });
+    });
+  }
+  oldChanges = list.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+  return oldChanges;
+}
+
+/**
+ * Page `page` (1-based) of every change on the site, newest first: the
+ * versions saved here and, by date, the old wiki's.
+ */
+export async function recentChanges(page: number, perPage: number): Promise<{ changes: Change[]; total: number }> {
+  const client = await db();
+  const old = allOldChanges();
+  const siteCount = Number((await client.execute("select count(*) as n from revisions")).rows[0]?.n ?? 0);
+  const result = await client.execute({
+    sql: `select id, slug, comment, created_at, length(raw_text) as size, substr(raw_text, 1, 1) = '{' as is_doc,
+            lag(id) over w as before_id, lag(length(raw_text)) over w as before_size, lag(substr(raw_text, 1, 1) = '{') over w as before_doc
+          from revisions window w as (partition by slug order by id) order by id desc limit ?`,
+    args: [page * perPage],
+  });
+  const site: Change[] = result.rows.map((row) => {
+    const slug = String(row.slug);
+    const imported = getImportedDoc(slug);
+    const first = row.before_id === null;
+    let delta: number | null = null;
+    if (row.is_doc && !first && row.before_doc) delta = Number(row.size) - Number(row.before_size);
+    else if (row.is_doc && first && imported) delta = Number(row.size) - JSON.stringify(imported.doc).length;
+    const key = String(row.id);
+    return {
+      slug,
+      title: pageTitle(slug) ?? slug.replaceAll("_", " "),
+      key,
+      source: "site",
+      at: String(row.created_at),
+      by: null,
+      comment: (row.comment as string | null) ?? (first && !imported ? "Siden ble opprettet" : null),
+      delta,
+      href: first && !imported ? `${wikiHref(slug)}/historikk?vis=${key}` : compareHref(slug, key),
+      first: first && !imported,
+    };
+  });
+
+  // Both lists are newest first: merge them as far as this page reaches.
+  const merged: Change[] = [];
+  let i = 0;
+  let j = 0;
+  while (merged.length < page * perPage && (i < site.length || j < old.length)) {
+    if (j >= old.length || (i < site.length && (site[i].at ?? "") >= (old[j].at ?? ""))) merged.push(site[i++]);
+    else merged.push(old[j++]);
+  }
+  return { changes: merged.slice((page - 1) * perPage), total: siteCount + old.length };
 }

@@ -15,6 +15,11 @@ export function Footer() {
               113
             </a>
           </p>
+          <p>
+            <Link href="/siste-endringer" className="text-muted-foreground underline">
+              Siste endringer
+            </Link>
+          </p>
         </div>
         <div className="max-w-sm space-y-2 leading-6 text-muted-foreground">
           <p>

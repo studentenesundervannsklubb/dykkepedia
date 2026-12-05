@@ -11,6 +11,8 @@ describe("cleanComment", () => {
       "Tilbakestilte endring av anonym (diskusjon)"
     );
     expect(cleanComment("Endret av 2001:db8::1 kl. 10:30:00")).toBe("Endret av anonym kl. 10:30:00");
+    expect(cleanComment("Ny side: {{Infoboks dykkested | navn = Vannledningen }} thumb|right")).toBe("Ny side");
+    expect(cleanComment("Ny side: Usikker om denne fortsatt eksisterer.")).toBe("Ny side: Usikker om denne fortsatt eksisterer.");
     expect(cleanComment("")).toBeNull();
   });
 });
