@@ -21,13 +21,20 @@ separately.
   and IPv6 addresses; e-mail addresses, also written as «[@]» or «(at)»;
   Norwegian phone numbers; and service identifiers (Turso database URLs and
   tokens, Vercel project and team ids, GitHub, AWS and API key shapes, JWTs).
-- Read: all 34 user pages in `content/archive/people.json`; the contact
-  fields and body text of every page in `content/docs.json`,
-  `content/archive/old-versions.json` and `content/archive/talk.json`; the
-  camera metadata in `data/dykkepedia-com/images.json`; every file in
-  `docs/`; commit authors and messages.
-- Not checked: the picture bytes in the database (not in git), and anything
-  kept on GitHub's side (releases, issues, pull request refs, forks).
+- Read in full: all 34 user pages in `content/archive/people.json`, and the
+  notes in `docs/` that deal with people and data (`roadmap-2026-12.md`,
+  `old-wiki-sync.md`, `talk-and-profiles.md`, `picture-facts.md`).
+- Scanned, with every match read: the contact fields and body text of every
+  page in `content/docs.json`, `content/archive/old-versions.json` and
+  `content/archive/talk.json` (addresses and numbers), the edit summaries in
+  `content/archive/` (birth and residence details), the camera metadata in
+  `data/dykkepedia-com/images.json`, every file in `docs/` (names, e-mail
+  addresses, tokens, paths), and commit authors and messages.
+- Not checked: the picture bytes in the database (not in git); anything kept
+  on GitHub's side (releases, issues, pull request refs, forks); and the text
+  of the 53 archived discussions for statements about people, beyond the scans
+  above (they are on the live site, as on the earlier version).
+- Commit ids below are those before the history rewrite of item 22.
 
 ## Summary
 
@@ -85,6 +92,13 @@ needs the owner's yes. Then: check that the archive zip has the six files,
 `.gitignore`, update that decision, and drop both folders from every commit
 in the rewrite (for example
 `git filter-repo --invert-paths --path data/dykkepedia-com/ --path data/dykkepedia-com-2026-12-05/`).
+
+Keep a `data/` folder in fresh clones when doing so (a tracked
+`data/.gitkeep`, or `lib/db.ts` creating the folder): these files are the
+only tracked thing in `data/`, and without the folder the local edits
+database cannot be created (libsql answers "Unable to open connection to
+local database data/edits.sqlite: 14"), so the site would no longer run from
+a fresh clone without settings, as `README.md` says it does.
 
 ### 2. Archive data in the tests
 
@@ -272,8 +286,9 @@ addresses, no phone numbers.
 
 ### 15. Internal notes in `docs/`
 
-All 16 files were read for tokens, private e-mail addresses and statements
-about people; nothing beyond finding 8. The notes speak of "the owner" and
+All 16 files were searched for tokens, private e-mail addresses, names and
+paths, and the four that deal with people and data read in full; nothing
+beyond finding 8. The notes speak of "the owner" and
 record the owner's decisions; the Turso and Vercel project names and the live
 address are fine to publish.
 
