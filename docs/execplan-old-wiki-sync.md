@@ -1,6 +1,6 @@
 # Bring everything from the old dykkepedia.com across, and keep it in step until the switch
 
-This ExecPlan is a living document. The sections `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to date as work proceeds. It is maintained in accordance with `PLANS.MD` at the repository root.
+A living document: progress, discoveries and decisions are kept up to date as the work goes.
 
 
 ## Purpose / Big Picture
