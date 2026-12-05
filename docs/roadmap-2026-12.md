@@ -26,9 +26,9 @@ From the owner's review feedback and answers. This is the task list: done in thi
   Done means: feedback sent from any page on the live site shows up in /moderering and can be marked handled.
 - [x] 11. «Siste endringer» (owner, 2026-12-05): a public page of every change across the site, newest first, this site's saves and then the old wiki's edits, each linked to its diff.
   Done means: an edit saved on the live site appears at the top within a minute, and the old wiki's edits can be paged through.
-- [ ] 12. Recover text the converter dropped from imported pages (owner: "lose nothing"). About 130 pages kept under 90% of their old text and 18 under 70%; some dropped headings carried photo credits.
+- [x] 12. Recover text the converter dropped from imported pages (owner: "lose nothing"). About 130 pages kept under 90% of their old text and 18 under 70%; some dropped headings carried photo credits.
   Done means: every dropped fragment is either recovered into the page or listed as markup with no content; `bun run content:check` passes.
-  Status 2026-12-05: merged and live (map markers, headings, missing-picture captions, navn/fax/gas notes; `docs/wiki-coverage.md`). Left: 113 pictures on 71 pages lost to decomposed (NFD) file names and stray U+200E marks; being fixed.
+  Status 2026-12-05: merged and live (map markers, headings, missing-picture captions, navn/fax/gas notes; `docs/wiki-coverage.md`). Second round (live, ed199bc): 112 of the 113 pictures lost to decomposed (NFD) file names and stray direction marks are back on 71 pages; the last was a link, not a picture, on the old wiki too. Left: 9 «Bildet mangler» lines on 5 pages whose files the archive doesn't have under any spelling (`docs/wiki-coverage.md`).
 - [x] 13. A home for every picture (229 of 2,094 are used on no page): shown on the page an older version used it on, on the place its description or filename names (in the photo timeline, «Fra arkivet»), on user/discussion/project pages that use it, on the uploader's profile, and in a «Bildearkiv» of all pictures.
   Done means: every picture in `content/media.json` can be reached from the site.
 - [x] 14. Drive time and walk from the road for places created or moved on the site (owner asked 2026-12-03; answered 2026-12-05: compute on save).
