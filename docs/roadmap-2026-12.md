@@ -22,6 +22,8 @@ From the owner's review feedback and answers. This is the task list: done in thi
   Done means: a phone photo can be checked in on the live site, shows upright in the timeline with its date, and disappears (bytes included) when hidden.
 - [ ] 9. Visual editor: edit on the page itself (the reading layout becomes the editor: text in place, facts edited where they stand in the sidebar), replacing the facts form. Adding new pictures into a page's text and gallery uses the same upload as check-ins. The document model, `lib/doc/validate.ts`, the save API and the round-trip check stay.
   Done means: every page can be edited in place and saved; `bun run content:check` still passes for all pages.
+- [ ] 10. Feedback form (owner's yes, 2026-12-05): «Gi tilbakemelding» in the footer of every page; message, optional e-mail for a reply, the page it came from; stored in a `feedback` table and read in /moderering; same spam guards as comments; the site sends no e-mail.
+  Done means: feedback sent from any page on the live site shows up in /moderering and can be marked handled.
 
 ## Found on the way
 
