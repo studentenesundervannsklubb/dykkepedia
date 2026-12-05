@@ -18,6 +18,10 @@
  *   runs.jsonl       one line per run: when, and what was new
  *
  * One request a second. Nothing here changes the archive database.
+ *
+ * None of it is in git (personal data: IP addresses, accounts, photographers' contacts; docs/old-wiki-sync.md).
+ * Maintainers get the archive as it was fetched on 2026-12-05 with
+ * `gh release download old-wiki-2026-12-05 -R studentenesundervannsklubb/dykkepedia-arkiv` and unpack it here.
  */
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";

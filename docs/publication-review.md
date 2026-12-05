@@ -36,14 +36,38 @@ separately.
   above (they are on the live site, as on the earlier version).
 - Commit ids below are those before the history rewrite of item 22.
 
+## Owner's decisions, 2026-12-05
+
+Findings 1 to 4 are decided:
+
+1. `data/dykkepedia-com/` leaves the repository and its history. The six files
+   are kept in the private archive (`studentenesundervannsklubb/dykkepedia-arkiv`,
+   release `old-wiki-2026-12-05`, asset
+   `dykkepedia-com-metadata-6083776-2026-12-05.tar.zst`, beside the zip). Done
+   in the tree: the folder is removed and ignored, `data/.gitkeep` keeps
+   `data/` in fresh clones, and `docs/old-wiki-sync.md` records the reversed
+   decision.
+2. The tests' archive data (fixed in the tree in 552ed5c) is replaced in the
+   history.
+3. Both e-mail addresses are replaced in the history of their files, by
+   `fjernet@example.invalid`.
+4. The rewritten history goes into the new, empty
+   `studentenesundervannsklubb/dykkepedia` (roadmap item 22), so the
+   repository to be made public never held the old commits; the scans are run
+   again on exactly the rewritten branches.
+
+The rewrite (one `git filter-repo` run over `develop`, `feat/dive-guide` and
+`feat/structured-editing`, no tags) is recorded under "The history rewrite"
+at the end of this file.
+
 ## Summary
 
 | # | Finding | Recommendation | Blocks publication |
 | --- | --- | --- | --- |
-| 1 | `data/dykkepedia-com/`: editors' IP addresses, the account list, photographers' contact details and photo positions in camera metadata | Owner decision, then remove from tree; history rewrite | Yes |
-| 2 | Tests used archive IP addresses and a photographer's phone number | Fixed in the tree here; history rewrite | Yes |
-| 3 | The owner's personal e-mail address, and the earlier webmaster's written out in full, in old versions of two files | History rewrite | Yes |
-| 4 | Old commits stay reachable on GitHub after a rewrite | Push to a fresh repository; re-run the scans | Yes |
+| 1 | `data/dykkepedia-com/`: editors' IP addresses, the account list, photographers' contact details and photo positions in camera metadata | Decided (owner): removed from the tree; history rewrite | Yes |
+| 2 | Tests used archive IP addresses and a photographer's phone number | Fixed in the tree here; history rewrite (decided) | Yes |
+| 3 | The owner's personal e-mail address, and the earlier webmaster's written out in full, in old versions of two files | History rewrite (decided) | Yes |
+| 4 | Old commits stay reachable on GitHub after a rewrite | Push to a fresh repository; re-run the scans (decided) | Yes |
 | 5 | Contributor profiles with birth dates, ages, home towns and photos | Owner decision | No (on the site already) |
 | 6 | The earlier webmaster's private phone number and e-mail address on /om and Forside | Owner decision | No (on the site already) |
 | 7 | Contact details of clubs and shops in page text; a few name a person | Keep | No |
@@ -310,3 +334,8 @@ club house from the earlier version. Keep.
   changes.
 - `README.md` gives the live address, <https://scuba-smoky.vercel.app>;
   change it if the site moves.
+
+## The history rewrite
+
+Pending: done after this commit, in a fresh bare repository, and recorded
+here once its checks pass.

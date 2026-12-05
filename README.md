@@ -89,7 +89,12 @@ The archive database (about 1.4 GB, with every picture) and the raw archive
 of the earlier version (every revision's text, as fetched by
 `scripts/wiki/fetch.ts`) are not in this repository: they hold IP addresses
 and details of the earlier version's accounts that the site never shows. They
-are kept in a private repository and are available to maintainers on request. `scripts/wiki/`
+are kept in a private repository and are available to maintainers on request
+(maintainers with access: `gh release download old-wiki-2026-12-05 -R
+studentenesundervannsklubb/dykkepedia-arkiv`, unpacked into
+`data/dykkepedia-com/`, which git ignores). The same goes for that archive's
+metadata files (revisions, accounts, the pictures' camera metadata), which
+were in this repository until 2026-12-05. `scripts/wiki/`
 holds the tools that brought the earlier version's content across
 (`docs/old-wiki-sync.md`); they need that archive. Nothing in `data/` or
 `scripts/` is deployed.

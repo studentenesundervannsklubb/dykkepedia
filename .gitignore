@@ -54,11 +54,14 @@ auth-wal
 seed-turso.mjs
 .codex/
 
-# The old wiki archive (scripts/wiki/fetch.ts): text of every revision and the
-# files we lacked. Kept as a zip on the release old-wiki-<date> in the private
-# repository studentenesundervannsklubb/dykkepedia-arkiv (maintainers only), not in git.
-data/dykkepedia-com/files/
-data/dykkepedia-com/revisions.jsonl
+# The old wiki archive (scripts/wiki/fetch.ts): every revision's text and metadata,
+# the account list, the files' camera metadata and the files we lacked. It holds
+# personal data (IP addresses, accounts, photographers' contacts), so none of it is
+# in git (owner, 2026-12-05): it is on the release old-wiki-<date> in the private
+# repository studentenesundervannsklubb/dykkepedia-arkiv (maintainers only).
+# data/ itself stays in git through data/.gitkeep: the local edits database is
+# created in it.
+data/dykkepedia-com/
 
 # Local backups and copies of the databases; the archive database is on the release
 # archive-db-<date> in studentenesundervannsklubb/dykkepedia-arkiv (maintainers only).
