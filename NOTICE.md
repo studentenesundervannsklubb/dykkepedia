@@ -145,3 +145,6 @@ attribution (`components/map/layers.ts`).
 Pages can also embed videos and models from YouTube (`youtube-nocookie.com`),
 Vimeo and Sketchfab, which load from those services under their terms, and
 link to Google Maps for directions.
+
+`tests/fixtures/` holds one recorded Geonorge answer and two recorded OSRM
+answers as test input; the terms above apply to them.
