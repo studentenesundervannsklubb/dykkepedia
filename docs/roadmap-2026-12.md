@@ -13,7 +13,7 @@ From the owner's review feedback and answers. This is the task list: done in thi
   - Category pages: not shown.
   Done means: each of the 68 discussion pages opens from its page and can be edited and saved; each contributor name has a profile page; the four project pages open from /om; nothing in the archive is lost (the archive holds every page of every namespace).
 - [ ] 5. Picture pages: credit, date taken («tatt», from EXIF) or uploaded («lastet opp», from the file page history), uploader, the old description verbatim, licence. Contributor names link to their profile pages. IP addresses are never shown.
-  Done means: every picture in `content/media.json` has a page reached by clicking the picture, with whichever of these facts exist for it.
+  Done means: clicking any picture opens it enlarged over the page (done 2026-12-05 at the owner's request, instead of a separate picture page), and the overlay shows whichever of these facts exist for it.
 - [ ] 6. Changelog on every page, expandable: the old wiki's edits (no restore) and this site's.
   Done means: a page's changelog lists every revision the old wiki has for it and every revision saved here, newest first, with who and when.
 - [ ] 7. History diff: inline on the rendered page (added text green, removed red and struck through, changed facts marked in the sidebar). Documents are diffed, not HTML.
@@ -25,5 +25,7 @@ From the owner's review feedback and answers. This is the task list: done in thi
 
 ## Found on the way
 
+- [ ] `scripts/wiki/sync.ts` should read the pages edited on this site from production itself instead of from a hand-made list.
+- [ ] Open question for the owner: take `data/dykkepedia.sqlite` out of git (Git LFS) going forward; production reads Turso and the old wiki's files are in the release archive. On 2026-12-05 the file was set to skip-worktree on the owner's machine, after git's LFS handling of the modified 1.4 GB file helped fill the disk.
 - [ ] `/_next/image` answers 400 for very large source pictures (seen with a 27 MB file).
 - [ ] Open question for the owner, not blocking: when to switch off the old wiki.
