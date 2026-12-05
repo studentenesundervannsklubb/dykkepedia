@@ -4,17 +4,16 @@
  *   bun run content:enrich
  *
  * Reads the places in content/docs.json and writes content/enrichment.json,
- * keyed by slug. Places created on the site get their county when they are
- * saved (lib/region.ts); they have no drive time.
+ * keyed by slug. Places created or moved on the site get the same facts when
+ * they are saved (lib/place-facts.ts, which this script shares).
  * Results are cached: an entry is only looked up again when its coordinates
  * change, so re-running is cheap and does not hammer the public services.
  *
- * Services (both free, no key):
- *   - Geonorge kommuneinfo "punkt" (Kartverket): county and municipality.
- *   - OSRM table service: driving time from the nearest towns, and the
- *     distance from the site to the nearest drivable road. The public demo
- *     server (router.project-osrm.org) allows at most one request per second;
- *     set ROUTING_URL to use another OSRM instance.
+ * Services (both free, no key), described in lib/place-facts.ts: Geonorge
+ * kommuneinfo for county and municipality, and the OSRM table service for
+ * drive time from the nearest towns and the distance from the site to the
+ * nearest drivable road. The public OSRM demo server allows at most one
+ * request per second; set ROUTING_URL to use another OSRM instance.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -22,12 +21,21 @@ import { getEntries } from "../lib/content/load";
 import type { Enrichment, EntrySummary, Region, Travel } from "../lib/content/types";
 import { TOWNS } from "../lib/towns";
 import { haversineKm } from "../lib/geo";
+import {
+  ROUTING_URL,
+  type TableResponse,
+  canRoute,
+  coordinateList,
+  fasterTravel,
+  kommuneinfoUrl,
+  nearestTowns,
+  regionFromKommuneinfo,
+  travelFromTable,
+} from "../lib/place-facts";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "content", "enrichment.json");
-const ROUTING_URL = (process.env.ROUTING_URL ?? "https://router.project-osrm.org").replace(/\/$/, "");
 const USER_AGENT = process.env.CONTENT_USER_AGENT ?? "dykkepedia-content-build/0.2";
-const MAX_ROAD_DISTANCE = 3000;
 
 const entries = getEntries();
 const normalizeKey = (value: string) => value.toLocaleLowerCase("nb-NO").replaceAll("_", " ").replace(/\s+/g, " ").trim();
@@ -99,47 +107,25 @@ function countyFromCategories(categories: string[]): string | null {
   return null;
 }
 
-/** "Troms - Romsa" → "Troms": keep the Norwegian name of bilingual counties. */
-function firstName(value: string | undefined | null) {
-  return value ? value.split(" - ")[0].trim() : null;
-}
-
 async function lookupRegion(lat: number, lon: number): Promise<Pick<Region, "county" | "municipality"> | null> {
-  const url = `https://ws.geonorge.no/kommuneinfo/v1/punkt?nord=${lat.toFixed(6)}&ost=${lon.toFixed(6)}&koordsys=4258`;
-  const data = await getJson<{ fylkesnavn?: string; kommunenavn?: string }>(url);
-  if (!data?.fylkesnavn) return null;
-  return { county: firstName(data.fylkesnavn), municipality: firstName(data.kommunenavn) };
+  return regionFromKommuneinfo(await getJson<{ fylkesnavn?: string; kommunenavn?: string }>(kommuneinfoUrl(lat, lon)));
 }
 
 /* Travel ------------------------------------------------------------------- */
 
-type TableResponse = {
-  code: string;
-  durations?: Array<Array<number | null>>;
-  distances?: Array<Array<number | null>>;
-  destinations?: Array<{ distance: number }>;
-};
-
+/** Drive times from one town to many sites, 90 sites per request. */
 async function driveTimes(town: (typeof TOWNS)[number], sites: EntrySummary[]): Promise<Map<string, Travel>> {
   const result = new Map<string, Travel>();
   for (let offset = 0; offset < sites.length; offset += 90) {
     const chunk = sites.slice(offset, offset + 90);
-    const coords = [[town.lon, town.lat], ...chunk.map((site) => [site.lon!, site.lat!])].map(([lon, lat]) => `${lon.toFixed(6)},${lat.toFixed(6)}`).join(";");
+    const coords = coordinateList([town, ...chunk.map((site) => ({ lat: site.lat!, lon: site.lon! }))]);
     const url = `${ROUTING_URL}/table/v1/driving/${coords}?sources=0&annotations=duration,distance`;
     const data = await getJson<TableResponse>(url);
     await sleep(1100);
     if (data?.code !== "Ok" || !data.durations || !data.distances || !data.destinations) continue;
     chunk.forEach((site, index) => {
-      const duration = data.durations![0][index + 1];
-      const distance = data.distances![0][index + 1];
-      const roadDistance = data.destinations![index + 1]?.distance;
-      if (duration === null || distance === null || roadDistance === undefined || roadDistance > MAX_ROAD_DISTANCE) return;
-      result.set(site.slug, {
-        city: town.name,
-        driveMinutes: Math.max(1, Math.round(duration / 60)),
-        driveKm: Math.round(distance / 100) / 10,
-        roadDistance: Math.round(roadDistance),
-      });
+      const travel = travelFromTable(data, town, 0, index + 1);
+      if (travel) result.set(site.slug, travel);
     });
   }
   return result;
@@ -192,24 +178,17 @@ for (const entry of entries) {
 }
 
 // 3. Drive times from the two nearest towns; keep the faster.
-const routable = stale.filter((entry) => entry.lat !== null && entry.lon !== null && entry.lat < 72 && !entry.tags.includes("abroad"));
+const routable = stale.filter(canRoute);
 const byTown = new Map<string, EntrySummary[]>();
 for (const entry of routable) {
-  const nearest = [...TOWNS]
-    .map((town) => ({ town, km: haversineKm(entry.lat!, entry.lon!, town.lat, town.lon) }))
-    .sort((a, b) => a.km - b.km)
-    .slice(0, 2);
-  for (const { town } of nearest) byTown.set(town.name, [...(byTown.get(town.name) ?? []), entry]);
+  for (const town of nearestTowns(entry.lat!, entry.lon!)) byTown.set(town.name, [...(byTown.get(town.name) ?? []), entry]);
 }
 console.log(`Routing ${routable.length} entries via ${byTown.size} towns (${ROUTING_URL})`);
 const best = new Map<string, Travel>();
 for (const [name, sites] of byTown) {
   const town = TOWNS.find((candidate) => candidate.name === name)!;
   const times = await driveTimes(town, sites);
-  for (const [slug, travel] of times) {
-    const current = best.get(slug);
-    if (!current || travel.driveMinutes < current.driveMinutes) best.set(slug, travel);
-  }
+  for (const [slug, travel] of times) best.set(slug, fasterTravel(best.get(slug) ?? null, travel)!);
 }
 for (const entry of routable) output[entry.slug].travel = best.get(entry.slug) ?? null;
 
