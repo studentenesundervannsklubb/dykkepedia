@@ -38,7 +38,7 @@ What the site itself uses:
 - Hover with a mouse at 1280, 520, 390 and 340 px: ten animations start (five bubbles, rise and wobble), every visible bubble stays inside the row through the whole run (sampled every 40 ms), layout unchanged before, during and after, nothing moving 6 s after the pointer came to rest. Keyboard focus starts the same and shows the ring. With `prefers-reduced-motion: reduce`: no animation on hover or focus. Touch (no hover): a tap starts nothing.
 - The frozen bubbles file against the looping one stopped at the same moment: the same five circles to 0.04 px.
 - `/favicon.ico`, `/icon.svg` and `/apple-icon.png` answer 200 and are the three icon links in the page's head.
-- `bun run typecheck`, `bun run lint`, `bun run test`.
+- `bun run typecheck`, `bun run lint`, `bun run test`, and a production build (`next build`).
 
 ## Decisions
 
@@ -56,7 +56,7 @@ What the site itself uses:
 
 - The header's navy as the browser paints it is #071c47 (sampled from a screenshot), not the #13235a first assumed.
 - The 2010 picture (`scripts/logo/original/Dykkepedialogoupdate.png`) is the 2008 logo unchanged with the tagline in slanted Impact under the arrow and a small Norwegian flag on the diver's hip, its cross nearer the right edge (the hoist is on the right). The tagline files reproduce both.
-- The drawing in the page costs about 18 KB of HTML per page, 4.9 KB gzipped (`/om` in development: 56.5 → 74.6 KB, gzipped 10.8 → 15.7): the markup is in the page twice, once as elements and once in the data Next sends for the server-rendered tree. As a picture it was fetched once and kept by the browser.
+- The drawing in the page costs 17 KB of HTML on every page: 4.8 KB gzipped, 3.0 KB with Brotli (`/om` from a production build: 66.9 KB as built, 49.8 KB with the drawing cut out). The markup is in the page twice, 8.4 KB as elements and 8.8 KB in the data Next sends for the server-rendered tree. As a picture it was 8.6 KB, fetched once and kept by the browser.
 - A media query inside an SVG shown through `<img>` did not see `prefers-reduced-motion` (Chromium, preference emulated). It no longer matters for the site, whose movement is in the page's own CSS; `bubbles-animated-on-dark.svg` may therefore move for a reader who asked for less motion, wherever it is shown as a picture.
 - The bubbles use the CSS properties `translate` and `scale` beside `transform` (Chrome 104, Firefox 72, Safari 14.1 and later). In an older browser they would appear at the mouth and fade there without rising.
 - In the header, depth marks along the arrow come out under 1 px and the tagline 5 px high: both are variations for large sizes only.
