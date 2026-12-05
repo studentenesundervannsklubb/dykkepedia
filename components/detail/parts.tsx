@@ -31,9 +31,17 @@ export function Breadcrumbs({ items }: { items: Array<{ href: string; label: str
 /**
  * The title band at the top of a page (`.title-band`, app/globals.css): the
  * breadcrumbs, the page's picture and the title. A wide picture goes across
- * the band above the title; a framed one stands beside the title on wide
- * screens and above it on phones (`heroFit`). Shared by place pages and
- * articles, read and edited (entry-layout.tsx, article-layout.tsx).
+ * the band above the title; a framed one stands beside the title, centred
+ * on it, on wide screens and below it on narrower ones (`heroFit`), so the
+ * title is always on the first screen. Shared by place pages and articles,
+ * read and edited (entry-layout.tsx, article-layout.tsx).
+ *
+ * 2026-12-06 (owner: Spring's layout was bad): the framed picture was above
+ * the title on phones and tablets, which pushed the title to the bottom of
+ * the first screen, and on desktop the title sat at the picture's foot with
+ * an empty corner above it. Now the title comes first below 1024px, it is
+ * centred beside the picture above that, and FRAMED_MAX is 420×280 instead
+ * of 440×352, so the band is about 80px shorter.
  */
 export function TitleBand({
   breadcrumbs,
@@ -51,8 +59,8 @@ export function TitleBand({
     <header className="title-band">
       <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
         {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
-        <div className={cn("flex flex-col gap-x-12 gap-y-6", breadcrumbs && "mt-4", framed && "lg:flex-row lg:items-end lg:justify-between")}>
-          {hero ? <div className={cn("min-w-0", framed && "lg:order-last")}>{hero}</div> : null}
+        <div className={cn("flex flex-col gap-x-12 gap-y-6", breadcrumbs && "mt-4", framed && "lg:flex-row lg:items-center lg:justify-between")}>
+          {hero ? <div className={cn("min-w-0", framed && "order-last")}>{hero}</div> : null}
           <div className="min-w-0 max-w-3xl">{children}</div>
         </div>
       </div>
@@ -102,7 +110,7 @@ export function HeroImage({
 /** Narrowest crop of a wide hero, by screen: phone, tablet, desktop. A wider picture is shown whole. */
 const HERO_RATIO = { base: 3 / 2, sm: 2, lg: 21 / 9 };
 /** A framed picture beside the title is at most this wide and tall (CSS px), and never larger than its own size. */
-const FRAMED_MAX = { width: 440, height: 352 };
+const FRAMED_MAX = { width: 420, height: 280 };
 
 export type HeroFit = "wide" | "framed";
 

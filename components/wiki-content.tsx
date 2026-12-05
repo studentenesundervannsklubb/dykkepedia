@@ -260,6 +260,10 @@ function Caption({ image }: { image: ImageRef }) {
   );
 }
 
+/**
+ * A picture in the text. A framed one floats beside the text from 640px, 42% wide; floats on the same side clear each
+ * other, so two in a row stack instead of standing side by side and leaving the text a narrow strip (Spring, 2026-12-06).
+ */
 function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "right" | "none"; framed: boolean }) {
   const source = imageSource(image);
   if (!source || !image.width || !image.height) return null;
@@ -269,8 +273,8 @@ function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "ri
     <figure
       className={cn(
         "not-prose my-6",
-        framed && float === "right" && "sm:float-right sm:my-1 sm:ml-6 sm:w-[42%]",
-        framed && float === "left" && "sm:float-left sm:my-1 sm:mr-6 sm:w-[42%]",
+        framed && float === "right" && "sm:float-right sm:clear-right sm:mb-5 sm:mt-1 sm:ml-6 sm:w-[42%]",
+        framed && float === "left" && "sm:float-left sm:clear-left sm:mb-5 sm:mt-1 sm:mr-6 sm:w-[42%]",
         !framed && portrait && "mx-auto max-w-sm"
       )}
     >
