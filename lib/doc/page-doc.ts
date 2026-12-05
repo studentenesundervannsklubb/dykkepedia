@@ -168,8 +168,13 @@ export function isPageDoc(value: unknown): value is PageDoc {
  * second-level heading goes to the section the heading matches, and the
  * heading gives way to the section's title; text under a heading that matches
  * nothing goes to "Annet" under that heading made smaller, so nothing is lost.
+ *
+ * With `keepNamedHeadings` (the old wiki import, scripts/wiki/migrate-to-docs.ts)
+ * a matching heading that says more than the section's name ("Bilder af René
+ * B. Andersen", "Historien av Skovheim", "Dykkeplass B") stays too, made
+ * smaller, at the top of its text in that section.
  */
-export function docFromDetail(detail: EntryDetail): PageDoc {
+export function docFromDetail(detail: EntryDetail, options: { keepNamedHeadings?: boolean } = {}): PageDoc {
   const kind = detail.kind;
   const outline = SECTION_OUTLINES[kind];
   const sections = outline.map((def) => ({ key: def.key, blocks: [] as Block[] }));
@@ -192,7 +197,7 @@ export function docFromDetail(detail: EntryDetail): PageDoc {
         // A heading that matches a section is replaced by its fixed title;
         // any other becomes a subheading under "Annet".
         demote = true;
-        if (def) continue;
+        if (def && !(options.keepNamedHeadings && saysMore(block.text, detail.title))) continue;
         target.blocks.push({ ...block, level: 3 });
         continue;
       }
@@ -240,6 +245,33 @@ export function docFromDetail(detail: EntryDetail): PageDoc {
     sections,
     notes,
   };
+}
+
+/**
+ * Words that only name a section ("Dykking", "Beskrivelse av dykkestedet",
+ * "Linker/Referanser", "Om oss"); a heading of nothing else says no more
+ * than the section's title.
+ */
+const SECTION_WORDS = new Set(
+  (
+    "av om og i på til med fra for the of from " +
+    "dykk dykking dykkingen dykket dykkested dykkestedet dykkesteder dykkersted dykkeplass dykkeplassen dykkeplasser dykkplass dykkeforhold " +
+    "beskrivelse plassen stedet generelt info informasjon bakgrunn bakgrunnsinformasjon " +
+    "adkomst atkomst beliggenhet veibeskrivelse kjørebeskrivelse parkering inngang innstig " +
+    "dyreliv liv fauna flora marint " +
+    "film filmer video videoer videos bilde bilder bildene galleri kart " +
+    "referanser referanse kilde kilder lenke lenker linker eksterne se også litteratur " +
+    "historie historien historikk forlis forliset forlishistorien skipet vraket dag tilstand " +
+    "klubben butikken oss tilbud luftfylling luftfyllinger fylling gassfylling gass kurs dykketurer turer aktivitet aktiviteter utleie klubbkveld trening verksted service produkter merker"
+  ).split(" ")
+);
+
+const headingWords = (text: string) => text.toLocaleLowerCase("nb-NO").normalize("NFC").match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** The heading names something besides the section and the page itself. */
+export function saysMore(heading: string, title: string): boolean {
+  const own = new Set(headingWords(title));
+  return headingWords(heading).some((word) => !SECTION_WORDS.has(word) && !own.has(word));
 }
 
 /* Build ----------------------------------------------------------------------- */

@@ -106,6 +106,26 @@ describe("page documents", () => {
     ]);
   });
 
+  it("keeps, on import from the old wiki, a section heading that says more than the section's name", () => {
+    const blocks: Block[] = [
+      { type: "heading", level: 2, text: "Dykking", id: "dykking" },
+      { type: "paragraph", content: [text("Bratt vegg")] },
+      { type: "heading", level: 2, text: "Bilder af René B. Andersen", id: "bilder" },
+      { type: "paragraph", content: [text("Galleri")] },
+      { type: "heading", level: 3, text: "Under vann", id: "under-vann" },
+    ];
+    const section = (doc: ReturnType<typeof docFromDetail>, key: string) => doc.sections.find((candidate) => candidate.key === key)!.blocks;
+    const imported = docFromDetail(detail({ blocks }), { keepNamedHeadings: true });
+    expect(section(imported, "dykket")).toEqual([{ type: "paragraph", content: [text("Bratt vegg")] }]);
+    expect(section(imported, "media")).toEqual([
+      { type: "heading", level: 3, text: "Bilder af René B. Andersen", id: "bilder" },
+      { type: "paragraph", content: [text("Galleri")] },
+      { type: "heading", level: 4, text: "Under vann", id: "under-vann" },
+    ]);
+    // Without the option (old revisions read through their rendered page) the section title stands alone.
+    expect(section(docFromDetail(detail({ blocks })), "media")[0]).toEqual({ type: "paragraph", content: [text("Galleri")] });
+  });
+
   it("keeps footnotes nothing refers to as a list of sources", () => {
     const doc = docFromDetail(detail({ blocks: [{ type: "paragraph", content: [text("Tekst")] }, { type: "references", items: [[text("Fra Skovheim")]] }] }));
     expect(doc.sections.find((section) => section.key === "kilder")!.blocks).toEqual([

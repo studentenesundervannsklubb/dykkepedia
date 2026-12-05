@@ -225,11 +225,18 @@ function yes(value: string | undefined) {
   return !/^(nei|no|ikke|-|0|ukjent)\b/.test(text);
 }
 
+const GAS_LABEL = { luft: "Luft", nitrox: "Nitrox", trimix: "Trimix", argon: "Argon", conti: "Conti" };
+
 export function parseGas(fields: Record<string, string>, categories: string[]): GasInfo | null {
   const keys = ["luft", "nitrox", "trimix", "argon", "conti", "luftbank", "nitroxbank", "gassmerknader"];
   const gasCategory = categories.some((category) => normalizeKey(category) === "gassfylling");
   if (!gasCategory && !keys.some((key) => fields[key])) return null;
-  const notes = [plainText(fields.gassmerknader), fields.luftbank ? `Luftbank: ${plainText(fields.luftbank)}` : "", fields.nitroxbank ? `Nitroxbank: ${plainText(fields.nitroxbank)}` : ""]
+  // A gas field that says more than yes or no ("60kr pr fylling", "200/300 bar") keeps its words in the notes.
+  const remarks = Object.entries(GAS_LABEL).map(([key, label]) => {
+    const text = plainText(fields[key]);
+    return text && !/^(ja|jepp|yes|x|1|nei|no|ikke|-|0|ukjent)\.?$/i.test(text) ? `${label}: ${text}` : "";
+  });
+  const notes = [plainText(fields.gassmerknader), ...remarks, fields.luftbank ? `Luftbank: ${plainText(fields.luftbank)}` : "", fields.nitroxbank ? `Nitroxbank: ${plainText(fields.nitroxbank)}` : ""]
     .filter(Boolean)
     .join(". ");
   return {

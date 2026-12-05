@@ -66,7 +66,20 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
     return size ? { src: mediaPath, width: size.width, height: size.height, alt } : null;
   };
 
-  /** Attach media paths and dimensions to every image; drop missing ones. */
+  /**
+   * Attach media paths and dimensions to every image. A picture the archive
+   * does not have is dropped, but its caption stays, as a line saying so.
+   */
+  const missingLines = new Set<Block>();
+  const missingSaid = new Set<string>();
+  /** The line for a missing picture's caption, unless the page already says the same one (a credit under each picture). */
+  const missingLine = (caption: Inline[] | null | undefined): Block[] => {
+    if (!caption?.length || missingSaid.has(inlineText(caption))) return [];
+    missingSaid.add(inlineText(caption));
+    const note = missingPicture(caption);
+    missingLines.add(note);
+    return [note];
+  };
   const resolveImages = (blocks: Block[]): Block[] => {
     const fill = (ref: ImageRef): ImageRef | null => {
       const info = imageInfo(ref.file, ref.alt ?? "");
@@ -80,13 +93,15 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
     return blocks.flatMap((block): Block[] => {
       if (block.type === "image") {
         const image = fill(block.image);
-        return image ? [{ ...block, image }] : [];
+        return image ? [{ ...block, image }] : missingLine(block.image.caption);
       }
       if (block.type === "gallery") {
-        const kept = block.images.map(fill).filter((image): image is ImageRef => image !== null);
-        if (kept.length === 0) return [];
-        if (kept.length === 1) return [{ type: "image", image: kept[0], float: "none", framed: Boolean(kept[0].caption) }];
-        return [{ ...block, images: kept }];
+        const filled = block.images.map((ref) => ({ ref, image: fill(ref) }));
+        const kept = filled.flatMap(({ image }) => (image ? [image] : []));
+        const notes = filled.flatMap(({ ref, image }) => (image ? [] : missingLine(ref.caption)));
+        if (kept.length === 0) return notes;
+        if (kept.length === 1) return [{ type: "image", image: kept[0], float: "none", framed: Boolean(kept[0].caption) }, ...notes];
+        return [{ ...block, images: kept }, ...notes];
       }
       return [block];
     });
@@ -116,12 +131,34 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
   /** Infobox values are inline wikitext with the odd <br> or <code> wrapper. */
   const fieldInline = (value: string) => parseInline(value.replace(/<br\s*[\\/]?\s*>/gi, "\u0003").replace(/<\/?code>/gi, ""), { nowiki: [], resolvePage: ctx.resolvePage, resolveNamespaced: ctx.resolveNamespaced });
   const caption = fields.bildetekst ? fieldInline(fields.bildetekst) : null;
-  const firstBodyImage = blocks.flatMap((block) => (block.type === "image" ? [block.image] : block.type === "gallery" ? block.images : []))[0];
+  const bodyImages = blocks.flatMap((block) => (block.type === "image" ? [block.image] : block.type === "gallery" ? block.images : []));
+  const firstBodyImage = bodyImages[0];
+  const hero = heroFile ? imageInfo(heroFile, caption ? inlineText(caption) : source.title) : null;
   const image =
-    (heroFile ? imageInfo(heroFile, caption ? inlineText(caption) : source.title) : null) ??
+    hero ??
     (firstBodyImage?.src && firstBodyImage.width && firstBodyImage.height
       ? { src: firstBodyImage.src, width: firstBodyImage.width, height: firstBodyImage.height, alt: firstBodyImage.alt ?? source.title }
       : null);
+  // The infobox's caption belongs to its picture; when the archive lacks that, the caption says so in the text.
+  const heroMissing = Boolean(heroFile && !hero && caption?.length);
+  if (heroMissing) {
+    const firstHeading = blocks.findIndex((block) => block.type === "heading" && block.level === 2);
+    blocks.splice(firstHeading < 0 ? blocks.length : firstHeading, 0, ...missingLine(caption));
+  }
+  // The page's summary is its first longer paragraph: a line about a missing
+  // picture above it moves to just below it, beside where the picture stood.
+  const summary = blocks.findIndex((block) => block.type === "paragraph" && !missingLines.has(block) && inlineText(block.content).length > 40);
+  if (summary >= 0) {
+    const early = blocks.slice(0, summary).filter((block) => missingLines.has(block));
+    const rest = blocks.filter((block) => !early.includes(block));
+    rest.splice(rest.indexOf(blocks[summary]) + 1, 0, ...early);
+    blocks.splice(0, blocks.length, ...rest);
+  }
+  // A place page shows its picture at the top and leaves it out of the text
+  // (components/detail/entry-view.tsx), so the caption it had there goes with it.
+  const bodyCaption = kind !== "article" && image ? bodyImages.find((ref) => ref.src === image.src && ref.caption?.length)?.caption : undefined;
+  const ownCaption = heroMissing ? null : caption;
+  const imageCaption = joinCaptions(ownCaption, bodyCaption ?? null);
 
   const isSite = kind === "dive_site" || kind === "wreck";
   const level = isSite ? parseLevel(fields["nivå"], categories) : null;
@@ -134,7 +171,7 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
   const excerpt = makeExcerpt(paragraphs);
 
   const facts: Fact[] = Object.entries(fields)
-    .filter(([key]) => !HANDLED_FIELDS.has(key))
+    .filter(([key, value]) => !HANDLED_FIELDS.has(key) && (key !== "navn" || namesMore(value, source.title)))
     .map(([key, value]) => ({ key, label: fieldLabel(key, kind), value: fieldInline(value) }))
     .filter((fact) => fact.value.length > 0 && !/^(ukjent|\?|-|n\/a)$/i.test(inlineText(fact.value)));
 
@@ -150,7 +187,7 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
     kind,
     infoboxType: infobox?.type ?? null,
     image,
-    imageCaption: caption && caption.length > 0 ? caption : null,
+    imageCaption,
     level,
     depth,
     access,
@@ -197,6 +234,25 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
     travel: null,
   };
   return { detail, entry, article: null, images, fromGps, rejected };
+}
+
+/** In the text where a picture the archive lacks stood: its caption, said to be about a missing picture. */
+export function missingPicture(caption: Inline[]): Block {
+  return { type: "paragraph", content: [{ t: "em", c: [{ t: "text", v: "Bildet mangler: " }, ...caption] }] };
+}
+
+/** The infobox's name says more than the page's title: "D/S Lyngen" on Lyngen, "Focke-Wulf Fw 190" on Messerschmitt_(Lyngvær). */
+function namesMore(name: string, title: string): boolean {
+  const words = (text: string) => text.toLocaleLowerCase("nb-NO").match(/[\p{L}\p{N}]+/gu) ?? [];
+  const own = new Set(words(title));
+  return words(plainText(name)).some((word) => !own.has(word));
+}
+
+/** Two captions of one picture, the second on its own line unless the first already says it. */
+function joinCaptions(first: Inline[] | null, second: Inline[] | null): Inline[] | null {
+  if (!first?.length) return second?.length ? second : null;
+  if (!second?.length || inlineText(first).includes(inlineText(second))) return first;
+  return [...first, { t: "br" }, ...second];
 }
 
 /** Mainland Norway, Svalbard and Jan Mayen, with some margin. */

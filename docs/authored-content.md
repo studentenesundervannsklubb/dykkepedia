@@ -58,7 +58,8 @@ Last reviewed: 2026-12-03 (after the release).
 
 ### Labels and groupings (`lib/labels.ts`, `lib/weather-symbols.ts`)
 
-- Fact labels. Infobox fields use the label from the template's own label table where it has one, for example "Dypgående (m)" and "Dato forlis".
+- Fact labels. Infobox fields use the label from the template's own label table where it has one, for example "Dypgående (m)" and "Dato forlis". "Navn" (the infobox's name, kept when it says more than the page's title) and "Faks" were added on 2026-12-05.
+- Gas notes on club and shop pages, written at import (`scripts/wiki/lib/content/normalize.ts`): "Luftbank: …", "Nitroxbank: …", and since 2026-12-05 "Luft: …", "Nitrox: …", "Trimix: …", "Argon: …", "Conti: …" when such a field said more than yes or no.
 - Tag labels such as Barnevennlig, Ferskvann, Dykkeforbud, Ikke dykkbart, Nedlagt, Gassfylling, Nitrox and Luftbank.
 - County names and their order.
 - Article themes on `/oversikt`: Dykketeori, Dykketeknikk, Utstyr, Havet, Vrak, Regioner, Reisemål, Miljø og organisasjoner, Annet. Both the grouping and the names are authored; `articleTheme()` in `lib/doc/page-doc.ts` assigns them from title and categories.
@@ -128,6 +129,7 @@ Last reviewed: 2026-12-03 (after the release).
 - `app/not-found.tsx`: "Siden finnes ikke" and one sentence.
 - `components/lightbox.tsx` (a picture clicked on any page opens enlarged over it): "2 av 7", "Vis originalfilen", and the button names Lukk, Forrige bilde, Neste bilde. The caption is the picture's own.
 - Page titles and descriptions for search engines: `app/layout.tsx`, `/om`, `/oversikt`. Place pages use their own excerpt. Discussions are titled "Diskusjon: {side}"; empty discussions and profiles are not indexed.
+- Imported pages (`scripts/wiki/lib/content/build-page.ts`, written into `content/docs.json`): "Bildet mangler: …" in italics stands where the previous version of Dykkepedia had a picture that is not in its archive, followed by that picture's caption (2026-12-05, 45 pages). It is page text from then on, which editors can change or remove.
 - Data, not prose:
   - `lib/towns.ts` holds the 48 towns that drive times start from.
   - `lib/cmas.ts` maps the wiki's levels to CMAS.
