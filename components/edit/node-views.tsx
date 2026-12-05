@@ -164,7 +164,8 @@ export function LockedView({ node, deleteNode, updateAttributes, selected, edito
           </button>
         ) : null}
       </div>
-      <div contentEditable={false} className="pointer-events-none select-none p-3">
+      {/* flow-root: a thumbnail floats right in the text; the card has to hold it, or it spills over the text below. */}
+      <div contentEditable={false} className="pointer-events-none flow-root select-none p-3">
         {video ? <p className="text-sm text-muted-foreground">{address}</p> : <WikiContent blocks={[block as Block]} className="prose-sm" />}
       </div>
       {editor.isEditable && block.type === "image" && block.image.upload ? (
