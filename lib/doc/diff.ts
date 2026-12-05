@@ -494,6 +494,9 @@ function gasText(gas: GasInfo | null): string | null {
   return [kinds.join(", "), gas.notes].filter(Boolean).join(". ") || null;
 }
 
+/** Infobox rows a structured field above already compares (Dybde, Adkomst, Parkering, Liv): listed once. */
+const MIRRORED_FACTS = new Set(["dykkedybde", "tilgjengelighet", "parkering", "liv"]);
+
 const CONTACT: Array<[keyof Contact, string]> = [
   ["website", "www"],
   ["facebook", "facebook"],
@@ -539,7 +542,7 @@ function diffFields(older: DocFields, newer: DocFields, kind: PageDoc["kind"]): 
   });
   for (const fact of older.facts) if (!newKeys.has(fact.key)) facts.push({ ...fact, value: markInline(fact.value, "del") });
   for (const fact of [...newer.facts, ...older.facts.filter((item) => !newKeys.has(item.key))]) {
-    if (HANDLED_FIELDS.has(fact.key)) continue;
+    if (HANDLED_FIELDS.has(fact.key) || MIRRORED_FACTS.has(fact.key)) continue;
     compare(`fact:${fact.key}`, fact.label, text(oldFacts.get(fact.key)?.value), text(newKeys.has(fact.key) ? fact.value : null));
   }
 

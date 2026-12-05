@@ -149,3 +149,58 @@ math {
 .tiptap ::selection {
   background: oklch(var(--accent) / 0.25);
 }
+
+/* Comparing two versions (history) ----------------------------------------- */
+/* Added text is green, removed text red and struck through (components/wiki-content.tsx). */
+
+.diff-ins,
+.diff-del {
+  border-radius: 0.2em;
+  padding: 0 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.diff-ins {
+  background-color: oklch(0.92 0.08 150);
+  color: oklch(0.3 0.08 150);
+  text-decoration: none;
+}
+.diff-del {
+  background-color: oklch(0.94 0.045 25);
+  color: oklch(0.45 0.15 27);
+  text-decoration: line-through;
+  text-decoration-color: oklch(0.45 0.15 27 / 0.75);
+}
+.diff-block-ins,
+.diff-block-del {
+  display: flow-root;
+  border-left: 3px solid;
+  padding-left: 0.875rem;
+}
+.diff-block-ins {
+  border-color: oklch(0.62 0.15 150);
+}
+.diff-block-del {
+  border-color: oklch(0.6 0.19 27);
+}
+.diff-block-del img,
+.diff-frame-del img {
+  opacity: 0.5;
+}
+.diff-frame-ins,
+.diff-frame-del {
+  outline: 3px solid;
+  outline-offset: 2px;
+}
+.diff-frame-ins {
+  outline-color: oklch(0.62 0.15 150);
+}
+.diff-frame-del {
+  outline-color: oklch(0.6 0.19 27);
+}
+.diff-cell-ins {
+  background-color: oklch(0.96 0.04 150);
+}
+.diff-cell-del {
+  background-color: oklch(0.97 0.02 25);
+}

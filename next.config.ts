@@ -16,10 +16,12 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
-  // Generated content is read with fs at runtime by API routes.
+  // Generated content is read with fs at runtime by API routes. The old wiki's
+  // history (content/archive/) is read by the wiki pages and Siste endringer.
   outputFileTracingIncludes: {
     "/api/**": ["./content/*.json"],
-    "/wiki/**": ["./content/*.json"],
+    "/wiki/**": ["./content/*.json", "./content/archive/*.json"],
+    "/siste-endringer": ["./content/*.json", "./content/archive/history.json"],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
