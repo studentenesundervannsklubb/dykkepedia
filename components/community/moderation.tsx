@@ -2,24 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import type { ModeratedComment } from "@/lib/community";
+import type { ModeratedPhoto } from "@/lib/checkins/store";
 import { cn } from "@/lib/utils";
-
-type Comment = { id: number; slug: string; author: string | null; body: string; createdAt: string; hidden: boolean };
+import { CheckinSummary } from "@/components/community/checkin-fields";
 
 const KEY = "dk_moderation";
 const when = new Intl.DateTimeFormat("nb-NO", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Oslo" });
 
-/** For the owner: the newest comments, each of which can be hidden or shown again. The key is kept for this tab only. */
+/**
+ * For the owner: the newest comments, each of which can be hidden or shown
+ * again, and each check-in photo on its own. The key is kept for this tab only.
+ */
 export function Moderation() {
   const id = useId();
   const [token, setToken] = useState("");
-  const [comments, setComments] = useState<Comment[] | null>(null);
+  const [comments, setComments] = useState<ModeratedComment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = async (key: string) => {
     setError(null);
     const response = await fetch("/api/moderering", { headers: { "x-moderation-token": key } });
-    const data = (await response.json().catch(() => ({}))) as { comments?: Comment[]; error?: string };
+    const data = (await response.json().catch(() => ({}))) as { comments?: ModeratedComment[]; error?: string };
     if (!response.ok || !data.comments) {
       sessionStorage.removeItem(KEY);
       setComments(null);
@@ -34,21 +38,31 @@ export function Moderation() {
     if (saved) void load(saved);
   }, []);
 
-  const toggle = async (comment: Comment) => {
-    const key = sessionStorage.getItem(KEY) ?? "";
+  const send = async (body: { id: number } | { photo: number }, hidden: boolean) => {
     const response = await fetch("/api/moderering", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-moderation-token": key },
-      body: JSON.stringify({ id: comment.id, hidden: !comment.hidden }),
+      headers: { "content-type": "application/json", "x-moderation-token": sessionStorage.getItem(KEY) ?? "" },
+      body: JSON.stringify({ ...body, hidden }),
     });
-    if (response.ok) setComments((current) => (current ?? []).map((item) => (item.id === comment.id ? { ...item, hidden: !comment.hidden } : item)));
-    else setError(((await response.json().catch(() => ({}))) as { error?: string }).error ?? "Kunne ikke endre kommentaren.");
+    if (!response.ok) setError(((await response.json().catch(() => ({}))) as { error?: string }).error ?? "Kunne ikke endre.");
+    return response.ok;
+  };
+
+  const toggle = async (comment: ModeratedComment) => {
+    if (await send({ id: comment.id }, !comment.hidden)) setComments((current) => (current ?? []).map((item) => (item.id === comment.id ? { ...item, hidden: !comment.hidden } : item)));
+  };
+
+  const togglePhoto = async (comment: ModeratedComment, photo: ModeratedPhoto) => {
+    if (!(await send({ photo: photo.id }, !photo.hidden))) return;
+    setComments((current) =>
+      (current ?? []).map((item) => (item.id === comment.id ? { ...item, photos: item.photos.map((entry) => (entry.id === photo.id ? { ...entry, hidden: !photo.hidden } : entry)) } : item))
+    );
   };
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Moderering</h1>
-      <p className="mt-2 text-sm text-muted-foreground">De nyeste kommentarene. Skjulte kommentarer vises ikke på sidene, men kan vises igjen.</p>
+      <p className="mt-2 text-sm text-muted-foreground">De nyeste kommentarene. Skjulte kommentarer og bilder vises ikke på sidene, men kan vises igjen.</p>
 
       {comments === null ? (
         <form
@@ -73,19 +87,31 @@ export function Moderation() {
       ) : (
         <ol className="mt-6 divide-y divide-border border-y border-border">
           {comments.map((comment) => (
-            <li key={comment.id} className={cn("py-3", comment.hidden && "opacity-60")}>
-              <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                <Link href={`/wiki/${encodeURIComponent(comment.slug)}#kommentarer`} className="font-semibold text-link underline">
-                  {comment.slug.replaceAll("_", " ")}
-                </Link>
-                <span className="text-ink">{comment.author ?? "Anonym"}</span>
-                <span className="text-xs text-muted-foreground tabular">{when.format(new Date(comment.createdAt))}</span>
-                {comment.hidden ? <span className="rounded bg-muted px-1.5 text-xs font-semibold">Skjult</span> : null}
-                <button type="button" onClick={() => toggle(comment)} className="ml-auto h-8 rounded-lg border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
-                  {comment.hidden ? "Vis igjen" : "Skjul"}
-                </button>
-              </p>
-              <p className="mt-1 whitespace-pre-line break-words text-sm leading-6">{comment.body}</p>
+            <li key={comment.id} className="py-3">
+              <div className={cn(comment.hidden && "opacity-60")}>
+                <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <Link href={`/wiki/${encodeURIComponent(comment.slug)}#kommentar-${comment.id}`} className="font-semibold text-link underline">
+                    {comment.slug.replaceAll("_", " ")}
+                  </Link>
+                  <span className="text-ink">{comment.author ?? "Anonym"}</span>
+                  <span className="text-xs text-muted-foreground tabular">{when.format(new Date(comment.createdAt))}</span>
+                  {comment.hidden ? <span className="rounded bg-muted px-1.5 text-xs font-semibold">Skjult</span> : null}
+                  <button type="button" onClick={() => toggle(comment)} className="ml-auto h-8 rounded-lg border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
+                    {comment.hidden ? "Vis igjen" : "Skjul"}
+                  </button>
+                </p>
+                {comment.checkin ? <CheckinSummary checkin={comment.checkin} /> : null}
+                {comment.body ? <p className="mt-1 whitespace-pre-line break-words text-sm leading-6">{comment.body}</p> : null}
+              </div>
+              {comment.photos.length > 0 ? (
+                <ul className="mt-2 flex flex-wrap gap-3">
+                  {comment.photos.map((photo) => (
+                    <li key={photo.id}>
+                      <PhotoCard photo={photo} onToggle={() => togglePhoto(comment, photo)} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -96,5 +122,46 @@ export function Moderation() {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** One check-in photo, fetched with the key (hidden ones are not served publicly). A click shows the large copy, which visitors see enlarged. */
+function PhotoCard({ photo, onToggle }: { photo: ModeratedPhoto; onToggle: () => void }) {
+  const [large, setLarge] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let made: string | null = null;
+    let live = true;
+    fetch(`/api/moderering/bilder/${photo.id}${large ? "?stor=1" : ""}`, { headers: { "x-moderation-token": sessionStorage.getItem(KEY) ?? "" }, cache: "no-store" })
+      .then((response) => (response.ok ? response.blob() : null))
+      .then((blob) => {
+        if (!blob || !live) return;
+        made = URL.createObjectURL(blob);
+        setUrl(made);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [photo.id, large]);
+  return (
+    <figure className={cn("w-40", large && "w-full max-w-md")}>
+      <button type="button" onClick={() => setLarge(!large)} aria-label={large ? "Vis lite bilde" : "Vis stort bilde"} className={cn("block w-full overflow-hidden rounded-md bg-muted", photo.hidden && "opacity-50 grayscale")} style={{ aspectRatio: `${photo.smallWidth} / ${photo.smallHeight}` }}>
+        {/* A blob URL fetched with the key: nothing for the image resizer. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {url ? <img src={url} alt="" className="size-full object-cover" /> : null}
+      </button>
+      <figcaption className="mt-1 text-xs leading-5 text-muted-foreground">
+        <span className="block">Foto: {photo.photographer}</span>
+        {photo.gpsKept ? <span className="block">Med GPS-posisjon</span> : null}
+        <span className="mt-1 flex items-center gap-2">
+          {photo.hidden ? <span className="rounded bg-muted px-1.5 font-semibold text-ink">Skjult</span> : null}
+          <button type="button" onClick={onToggle} className="h-7 rounded-md border border-border bg-card px-2 font-semibold text-ink hover:bg-muted">
+            {photo.hidden ? "Vis bildet" : "Skjul bildet"}
+          </button>
+        </span>
+      </figcaption>
+    </figure>
   );
 }

@@ -4,6 +4,7 @@ import { ArticleView } from "@/components/detail/article-view";
 import { EntryView } from "@/components/detail/entry-view";
 import { Footer } from "@/components/footer";
 import type { MapPoint } from "@/components/map/gl";
+import { placePictures } from "@/lib/content/archive-files";
 import { getPageSlugs } from "@/lib/content/load";
 import { getLiveArticles, getLiveEntries, getLivePage } from "@/lib/content/live";
 import { haversineKm } from "@/lib/geo";
@@ -57,7 +58,12 @@ export default async function WikiPage({ params }: Props) {
         {page.kind === "article" ? (
           <ArticleView page={page} summary={(await getLiveArticles()).find((article) => article.slug === page.slug) ?? null} />
         ) : (
-          <EntryView page={page} summary={entry} nearby={page.lat !== null && page.lon !== null ? await nearbyPoints(page.slug, page.lat, page.lon) : []} />
+          <EntryView
+            page={page}
+            summary={entry}
+            nearby={page.lat !== null && page.lon !== null ? await nearbyPoints(page.slug, page.lat, page.lon) : []}
+            pictures={page.kind === "dive_site" || page.kind === "wreck" ? placePictures(page) : []}
+          />
         )}
       </main>
       <Footer />

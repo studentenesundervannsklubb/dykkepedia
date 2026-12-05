@@ -4,24 +4,32 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Item = { src: string; width: number; height: number; alt: string; caption: string; thumb: string };
+type Item = { src: string; width: number; height: number; alt: string; caption: string; thumb: string; unoptimized: boolean };
 
-/** Pictures in a page, in reading order: links marked `data-lightbox` around an image. */
-function collect(root: ParentNode): Array<{ link: HTMLAnchorElement; item: Item }> {
-  return [...root.querySelectorAll<HTMLAnchorElement>("a[data-lightbox]")].map((link) => {
-    const img = link.querySelector("img");
-    return {
-      link,
-      item: {
-        src: link.getAttribute("href") ?? "",
-        width: Number(link.dataset.width) || 0,
-        height: Number(link.dataset.height) || 0,
-        alt: img?.alt ?? "",
-        caption: link.closest("figure")?.querySelector("figcaption")?.textContent?.trim() ?? "",
-        thumb: img?.currentSrc ?? "",
-      },
-    };
-  });
+/**
+ * Pictures in a page, in reading order: links marked `data-lightbox` around
+ * an image, within the same `data-lightbox-group` as the one clicked (or
+ * outside any group). `data-caption` overrides the figure's caption;
+ * `data-unoptimized` shows the file as it is, without the image resizer.
+ */
+function collect(root: ParentNode, group: Element | null): Array<{ link: HTMLAnchorElement; item: Item }> {
+  return [...root.querySelectorAll<HTMLAnchorElement>("a[data-lightbox]")]
+    .filter((link) => link.closest("[data-lightbox-group]") === group)
+    .map((link) => {
+      const img = link.querySelector("img");
+      return {
+        link,
+        item: {
+          src: link.getAttribute("href") ?? "",
+          width: Number(link.dataset.width) || 0,
+          height: Number(link.dataset.height) || 0,
+          alt: img?.alt ?? "",
+          caption: link.dataset.caption ?? link.closest("figure")?.querySelector("figcaption")?.textContent?.trim() ?? "",
+          thumb: img?.currentSrc ?? "",
+          unoptimized: link.dataset.unoptimized !== undefined,
+        },
+      };
+    });
 }
 
 /**
@@ -54,7 +62,7 @@ export function Lightbox() {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = (event.target as Element | null)?.closest?.("a[data-lightbox]");
       if (!(link instanceof HTMLAnchorElement)) return;
-      const all = collect(link.closest("main") ?? document);
+      const all = collect(link.closest("main") ?? document, link.closest("[data-lightbox-group]"));
       const at = all.findIndex((entry) => entry.link === link);
       if (at < 0) return;
       event.preventDefault();
@@ -131,6 +139,7 @@ export function Lightbox() {
               alt={item.alt}
               fill
               sizes="100vw"
+              unoptimized={item.unoptimized}
               data-backdrop
               onLoad={() => setLoaded(true)}
               className={`object-contain transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}

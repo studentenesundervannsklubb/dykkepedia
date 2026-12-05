@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, depthExceedsLevel } from "@/lib/cmas";
 import type { EntryDetail, EntrySummary, Fact, Tag } from "@/lib/content/types";
+import type { TimelinePicture } from "@/lib/checkins/timeline";
 import type { Block } from "@/lib/doc/model";
 import { tabForKind, OVERVIEW_TABS } from "@/lib/filters";
 import { formatAccess, formatDate, formatDepth, formatNumber } from "@/lib/format";
@@ -43,11 +44,13 @@ type Props = {
   summary: EntrySummary | null;
   /** Other places near this one, for the map. */
   nearby?: MapPoint[];
+  /** The page's and the archive's pictures, for the photo timeline of dive sites and wrecks (lib/content/archive-files.ts). */
+  pictures?: TimelinePicture[];
   /** Rendering an unsaved edit: no live data, no map, no edit links. */
   preview?: boolean;
 };
 
-export function EntryView({ page, summary, nearby = [], preview = false }: Props) {
+export function EntryView({ page, summary, nearby = [], pictures = [], preview = false }: Props) {
   const kind = page.kind === "article" ? "dive_site" : page.kind;
   const isDive = kind === "dive_site" || kind === "wreck";
   const tab = tabForKind(kind);
@@ -141,7 +144,7 @@ export function EntryView({ page, summary, nearby = [], preview = false }: Props
 
           <FactSections page={page} />
 
-          {preview ? null : <Comments slug={page.slug} />}
+          {preview ? null : <Comments slug={page.slug} checkins={isDive} pictures={pictures} />}
 
           {preview ? null : <PageFooter page={page} />}
         </div>
