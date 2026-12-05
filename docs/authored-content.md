@@ -94,6 +94,7 @@ Last reviewed: 2026-12-03 (after the release).
 - `app/not-found.tsx`: "Siden finnes ikke" and one sentence.
 - `components/lightbox.tsx` (a picture clicked on any page opens enlarged over it): "2 av 7", "Vis originalfilen", and the button names Lukk, Forrige bilde, Neste bilde. The caption is the picture's own.
 - Page titles and descriptions for search engines: `app/layout.tsx`, `/om`, `/oversikt`. Place pages use their own excerpt.
+- Imported pages (`scripts/wiki/lib/content/build-page.ts`, written into `content/docs.json`): "Bildet mangler: …" in italics stands where the previous version of Dykkepedia had a picture that is not in its archive, followed by that picture's caption (2026-12-05, 45 pages). It is page text from then on, which editors can change or remove.
 - Data, not prose:
   - `lib/towns.ts` holds the 48 towns that drive times start from.
   - `lib/cmas.ts` maps the wiki's levels to CMAS.

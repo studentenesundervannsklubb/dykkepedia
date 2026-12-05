@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { type PageContext, buildPage } from "../scripts/wiki/lib/content/build-page";
 import { inlineText } from "../scripts/wiki/lib/wikitext/inline";
 import { parseWikiText } from "../scripts/wiki/lib/wikitext/parse";
 import type { Block } from "../scripts/wiki/lib/wikitext/types";
@@ -34,5 +35,32 @@ describe("headings", () => {
   it("still drop a heading with nothing under it", () => {
     const { blocks } = parseWikiText("==Film==\n\n==Dykket==\nTekst.", { title: "Sted" });
     expect(blocks.map((block) => block.type)).toEqual(["heading", "paragraph"]);
+  });
+});
+
+describe("pictures the archive lacks", () => {
+  const ctx: PageContext = {
+    resolvePage: () => null,
+    resolveMedia: (file) => (file.startsWith("Har") ? `images/${file}` : null),
+    sizeOf: () => ({ width: 800, height: 600 }),
+  };
+  const build = (raw: string) => buildPage({ slug: "Sted", title: "Sted", raw, updated: null }, ctx).detail;
+  const lines = (blocks: Block[]) => blocks.flatMap((block) => (block.type === "paragraph" ? [inlineText(block.content)] : []));
+  const intro = "Et langt avsnitt om stedet, lengre enn førti tegn, som blir sidens sammendrag.";
+
+  it("keep their captions, once per page, below the summary", () => {
+    const detail = build(
+      `{{Infoboks dykkested\n|bilde=Mangler.jpg\n|bildetekst=Bratt vegg. Foto: Kari\n}}\n${intro}\n<gallery>\nMangler1.jpg|Foto: Ola\nMangler2.jpg|Foto: Ola\nHar.jpg|Torsk\n</gallery>\n== Dykking ==\n[[Fil:Mangler3.jpg|thumb|Foto: Ola]]\n[[Fil:Mangler4.jpg|thumb]]`
+    );
+    expect(lines(detail.blocks)).toEqual([intro, "Bildet mangler: Foto: Ola", "Bildet mangler: Bratt vegg. Foto: Kari"]);
+    expect(detail.excerpt).toContain("Et langt avsnitt");
+    // The picture shown at the top is the gallery's, with its own caption, not the missing one's.
+    expect(detail.image?.src).toBe("images/Har.jpg");
+    expect(detail.imageCaption && inlineText(detail.imageCaption)).toBe("Torsk");
+  });
+
+  it("join a picture's two captions when the infobox and the text both have one", () => {
+    const detail = build(`{{Infoboks dykkested\n|bilde=Har.jpg\n|bildetekst=Torsk\n}}\n${intro}\n[[Fil:Har.jpg|thumb|Foto: Ola]]`);
+    expect(detail.imageCaption?.map((node) => (node.t === "text" ? node.v : node.t))).toEqual(["Torsk", "br", "Foto: Ola"]);
   });
 });
