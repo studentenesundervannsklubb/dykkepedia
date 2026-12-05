@@ -13,9 +13,11 @@
  *
  * Uploader and date: 2,051 files were re-uploaded by "Maintenance script" in
  * the old wiki's 2023 upgrade, which kept one pre-2023 revision of each file
- * description page. That revision is the upload when its summary is empty,
- * is the upload summary (the page text) or says a new version was uploaded;
- * otherwise it is a later edit or a move, and no uploader or date is claimed.
+ * description page. An upload's description is also its summary, so that
+ * revision is the upload when summary and text are both empty, when the
+ * text begins with the summary, or when the summary says a new version was
+ * uploaded. Otherwise it is a later edit (an empty summary over a written
+ * description, a typo fix) or a move, and no uploader or date is claimed.
  * Files uploaded since 2023 have their own uploader and date.
  */
 import { Database } from "bun:sqlite";
@@ -408,12 +410,13 @@ for (const { path: picture } of stored) {
       const squash = (value: string) => value.replace(/\s+/g, " ").trim();
       const comment = squash(original.comment ?? "").replace(/(?:\.\.\.|…)$/, "");
       const text = squash(original.text ?? "");
-      const isUpload = comment === "" || /(?:last|lastet) opp en ny versjon|uploaded a new version/i.test(comment) || text.startsWith(comment);
+      const isUpload =
+        (comment === "" && text === "") || /(?:last|lastet) opp en ny versjon|uploaded a new version/i.test(comment) || (comment !== "" && text.startsWith(comment));
       if (isUpload) {
         const person = personFromWiki(original.user);
         if (person) facts.uploader = person;
         facts.uploaded = original.timestamp;
-      } else report.noUploadRevision.push(`${picture} — «${comment}»`);
+      } else report.noUploadRevision.push(`${picture} — «${comment || "(uten kommentar)"}» ${original.user} ${original.timestamp}`);
     }
   }
 
@@ -432,6 +435,7 @@ for (const { path: picture } of stored) {
       block.type === "image" ? (block.image.caption?.length ? [{ type: "paragraph", content: block.image.caption }] : []) : [block],
     );
     showAddressesAsWritten(blocks, source);
+    if (blocks.length === 0) report.notVerbatim.push(`${picture}\n    source: ${plainSource(source)}\n    shown:  (nothing)`);
     if (blocks.length > 0) {
       facts.description = blocks;
       for (const block of blocks) report.blockTypes[block.type] = (report.blockTypes[block.type] ?? 0) + 1;
