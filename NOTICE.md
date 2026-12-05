@@ -87,8 +87,9 @@ A fork, or another site built from this code, needs its own name and logo.
 
 ## 4. Software and fonts from others
 
-None of the following is copied into this repository. The package manager
-installs it (`bun.lock`), each under its own licence.
+The packages below are not copied into this repository. The package manager
+installs them (`bun.lock`), each under its own licence. The one font file
+copied in, for the map's place names, is listed after them.
 
 Runtime dependencies of the site (`package.json`), as locked when this notice
 was written:
@@ -122,6 +123,15 @@ Fonts, loaded through `next/font/google` and served by the site:
 
 - Bricolage Grotesque: SIL Open Font License 1.1
 - IBM Plex Sans: SIL Open Font License 1.1
+
+Copied into this repository: `public/glyphs/noto-sans-bold/` holds three
+glyph ranges (0–255, 256–511 and 8192–8447: Latin-1, Latin Extended-A and
+General Punctuation) of Noto Sans Bold 1.06, Copyright 2012 Google Inc., as
+signed-distance-field glyphs for MapLibre, made by OpenMapTiles
+(<https://github.com/openmaptiles/fonts>, release v2.0). The maps draw place
+names with them (`components/map/layers.ts`, `LABEL_FONT`). SIL Open Font
+License 1.1; the notice and the licence's full text are in
+`public/glyphs/OFL.txt`, which is served beside them.
 
 ## 5. Data and services used at run time
 

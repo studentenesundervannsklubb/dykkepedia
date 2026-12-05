@@ -5,7 +5,7 @@ import Link from "next/link";
 import { LocateFixed } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { EntryKind, PageKind } from "@/lib/content/types";
-import { NEEDS_POSITION, NEW_KINDS, cleanTitle, titleProblem } from "@/lib/doc/new-page";
+import { NEEDS_POSITION, NEW_KINDS, type NewPageStart, cleanTitle, titleProblem } from "@/lib/doc/new-page";
 import { type PageDoc, newDoc } from "@/lib/doc/page-doc";
 import { haversineKm } from "@/lib/geo";
 import { KIND_LABEL } from "@/lib/labels";
@@ -52,12 +52,15 @@ const EXAMPLE_NAME: Record<PageKind, string> = {
 
 const key = (value: string) => value.replaceAll("_", " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("nb-NO");
 
-/** Choose the kind, name and position, see what already exists nearby, then fill in the page. */
-export function NewPage({ places, titles, canSave }: { places: KnownPlace[]; titles: PageTitle[]; canSave: boolean }) {
+/**
+ * Choose the kind, name and position, see what already exists nearby, then fill in the page.
+ * `initial` comes from the address (the map's «Legg til» menu): the kind and position to begin with.
+ */
+export function NewPage({ places, titles, canSave, initial }: { places: KnownPlace[]; titles: PageTitle[]; canSave: boolean; initial?: NewPageStart }) {
   const ids = { name: useId() };
-  const [kind, setKind] = useState<PageKind>("dive_site");
+  const [kind, setKind] = useState<PageKind>(initial?.kind ?? "dive_site");
   const [title, setTitle] = useState("");
-  const [position, setPosition] = useState<{ lat: number; lon: number } | null>(null);
+  const [position, setPosition] = useState<{ lat: number; lon: number } | null>(initial?.position ?? null);
   const [doc, setDoc] = useState<PageDoc | null>(null);
   const [tried, setTried] = useState(false);
   const [locating, setLocating] = useState<string | null>(null);

@@ -1,19 +1,26 @@
 "use client";
 
-import { Popup } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { EntrySummary } from "@/lib/content/types";
-import { EMPTY, createMap, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap } from "@/components/map/gl";
-import { USER_COLOR, storeView, type Bounds, type MapView } from "@/components/map/layers";
+import { EMPTY, createMap, labelLayer, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap } from "@/components/map/gl";
+import { INK, USER_COLOR, storeView, type Bounds, type MapView } from "@/components/map/layers";
+import { AddHereMenu } from "@/components/map/add-here-menu";
+import { placeBeside } from "@/components/map/place-beside";
 
 type Props = {
   entries: EntrySummary[];
-  /** Drawn large: the hovered place, or the one a link named. */
+  /** Drawn large: the hovered or tapped place, or the one a link named. */
   selected: string | null;
-  /** A click on empty map. */
-  onSelect: (slug: string | null) => void;
-  onOpen: (slug: string) => void;
+  /** The card to keep beside `cardFor`'s marker (on phones: across the bottom of the map). */
+  card: ReactNode;
+  cardFor: string | null;
+  /** The mouse is over a place (its marker or name), or left it (null). */
   onHover: (slug: string | null) => void;
+  /** A tap on a place whose card is not open yet. */
+  onTap: (slug: string) => void;
+  onOpen: (slug: string) => void;
+  /** A click on empty map while a card is open: close it. */
+  onDismiss: () => void;
   onBoundsChange: (bounds: Bounds) => void;
   initialView: MapView;
   /** Where to fly. `exact` goes to that zoom; otherwise the map never zooms out. */
@@ -21,42 +28,80 @@ type Props = {
   userPosition: [number, number] | null;
 };
 
-const SYMBOL_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": true } as const;
+type Spot = { lat: number; lon: number };
 
-/** The big map: every entry as a GPU-drawn marker, clustered when zoomed out. */
-export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBoundsChange, initialView, focus, userPosition }: Props) {
+const SYMBOL_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": true } as const;
+/** Markers that names keep clear of (`labelLayer` in gl.ts). */
+const BLOCKING_LAYOUT = { "icon-allow-overlap": true, "icon-ignore-placement": false, "icon-padding": 0 } as const;
+
+/** Wide enough for the card beside its marker; narrower, it lies across the bottom (the `sm:` classes below). */
+const WIDE = "(min-width: 640px)";
+/** From the point to the card: clears the large marker (radius 21 px) of the selected place. */
+const CARD_GAP = 28;
+const MENU_GAP = 12;
+const EDGE = 8;
+/** A card shortened to fit beside its point is never made shorter than this. */
+const MIN_HEIGHT = 140;
+/** A click on empty map waits this long before opening the menu, so a double click only zooms. */
+const MENU_DELAY_MS = 250;
+
+/**
+ * The big map: every entry as a GPU-drawn marker, clustered when zoomed out,
+ * with names where there is room. A mouse shows a place's card on hover and
+ * opens the page on click; a finger shows the card on the first tap and opens
+ * the page on the second (or on the card). A click on empty map offers to add
+ * a place there.
+ */
+export function ExploreMap({ entries, selected, card, cardFor, onHover, onTap, onOpen, onDismiss, onBoundsChange, initialView, focus, userPosition }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const cardBox = useRef<HTMLDivElement>(null);
+  const menuBox = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [ready, setReady] = useState(false);
-  const callbacks = useRef({ onSelect, onOpen, onHover, onBoundsChange });
-  callbacks.current = { onSelect, onOpen, onHover, onBoundsChange };
+  const [spot, setSpot] = useState<Spot | null>(null);
+  /** "mouse", "touch" or "pen": the last pointer seen on the map. */
+  const pointer = useRef<string | null>(null);
+  // The handlers below are set up once; they read the latest props and state from here.
+  const live = useRef({ onHover, onTap, onOpen, onDismiss, onBoundsChange, selected, spot });
+  live.current = { onHover, onTap, onOpen, onDismiss, onBoundsChange, selected, spot };
   const settings = useRef({ initialView });
 
   useEffect(() => {
     const view = settings.current.initialView;
     const map = createMap(container.current!, { center: view.center, zoom: view.zoom });
     mapRef.current = map;
-    const hover = new Popup({ closeButton: false, closeOnClick: false, offset: 18, className: "dk-hover", maxWidth: "260px" });
+    // For checks in a headless browser (queryRenderedFeatures); not in production builds.
+    if (process.env.NODE_ENV === "development") (window as unknown as { __dykkepediaMap?: MapLibreMap }).__dykkepediaMap = map;
 
     const report = () => {
       const bounds = map.getBounds();
-      callbacks.current.onBoundsChange({ south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() });
+      live.current.onBoundsChange({ south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() });
       const center = map.getCenter();
       storeView({ center: [center.lat, center.lng], zoom: map.getZoom() });
     };
 
     map.on("load", () => {
-      map.addSource("points", { type: "geojson", data: EMPTY, cluster: true, clusterMaxZoom: 11, clusterRadius: 44 });
+      map.addSource("points", { type: "geojson", data: EMPTY, cluster: true, clusterMaxZoom: 11, clusterRadius: 44, promoteId: "slug" });
+      // Names first, so they are drawn under the markers; the markers are placed first (top layer first) and names avoid them.
+      map.addLayer(labelLayer("labels", "points", 21, ["!", ["has", "point_count"]]));
       map.addLayer({
         id: "clusters",
         type: "symbol",
         source: "points",
         filter: ["has", "point_count"],
-        layout: { ...SYMBOL_LAYOUT, "icon-image": ["concat", "c:", ["get", "point_count_abbreviated"]] },
+        layout: { ...BLOCKING_LAYOUT, "icon-image": ["concat", "c:", ["get", "point_count_abbreviated"]] },
       });
-      map.addLayer({ id: "points", type: "symbol", source: "points", filter: ["!", ["has", "point_count"]], layout: { ...SYMBOL_LAYOUT, "icon-image": ["get", "icon"] } });
+      map.addLayer({ id: "points", type: "symbol", source: "points", filter: ["!", ["has", "point_count"]], layout: { ...BLOCKING_LAYOUT, "icon-image": ["get", "icon"] } });
+      // The selected marker does not move names aside, or hovering would reshuffle the names around it; its own name is hidden instead.
       map.addSource("selected", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "selected", type: "symbol", source: "selected", layout: { ...SYMBOL_LAYOUT, "icon-image": ["get", "icon"] } });
+      map.addSource("spot", { type: "geojson", data: EMPTY });
+      map.addLayer({
+        id: "spot",
+        type: "circle",
+        source: "spot",
+        paint: { "circle-radius": 6, "circle-color": INK, "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 },
+      });
       map.addSource("user", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "user-halo", type: "circle", source: "user", paint: { "circle-radius": 14, "circle-color": USER_COLOR, "circle-opacity": 0.18 } });
       map.addLayer({
@@ -71,14 +116,59 @@ export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBou
 
     map.on("moveend", report);
 
+    // Mouse or finger, per interaction: the pointer events come before the mouse events and clicks a tap also sends.
+    const surface = map.getCanvasContainer();
+    const notePointer = (event: PointerEvent) => (pointer.current = event.pointerType);
+    surface.addEventListener("pointerdown", notePointer, true);
+    surface.addEventListener("pointermove", notePointer, true);
+    const usesMouse = () => mouseLike(pointer.current);
+
+    // What is under the pointer: a marker, a name (not one hidden beside the selected marker) or a cluster.
+    const placeAt = (point: { x: number; y: number }) =>
+      map.queryRenderedFeatures([point.x, point.y], { layers: ["selected", "points", "labels", "clusters"] }).find((hit) => !(hit.layer.id === "labels" && hit.state.hidden));
+
+    let hovered: string | null = null;
+    const hoverTo = (slug: string | null) => {
+      if (slug === hovered) return;
+      hovered = slug;
+      live.current.onHover(slug);
+    };
+    // Markers show their card on hover. A name is a link (click opens the page): a card shown on hovering it would
+    // land on the name itself, under the pointer, as the card goes right of the marker first.
+    map.on("mousemove", (event) => {
+      if (!usesMouse()) return;
+      const hit = placeAt(event.point);
+      map.getCanvas().style.cursor = hit ? "pointer" : "";
+      hoverTo(hit && (hit.layer.id === "points" || hit.layer.id === "selected") ? String(hit.properties.slug) : null);
+    });
+    map.on("mouseout", () => {
+      map.getCanvas().style.cursor = "";
+      hoverTo(null);
+    });
+
+    let menuTimer: number | undefined;
+    const cancelMenu = () => window.clearTimeout(menuTimer);
+    map.on("dblclick", cancelMenu);
+    map.on("movestart", cancelMenu);
+
     map.on("click", (event) => {
-      const [hit] = map.queryRenderedFeatures(event.point, { layers: ["selected", "points", "clusters"] });
+      cancelMenu();
+      const { selected: open, spot: menu } = live.current;
+      if (menu) setSpot(null);
+      const hit = placeAt(event.point);
       if (!hit) {
-        callbacks.current.onSelect(null);
+        // A card or the menu open: this click only closes it. Otherwise, after a moment, offer to add a place here.
+        if (menu || open) {
+          hoverTo(null);
+          live.current.onDismiss();
+          return;
+        }
+        const at = event.lngLat.wrap();
+        menuTimer = window.setTimeout(() => setSpot({ lat: at.lat, lon: at.lng }), MENU_DELAY_MS);
         return;
       }
-      const geometry = hit.geometry as GeoJSON.Point;
       if (hit.layer.id === "clusters") {
+        const geometry = hit.geometry as GeoJSON.Point;
         const source = map.getSource("points") as GeoJSONSource;
         source
           .getClusterExpansionZoom(Number(hit.properties.cluster_id))
@@ -86,31 +176,16 @@ export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBou
           .catch(() => undefined);
         return;
       }
-      callbacks.current.onOpen(String(hit.properties.slug));
+      const slug = String(hit.properties.slug);
+      // A finger has no hover: the first tap shows the card, the next opens the page.
+      if (!usesMouse() && open !== slug) live.current.onTap(slug);
+      else live.current.onOpen(slug);
     });
 
-    for (const id of ["points", "selected", "clusters"]) {
-      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
-      map.on("mouseleave", id, () => {
-        map.getCanvas().style.cursor = "";
-        hover.remove();
-        callbacks.current.onHover(null);
-      });
-    }
-    for (const id of ["points", "selected"]) {
-      map.on("mousemove", id, (event) => {
-        const feature = event.features?.[0];
-        if (!feature) return;
-        callbacks.current.onHover(String(feature.properties.slug));
-        hover
-          .setLngLat((feature.geometry as GeoJSON.Point).coordinates as [number, number])
-          .setText(String(feature.properties.title))
-          .addTo(map);
-      });
-    }
-
     return () => {
-      hover.remove();
+      cancelMenu();
+      surface.removeEventListener("pointerdown", notePointer, true);
+      surface.removeEventListener("pointermove", notePointer, true);
       map.remove();
       mapRef.current = null;
     };
@@ -142,7 +217,13 @@ export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBou
             ],
           }
         : EMPTY;
-    (mapRef.current?.getSource("selected") as GeoJSONSource | undefined)?.setData(data);
+    const map = mapRef.current;
+    (map?.getSource("selected") as GeoJSONSource | undefined)?.setData(data);
+    if (!map || !selected) return;
+    map.setFeatureState({ source: "points", id: selected }, { hidden: true });
+    return () => {
+      if (mapRef.current === map) map.removeFeatureState({ source: "points", id: selected }, "hidden");
+    };
   }, [selected, entries, ready]);
 
   useEffect(() => {
@@ -159,6 +240,99 @@ export function ExploreMap({ entries, selected, onSelect, onOpen, onHover, onBou
     map.flyTo({ center: [focus.lon, focus.lat], zoom: focus.exact ? focus.zoom : Math.max(map.getZoom(), focus.zoom), duration: 700, essential: true });
   }, [focus]);
 
+  // The menu's spot, marked on the map while the menu is open; Escape closes it.
+  useEffect(() => {
+    if (!ready) return;
+    const data: GeoJSON.FeatureCollection = spot
+      ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [spot.lon, spot.lat] }, properties: {} }] }
+      : EMPTY;
+    (mapRef.current?.getSource("spot") as GeoJSONSource | undefined)?.setData(data);
+    if (!spot) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setSpot(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [spot, ready]);
 
-  return <div ref={container} className="h-full w-full" />;
+  const cardEntry = cardFor ? entries.find((entry) => entry.slug === cardFor) : undefined;
+  const cardLat = cardEntry?.lat ?? null;
+  const cardLon = cardEntry?.lon ?? null;
+
+  // Keep the card and the menu beside their points while the map moves, before the browser paints.
+  useLayoutEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const at = cardLat !== null && cardLon !== null ? { lat: cardLat, lon: cardLon } : null;
+    const place = () => {
+      const wide = window.matchMedia(WIDE).matches;
+      besidePoint(map, cardBox.current, wide ? at : null, CARD_GAP);
+      besidePoint(map, menuBox.current, spot, MENU_GAP);
+    };
+    place();
+    map.on("move", place);
+    map.on("resize", place);
+    const observer = new ResizeObserver(place);
+    for (const box of [cardBox.current, menuBox.current]) if (box) observer.observe(box);
+    return () => {
+      map.off("move", place);
+      map.off("resize", place);
+      observer.disconnect();
+    };
+  }, [ready, cardLat, cardLon, spot]);
+
+  // On a phone the card covers the bottom of the map: move the map up when the tapped place would be under it.
+  useLayoutEffect(() => {
+    const map = mapRef.current;
+    const box = cardBox.current;
+    if (!ready || !map || !box || cardLat === null || cardLon === null || window.matchMedia(WIDE).matches || mouseLike(pointer.current)) return;
+    const point = map.project([cardLon, cardLat]);
+    const clear = box.offsetTop - 32;
+    if (point.y > clear) map.panBy([0, point.y - clear], { duration: 300 });
+  }, [ready, cardLat, cardLon]);
+
+  return (
+    <div className="relative h-full w-full">
+      <div ref={container} className="h-full w-full" />
+      {card ? (
+        <div
+          ref={cardBox}
+          className="absolute inset-x-2 bottom-2 z-[600] flex max-h-[60%] flex-col sm:bottom-auto sm:left-0 sm:right-auto sm:top-0 sm:max-h-[calc(100%-1rem)] sm:w-[320px] sm:[&:not([data-placed])]:invisible"
+        >
+          {card}
+        </div>
+      ) : null}
+      {spot ? <AddHereMenu ref={menuBox} lat={spot.lat} lon={spot.lon} className="absolute left-0 top-0 z-[650] [&:not([data-placed])]:invisible" /> : null}
+    </div>
+  );
+}
+
+/** A mouse (it can hover), not a finger or pen; before any pointer is seen, what the device says. */
+function mouseLike(pointerType: string | null) {
+  return pointerType ? pointerType === "mouse" : !window.matchMedia("(hover: none)").matches;
+}
+
+/** Moves `box` beside the point `at` (`placeBeside`), or back to where its classes put it when `at` is null. */
+function besidePoint(map: MapLibreMap, box: HTMLElement | null, at: Spot | null, gap: number) {
+  if (!box) return;
+  if (box.style.maxHeight) box.style.maxHeight = "";
+  if (!at) {
+    box.style.transform = "";
+    box.removeAttribute("data-placed");
+    return;
+  }
+  const area = map.getContainer();
+  const room = { width: area.clientWidth, height: area.clientHeight };
+  const point = map.project([at.lon, at.lat]);
+  const place = () => placeBeside(point, { width: box.offsetWidth, height: box.offsetHeight }, room, { gap, margin: EDGE });
+  let spot = place();
+  // No side has room for all of it (a tall card on a map of middling width, the point mid-height): shorten it to the
+  // room above or below the point, where it scrolls, rather than cover the marker.
+  if (!spot.fits) {
+    const tallest = Math.max(room.height - EDGE - (point.y + gap), point.y - gap - EDGE);
+    if (tallest >= MIN_HEIGHT) {
+      box.style.maxHeight = `${Math.floor(tallest)}px`;
+      spot = place();
+    }
+  }
+  box.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
+  box.setAttribute("data-placed", "");
 }

@@ -47,8 +47,10 @@ Last reviewed: 2026-12-03 (after the release).
 
 ### Maps (`components/map/*`)
 
-- `components/entry-preview.tsx` (the card on Kart, shown on hover and for a `?sted=` link): "Sist oppdatert {dato}", and for a link also "Åpne", "Google Maps" and Lukk.
+- `components/entry-preview.tsx` (the card on Kart: beside the marker on hover and after a tap, at the corner for a `?sted=` link): "Sist oppdatert {dato}", and after a tap or for a link also "Åpne", "Google Maps" and Lukk.
 - `map-view.tsx` (big map): Filtre og treff, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
+- `add-here-menu.tsx` (big map, a click or tap on an empty spot, since 2026-12-05): "Legg til dykkested", "Legg til vrak", "Legg til dykkeklubb", "Legg til dykkebutikk" ("Legg til" and the kind names of `/ny`, from `lib/labels.ts`), named "Legg til her" for screen readers. Each opens `/ny` with the kind and the spot's position filled in.
+- Place names beside the markers on the big map and the place pages' maps (since 2026-12-05) are the pages' own titles, not authored text.
 - `components/site-search.tsx` (the search in the site header, on every page): "Søk etter sted, by eller dykkested …", Forslag, Tøm søk, and "Finn i kart" on each place in the list (Alt+Enter does the same). The kind names come from `lib/labels.ts`; place names come from Kartverket.
 - Place pages (`components/detail/entry-view.tsx`): "Finn i kart" above "Google Maps", which opens the big map at the place.
 - `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
@@ -86,7 +88,7 @@ Last reviewed: 2026-12-03 (after the release).
 - `components/edit/toolbar.tsx`: button names, the link, source and video panels and their hints ("Ingen side heter …").
 - `components/edit/node-views.tsx`: the footnote ("kilde") popover and the labels on pictures, tables and videos (their kind, "Fjern" and "Dra for å flytte").
 - `lib/doc/validate.ts`: the reasons a save is refused.
-- `components/edit/new-page.tsx` (`/ny`): "Legg til en side", the five kinds (chips) and the line under them for vrak, butikk and artikkel, example names, the name rules ("Navnet blir adressen …"), the taken and similar-name notices, the position help per kind ("Der man går i vannet. Zoom inn og klikk i kartet.") and "Finnes det allerede? …".
+- `components/edit/new-page.tsx` (`/ny`): "Legg til en side", the five kinds (chips) and the line under them for vrak, butikk and artikkel, example names, the name rules ("Navnet blir adressen …"), the taken and similar-name notices, the position help per kind ("Der man går i vannet. Zoom inn og klikk i kartet.") and "Finnes det allerede? …". `/ny?type=vrak&lat=…&lon=…` (the big map's «Legg til» menu) starts with that kind and position chosen; no text of its own.
 - `lib/doc/new-page.ts`: what a name may not contain. `app/api/pages/route.ts`: the create errors.
 - `components/community/vote-buttons.tsx`: the vote button labels ("Anbefal", "Anbefaler ikke"). `components/community/comments.tsx`: "Kommentarer", the line on what comments are for ("Ferske erfaringer som sikt og forhold. …"), the example comment, the form labels and errors. `components/community/moderation.tsx` (`/moderering`): its heading, intro and buttons. The API errors are in `app/api/pages/[slug]/stemmer`, `app/api/pages/[slug]/kommentarer` and `app/api/moderering`.
 - `components/overview/overview-view.tsx`: the "Mest anbefalt" sort.

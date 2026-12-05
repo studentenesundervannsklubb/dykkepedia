@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Navigation, X } from "lucide-react";
+import type { HTMLAttributes } from "react";
 import type { EntrySummary } from "@/lib/content/types";
 import { formatDate } from "@/lib/format";
 import { formatDistanceKm } from "@/lib/geo";
@@ -12,29 +13,38 @@ import { KindBadge, TagBadge } from "@/components/ui";
 const WARNING_TAGS = ["diving_banned", "not_diveable", "not_found", "closed"] as const;
 
 /**
- * A short card for one place on the big map: shown while a marker or list row
- * is hovered (no `onClose`, no buttons), and kept open, with buttons, when a
- * link names a place with `?sted=`. The caller positions it through `className`.
+ * A short card for one place on the big map: beside a marker while it or its
+ * list row is hovered (no `onClose`, no buttons), and, with buttons, after a
+ * tap on a marker or when a link names a place with `?sted=`. The whole card
+ * is a link to the page: the title link stretches over it, and the buttons sit
+ * above it. The caller positions it through `className`; other attributes
+ * (pointer handlers) go on the card.
  */
 export function EntryPreview({
   entry,
   distanceKm,
   onClose,
   className,
+  ...rest
 }: {
   entry: EntrySummary;
   distanceKm: number | null;
   /** Without it the card is a hover preview: no close button and no buttons. */
   onClose?: () => void;
   className?: string;
-}) {
+} & Omit<HTMLAttributes<HTMLElement>, "className">) {
   const warnings = entry.tags.filter((tag) => (WARNING_TAGS as readonly string[]).includes(tag));
   const href = `/wiki/${encodeURIComponent(entry.slug)}`;
   const image = entry.image ? mediaUrl(entry.image.src) : null;
   const updated = formatDate(entry.updatedAt);
 
   return (
-    <article data-place-card className={cn("overflow-y-auto rounded-2xl border border-border bg-card shadow-float", className)} aria-label={entry.title}>
+    <article
+      data-place-card
+      {...rest}
+      className={cn("relative overflow-y-auto rounded-2xl border border-border bg-card shadow-float", className)}
+      aria-label={entry.title}
+    >
       <div className="flex gap-3 p-3 sm:block sm:p-0">
         {image ? (
           <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] sm:size-auto sm:w-full sm:rounded-none sm:rounded-t-2xl">
@@ -44,12 +54,17 @@ export function EntryPreview({
         <div className="min-w-0 flex-1 sm:p-4">
           <div className="flex items-start justify-between gap-2">
             <h2 className="font-display text-xl font-bold leading-tight text-ink">
-              <Link href={href} className="text-ink no-underline hover:underline">
+              <Link href={href} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline">
                 {entry.title}
               </Link>
             </h2>
             {onClose ? (
-              <button type="button" onClick={onClose} className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-muted" aria-label="Lukk">
+              <button
+                type="button"
+                onClick={onClose}
+                className="relative -mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-muted"
+                aria-label="Lukk"
+              >
                 <X className="size-4" aria-hidden />
               </button>
             ) : null}
@@ -72,7 +87,7 @@ export function EntryPreview({
           {entry.excerpt ? <p className="mt-2 line-clamp-4 hidden text-sm leading-6 text-foreground/85 sm:block">{entry.excerpt}</p> : null}
           {updated ? <p className="mt-2 text-xs text-muted-foreground">Sist oppdatert {updated}</p> : null}
           {onClose ? (
-            <div className="mt-3 flex gap-2">
+            <div className="relative mt-3 flex gap-2">
               <Link href={href} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground no-underline hover:bg-primary/90">
                 Åpne <ArrowRight className="size-4" aria-hidden />
               </Link>
