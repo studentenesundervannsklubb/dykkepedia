@@ -243,8 +243,13 @@ function parseWikiLink(inner: string, trail: string, ctx: InlineContext): LinkRe
   return { nodes: [{ t: "link", kind: "page", href: slug, c: stripLinks(labelNodes) }], consumedTrail };
 }
 
+/** A page or file title as MediaWiki reads it: entities decoded, `_` as space, and direction marks (an invisible U+200E after a pasted file name) dropped. */
 export function cleanTitle(value: string) {
-  return decodeEntities(value).replaceAll("_", " ").replace(/\s+/g, " ").trim();
+  return decodeEntities(value)
+    .replace(/[‎‏‪-‮]/g, "")
+    .replaceAll("_", " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function normalizeUrl(value: string): string | null {

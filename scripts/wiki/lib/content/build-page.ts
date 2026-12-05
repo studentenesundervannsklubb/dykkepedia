@@ -26,6 +26,7 @@ import { HANDLED_FIELDS, OPENING_HOURS_FIELDS, fieldLabel } from "@/lib/labels";
 import { extractInfobox } from "../wikitext/infobox";
 import { inlineText, parseInline } from "../wikitext/inline";
 import { parseWikiText } from "../wikitext/parse";
+import { replaceTemplates } from "../wikitext/scan";
 import type { Block, ImageRef, Inline } from "../wikitext/types";
 
 export type PageSource = { slug: string; title: string; raw: string; updated: string | null };
@@ -110,7 +111,7 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
   const infobox = extractInfobox(source.raw);
   const fields = infobox?.fields ?? {};
   const kind: PageKind = classifyInfobox(infobox?.type ?? null);
-  const doc = parseWikiText(source.raw, { title: source.title, resolvePage: ctx.resolvePage, resolveMedia: ctx.resolveMedia, resolveNamespaced: ctx.resolveNamespaced });
+  const doc = parseWikiText(laterInfoboxes(source.raw), { title: source.title, resolvePage: ctx.resolvePage, resolveMedia: ctx.resolveMedia, resolveNamespaced: ctx.resolveNamespaced });
   const blocks = resolveImages(doc.blocks);
   const categories = doc.categories;
 
@@ -127,7 +128,12 @@ export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
     coordinates = null;
   }
 
-  const heroFile = fields.bilde ? plainText(fields.bilde).replace(/^(fil|file|bilde|image):/i, "") : null;
+  // `bilde` is a file name, or now and then picture links: the first is the
+  // page's picture, any more go at the top of the text (Håkonshella).
+  const heroLinks = [...(fields.bilde ?? "").matchAll(/\[\[\s*(?:fil|file|bilde|image)\s*:([^|\]]+)/gi)].map((match) => match[1].trim());
+  const heroFile = heroLinks[0] ?? (fields.bilde ? plainText(fields.bilde).replace(/^(fil|file|bilde|image):/i, "") : null);
+  const moreHeroes = resolveImages(heroLinks.slice(1).map((file): Block => ({ type: "image", image: { file, alt: source.title }, float: "none", framed: false })));
+  blocks.unshift(...moreHeroes);
   /** Infobox values are inline wikitext with the odd <br> or <code> wrapper. */
   const fieldInline = (value: string) => parseInline(value.replace(/<br\s*[\\/]?\s*>/gi, "\u0003").replace(/<\/?code>/gi, ""), { nowiki: [], resolvePage: ctx.resolvePage, resolveNamespaced: ctx.resolveNamespaced });
   const caption = fields.bildetekst ? fieldInline(fields.bildetekst) : null;
@@ -241,6 +247,30 @@ export function missingPicture(caption: Inline[]): Block {
   return { type: "paragraph", content: [{ t: "em", c: [{ t: "text", v: "Bildet mangler: " }, ...caption] }] };
 }
 
+/**
+ * A page's first infobox gives its facts. A later one (Byvrakene has one for
+ * each of its two wrecks) goes into the text where it stood: its name in
+ * bold, its picture, and its values as a list.
+ */
+function laterInfoboxes(raw: string): string {
+  if ((raw.match(/\{\{\s*info(?:boks|box)\b/gi) ?? []).length < 2) return raw;
+  let seen = 0;
+  return replaceTemplates(raw, (inner) => {
+    const box = /^\s*info(?:boks|box)\b/i.test(inner) ? extractInfobox(`{{${inner}}}`) : null;
+    if (!box || seen++ === 0) return `{{${inner}}}`;
+    const kind = classifyInfobox(box.type);
+    const { navn, bilde, bildetekst, ...values } = box.fields;
+    const lines = [
+      navn ? `'''${navn}'''` : "",
+      bilde ? `[[Fil:${plainText(bilde)}|thumb|${bildetekst ?? navn ?? ""}]]` : "",
+      ...Object.entries(values)
+        .filter(([, value]) => !/^(ukjent|\?|-|n\/a)?$/i.test(plainText(value)))
+        .map(([key, value]) => `* ${fieldLabel(key, kind)}: ${value}`),
+    ];
+    return `\n${lines.filter(Boolean).join("\n")}\n`;
+  });
+}
+
 /** The infobox's name says more than the page's title: "D/S Lyngen" on Lyngen, "Focke-Wulf Fw 190" on Messerschmitt_(Lyngvær). */
 function namesMore(name: string, title: string): boolean {
   const words = (text: string) => text.toLocaleLowerCase("nb-NO").match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -274,6 +304,13 @@ export function articleTheme(title: string, categories: string[], tags: string[]
 }
 
 /** The key MediaWiki uses to find a file: no namespace, spaces for underscores, any case. */
+/**
+ * A file name as a lookup key. Letters are composed (NFC) and direction marks
+ * dropped: the archive stores some names decomposed (`å` as `a` + ring), and
+ * some infoboxes have an invisible U+200E after the name. Compare keys only
+ * with keys made the same way (`mediaKey`, or `.normalize("NFC")` on a
+ * stored key); the stored media path is never changed.
+ */
 export function mediaKey(file: string) {
   let name = file;
   try {
@@ -281,5 +318,11 @@ export function mediaKey(file: string) {
   } catch {
     // keep as is
   }
-  return name.replace(/^(:?Fil|File|Bilde|Image):/i, "").trim().replaceAll("_", " ").toLocaleLowerCase("nb-NO");
+  return name
+    .normalize("NFC")
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    .replace(/^(:?Fil|File|Bilde|Image):/i, "")
+    .trim()
+    .replaceAll("_", " ")
+    .toLocaleLowerCase("nb-NO");
 }

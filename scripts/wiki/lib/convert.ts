@@ -72,7 +72,8 @@ export function archiveDbContext(dbPath = process.env.ARCHIVE_DB ?? path.join(pr
   }
 
   const mediaByKey = new Map<string, string>();
-  for (const media of mediaRows) if (!mediaByKey.has(media.norm)) mediaByKey.set(media.norm, media.path);
+  // Stored keys may be decomposed; page text is composed (see mediaKey).
+  for (const media of mediaRows) if (!mediaByKey.has(media.norm.normalize("NFC"))) mediaByKey.set(media.norm.normalize("NFC"), media.path);
 
   const resolveMedia = (file: string): string | null => mediaByKey.get(mediaKey(file)) ?? null;
 
@@ -102,7 +103,7 @@ export function archiveDbContext(dbPath = process.env.ARCHIVE_DB ?? path.join(pr
 
 /** Links and pictures as the site resolves them now, from content/. */
 export function contentContext(): PageContext {
-  const media = getMediaIndex();
+  const media = new Map([...getMediaIndex()].map(([key, value]) => [key.normalize("NFC"), value]));
   const byPath = new Map([...media.values()].map((value) => [value[0], value]));
   return {
     resolvePage: importedSlug,

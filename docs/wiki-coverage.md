@@ -36,7 +36,7 @@ Every word the authors wrote on the previous version of Dykkepedia is in `conten
 | Other empty headings | 85 | 30 | Kippenes, Espevær «UFO-ringen» | One-offs below |
 | Infobox contact and gas leftovers | about 120 | 40 | `fax`, «Luft: 60kr pr fylling», Facebook link texts | `fax` and gas words kept; the rest are link texts or one-offs |
 
-The 94 pictures in page text and 37 infobox pictures the first import could not find are not on the old wiki either (it holds exactly the 2,097 files we have). Before: of the 64 with a caption, 29 captions were gone from `docs.json`, and an infobox caption stayed under whichever picture took the missing one's place (Bolsøysundet's «Åttearmet blekksprut» under a langfingerkreps, Gulen_Dykkesenter's «Logo», Tvinnitla). After: all 64 captions are in `docs.json`.
+The first import could not find 94 pictures in page text and 37 in infoboxes. Most are in the archive under a name written differently (see «Second round» below). What is left, 9 captions on 5 pages (Bremsund, Gisund_Dykkerklubb, Kleppesjøen, Moloen, Skaddene), belongs to pictures the old wiki does not have either: it holds exactly the 2,097 files we have. Before: of the 64 with a caption, 29 captions were gone from `docs.json`, and an infobox caption stayed under whichever picture took the missing one's place (Bolsøysundet's «Åttearmet blekksprut» under a langfingerkreps, Gulen_Dykkesenter's «Logo», Tvinnitla). After: all 64 captions are in `docs.json`.
 
 ## What the converter keeps now
 
@@ -46,6 +46,15 @@ The 94 pictures in page text and 37 infobox pictures the first import could not 
 - 20a4c3e. `navn` (when it says more than the title) and `fax` become facts under Annet; a gas field that says more than yes or no goes into the gas notes («Luft: 200/300 bar»).
 
 301 pages changed in `docs.json`. Helleneset, the only page with a site revision, is not among them.
+
+Second round (2026-12-05, after the picture-facts work found 113 pictures the newest old-wiki text shows but the pages did not):
+
+- File names are matched with composed letters and without direction marks (`mediaKey` in `scripts/wiki/lib/content/build-page.ts`; `cleanTitle` in `inline.ts`). The archive stores 96 names decomposed (`a` + ring for `å`) while page text has them composed, and a dozen infoboxes and links have an invisible U+200E after the name. The stored media path is unchanged.
+- An infobox `bilde` holding picture links takes the first as the page's picture and puts the rest at the top of the text (Håkonshella).
+- A second infobox goes into the text where it stood: its name in bold, its picture, its values as a list (Byvrakene's Bjarte).
+- A picture link whose `]]` is on the next line is read (Ramtonveggen).
+
+72 pages changed; 112 of the 113 pictures now show on their pages (`content/archive/files.json`: places «old-version» 116 → 4, «page» 1,918 → 2,030), and their «Bildet mangler» lines are gone. The one left, Nobel's `[[ByssaX,_Nobel.jpg|thumb]]`, has no `Fil:` prefix, so the old wiki showed a link, not a picture.
 
 ## Decisions
 
@@ -64,14 +73,12 @@ The 94 pictures in page text and 37 infobox pictures the first import could not 
 ## One-offs for a person
 
 - Headings with nothing under them that are themselves content: Kippenes «Veien er nå stengt, det er satt opp bom 180m fra møteplass»; Golten_-_sør «GOLTEN SØR, STOREKLUBBEN»; Espevær «UFO-ringen», «Butikken»; Kompressor «Kompressorbilitets faktoren».
-- Ramtonveggen: an unclosed picture link; its caption («Ramtonholmen, sett mot øst med Nesodden i bakgrunnen. Skjæret med …») is gone.
 - Short_Sunderland: the caption of the missing 3D video («3D fotogrammetri-modell av vraket av sjøflyet Short Sunderland EJ138 WH-Y …»).
-- Mistyped picture options read as captions: Tønsberg_Dykkeklubb «Bildet mangler: mid»; Lekteren_ved_Børsa and Texacobrygga «800x800pk», now under the picture at the top.
+- Mistyped picture options read as captions: Tønsberg_Dykkeklubb «mid»; Lekteren_ved_Børsa and Texacobrygga «800x800pk»; each is now its picture's caption.
 - D/S_Olof: malformed infobox `bilde`.
 - Infobox values that are not what the field expects: Arendal_Dykkesenter `www` «Bedriften er konkurs» (the shop is bankrupt); `www` «Hasdel Undervannsklubb» (Hadsel), «Dykkegruppa NTNUI» (link texts that differ from the club's name); e-mail written to fool robots (Dive&fun «info(at)mallorcadiving.de», Topdal_Dykkeklubb «post AT topdaldk.no», Gjesdal «post(at)gjesdaldykk.net», Fotografit «info (a) fotografit.eu») or with notes (Kvitsøy «(formann)», Herøy, OSI and Alta «Styret …»); `posisjon` «mest mulig under vann» (Narvik), «Haugalandet» (Tysvær).
 - A `facebook` value that is a name, not an address, links to facebook.com and the name's first word: Hadsel_Undervannsklubb (facebook.com/Hadsel), Nord_salten_dykkerklubb (/Nord), Stavanger_Dykkersenter (/Stavanger). Four old-style addresses (`http://www.facebook.com/#!/groups/293620300700296/`) lost everything after `#!` and link to facebook.com itself: Dykkersport_Lysaker, Leksvik_Dykkeklubb, Sogndal_Dykkarklubb, Soon_Fridykkerklubb.
 - Tysvær_Sportsdykkerklubb: `luft` and `nitrox` «kommer» are read as offered (the notes now say «Luft: kommer. Nitrox: kommer»).
 - HMS_Glowworm: the position «64.5, 63» lies outside Norway and was rejected; it is in no field.
-- Byvrakene: a second infobox (Bjarte: Taubåt, 25 meter, 5–20 meter) is not read.
 - `{{Bilder af René B. Andersen}}` is used on pages but has no template page.
 - Blomster_tabell, Vrak_tabell and Vrak_tabell_fylke were lists made by a query (DPL) and are empty.
