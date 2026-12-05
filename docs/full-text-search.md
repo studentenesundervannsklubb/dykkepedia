@@ -7,11 +7,16 @@ The owner asked (2026-12-05): "Possible to add full text search?" The header sea
 - `/sok?q=…` lists the pages that have every word of the query, with a snippet around the first match and the words marked.
 - The header search's list ends with a row "Søk etter «…» i all tekst" that opens it.
 
+The owner then asked that it tolerate typos: «kompresor» should find «kompressor».
+
 ## Checks
 
-- `bun run typecheck`, `bun run lint`, `bun run test`. `tests/search.test.ts` covers folding (the same as the title search's, and of the same length, over every page in `content/docs.json`), a page's text, the query's words, matching, ranking and the snippet.
-- With the dev server, a word added to an imported page in the editor, and a page created at `/ny`, are found at once, without a restart. A word removed in a later version is no longer found.
-- `/sok` at 1280 px and 390 px: hits, marks, the empty states, no sideways scrolling, `noindex`.
+- `bun run typecheck`, `bun run lint`, `bun run test`.
+  - `tests/search.test.ts` covers folding (the same as the title search's, and of the same length, over every page in `content/docs.json`), a page's text, the query's words, matching, ranking and the snippet.
+  - It also covers the typo correction: the edit distance (against the whole table, with and without a limit), the rules (lengths, short words, words already on some pages), exact hits before corrected ones, and that queries which find pages are unchanged.
+  - `tests/search-page.test.tsx` renders `/sok` and checks the line «Viser treff for «…»».
+- With the dev server, a word added to an imported page in the editor, and a page created at `/ny`, are found at once, without a restart. A word removed in a later version is no longer found. The same holds for a typo of a new word.
+- `/sok` at 1280 px and 390 px: hits, marks, the empty states, no sideways scrolling, `noindex`. With typos: `/sok?q=kompresor`, `flaskbank` and `vrka` show the line and mark «kompressor», «flaskebank» and «vrak»; `/sok?q=kompressor` is as before.
 - The header list, by keyboard:
   - With nothing highlighted, Enter opens the first title or place hit, as before.
   - Arrowing down to the last row and pressing Enter opens `/sok`.
@@ -47,6 +52,20 @@ The owner asked (2026-12-05): "Possible to add full text search?" The header sea
   - The highlighted row is kept by key rather than by position. Otherwise the last row, highlighted while the answers are on the way, would turn into a page when they arrive.
   - On the map, where the text also filters the markers, this works the same way. A word with no title or place hit used to leave Enter doing nothing; now Enter leaves the map for `/sok`, which is the only place such a word can be found.
 - 2026-12-05: **The last row is not prefetched** (`prefetch={false}`). Its address changes with every key, and every prefetch of `/sok` would run a search on the server. The page rows keep Next's default.
+- 2026-12-06: **Typos: a word on few pages or none is also taken as the nearest word of the pages.**
+  - The search runs as before. Only when it finds fewer than 3 pages are the query's words looked at one by one.
+  - A word of letters only, of 4 letters or more, that is on fewer than 3 pages, is also looked for as the nearest word of the pages' own vocabulary: within 1 edit for words of 4 to 7 letters, 2 for longer ones. Shorter words are not corrected, nor offered as corrections: they already match a lot. Words with digits (years, depths) are not corrected.
+  - The distance is Damerau–Levenshtein in its restricted form (optimal string alignment): an inserted, deleted or replaced letter, or two neighbours swapped, is one edit, so «vrka» is 1 from «vrak». A swapped pair is not edited again («ca» to «abc» is 3, not 2), which makes no difference to typos of 1 or 2 edits.
+  - One correction per word: the nearest, then the one on most pages, then the first in the alphabet. «vrka» is 1 edit from «vrak» (169 pages), «vika» (12) and «vraka» (1), and becomes «vrak». Words that contain the word as typed are skipped: they find no page it doesn't.
+- 2026-12-06: **A word already on 1 or 2 pages is likely spelt as meant.** It is corrected only when it has 8 letters or more, by 1 edit, and only to a word on more than 3 times as many pages.
+  - Of 3,000 words drawn from the vocabulary, 1,930 are on fewer than 3 pages. With only the length rule, 383 of them were corrected, many wrongly: «smart» to «start», «sundt» to «rundt», «tarp» to «tare», «paller» to «aller».
+  - With this rule 92 were. Most are typos in the pages themselves («decemeber», «instrcutor», «fyllling», «kompressoern») or other forms of the word («tilgjengeleg» to «tilgjengelig», «kommuner» to «kommune»). About ten are wrong («marstein» to «murstein», «beretning» to «besetning»); their pages come after the page with the word as typed.
+- 2026-12-06: **Exact hits first, ranked as before.** Pages with every word as typed come first, in the order they had without corrections, then the pages found by a correction, ranked the same way. The snippet marks the word found, the correction included. A correction is named only when it found more pages; otherwise the empty state stays. Ten exact queries over the imported pages gave the same hits, order and snippets before and after.
+- 2026-12-06: **The line on `/sok`.** Above the count: «Viser treff for «kompressor».», or «Viser også treff for «kompressor».» when some pages have the words as typed. The count then reads «44 treff» without the query, since the pages found don't have «kompresor». The query shown is the one typed, with each corrected word replaced (folded, so in lower case).
+- 2026-12-06: **The vocabulary is built from the searched pages when a search first needs it** (`Vocabulary` in `lib/search.ts`), and dropped with them when an edit is laid over, so it can't differ from the index. A search that finds 3 pages or more never builds it.
+  - It holds the words of 4 letters or more in the title, the headings and the text, each with the number of pages it is on, kept by length. Only the words within the edit limit in length are measured.
+  - The distance is computed only within the limit of the diagonal, and stops at the first row past the limit.
+  - Rebuilding after an edit, rather than updating, keeps it simple; a site edit is rare beside a search.
 
 ## Measured cost (2026-12-05)
 
@@ -71,7 +90,30 @@ Measured in the Next server (Node, `next dev --webpack`) with `SEARCH_TIMING=1 N
 - **Whole request:** the database poll is one small query per search. The whole `/sok` request took 45–75 ms in dev mode, mostly React rendering in development. Production rendering, and Next's prefetching in production, were not observed.
 - **Monthly cost:** at 5,000 searches a month, the search itself is under 10 s of the 4 hours of Active CPU.
 
+## Measured cost of typo correction (2026-12-06)
+
+Measured the same way, in `next dev --webpack` with `SEARCH_TIMING=1 NODE_OPTIONS=--expose-gc`, over the imported pages.
+
+- **Vocabulary:** 22,196 words of 4 letters or more, 185,000 characters, all Latin-1. It added 1.4 MiB of heap and took 55 ms to build (18 ms under Bun). It is built once per instance, on the first search that needs a correction, and again after an edit is laid over.
+- **One search, warm** (three runs each, after the first):
+
+  | Query | Shown as | Hits | Time |
+  | --- | --- | --- | --- |
+  | «kompresor» | «kompressor» | 44 | 2.5–2.6 ms |
+  | «flaskbank» | «flaskebank» | 9 | 1.9–2.0 ms |
+  | «vrka» | «vrak» | 492 | 1.6–1.7 ms |
+  | «Kompresor flaskebank» | «kompressor flaskebank» | 8 | 2.3–2.8 ms |
+  | «skovhiem» | «skovheim» | 284 | 2.8–3.0 ms |
+  | six made-up words of 8 letters | (none) | 0 | 6.0–6.4 ms |
+
+  The six made-up words are the worst case: each is counted in the whole text, then measured against about 13,000 words of its length. CPU time was the same as wall time once warm.
+- **Exact queries** took what they took before: «kompressor» 0.7–0.8 ms, «flaskebank» 0.5 ms, «ubåt» 0.5 ms, «torsk» 1.3 ms, «en» 1.5 ms, «er» 1.4 ms, «dykk vrak torsk bunn meter» 1.3 ms.
+- **The first typo search on an instance** took 102 ms, the vocabulary included. After a page was saved locally, the next typo search rebuilt it (76 ms) and took 130 ms. A search that finds 3 pages or more never pays for it.
+- **Monthly cost:** even if all of 5,000 searches a month were typos, at 3 ms and a rebuild now and then, it is under a minute of the 4 hours.
+
 ## Discoveries
 
 - Folding «å» to «a», as the title search does, makes a short word like «ål» also find «al» in «alle» and «skal»: 921 of 1,233 pages. Eel pages rank first only if «ål» is in their title. Longer words are hardly affected. Keeping «å» distinct would need its own folding for both searches.
+- 2026-12-06: Corrections are made word for word. A typo in the first part of a longer word, «tarekrabbefestivl» for «tarekrabbefestivalen», is 3 edits from the word in the text and is not corrected, unless the shorter word stands on its own on some page. Typed right, the substring search finds it.
+- 2026-12-06: The pages have typos of their own («kompressoern», «decemeber», «instrcutor»). A visitor who makes the same typo sees those pages first, then the ones with the word spelt right.
 - `tests/wiki-convert.test.ts` fails to load in a fresh install, and `bun run typecheck` reports two errors in `scripts/wiki/`: `katex` and `image-size` are imported there but not in `package.json`. This was so before this change.
