@@ -45,7 +45,7 @@ export function HeroImage({
   const photo = image.width / image.height >= 1.25;
   return (
     <figure>
-      <a href={src} className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9]">
+      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9]">
         <Image
           src={src}
           alt={image.alt}

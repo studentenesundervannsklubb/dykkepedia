@@ -92,6 +92,7 @@ Last reviewed: 2026-12-03 (after the release).
 
 - `components/site-header.tsx`: the brand and the nav (Kart, Oversikt, Om).
 - `app/not-found.tsx`: "Siden finnes ikke" and one sentence.
+- `components/lightbox.tsx` (a picture clicked on any page opens enlarged over it): "2 av 7", "Vis originalfilen", and the button names Lukk, Forrige bilde, Neste bilde. The caption is the picture's own.
 - Page titles and descriptions for search engines: `app/layout.tsx`, `/om`, `/oversikt`. Place pages use their own excerpt.
 - Data, not prose:
   - `lib/towns.ts` holds the 48 towns that drive times start from.

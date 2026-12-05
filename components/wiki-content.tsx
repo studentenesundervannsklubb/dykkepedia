@@ -240,7 +240,7 @@ function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "ri
         !framed && portrait && "mx-auto max-w-sm"
       )}
     >
-      <a href={src} className="block overflow-hidden rounded-xl bg-muted">
+      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="block overflow-hidden rounded-xl bg-muted">
         <Image src={src} alt={image.alt ?? ""} width={image.width} height={image.height} sizes={framed ? "(min-width: 640px) 320px, 100vw" : "(min-width: 768px) 720px, 100vw"} className="h-auto w-full" />
       </a>
       {image.caption ? (
@@ -257,7 +257,7 @@ function GalleryItem({ image }: { image: ImageRef }) {
   if (!src || !image.width || !image.height) return null;
   return (
     <figure className="min-w-0">
-      <a href={src} className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
         <Image src={src} alt={image.alt ?? ""} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
       </a>
       {image.caption ? (
