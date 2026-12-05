@@ -8,7 +8,7 @@ From the owner's review feedback and answers. This is the task list: done in thi
   Done means: every main page's text equals its newest text on the old wiki (or is listed as edited here); the new pages and pictures show on the live site.
 - [ ] 4. What the old wiki had besides main pages:
   - Discussion pages: shown with their page, and **editable** (wiki-style talk pages), beside the comments.
-  - User pages: a profile for every contributor (229 names in the history; 41 have a user page), with their edits and uploads. The two spam accounts are never shown. Logins and e-mails cannot be reconstructed (the old wiki lost the pre-2023 accounts in its 2023 reinstall); the site has no accounts.
+  - User pages: a profile for every contributor (229 names in the history; 41 have a user page), with their edits and uploads, and the old user page's own text as the old wiki showed it (owner, 2026-12-05: "same info as before, lose nothing"). The two spam accounts are never shown. Logins and e-mails cannot be reconstructed (the old wiki lost the pre-2023 accounts in its 2023 reinstall); the site has no accounts.
   - Project pages: only Om, Dykkepedia Team and Nyhetsbrev 1, as a «Historie» section linked from /om, and Tillatelser, linked from /om's licence section and from the pictures it covers. The other 34 stay in the archive.
   - Category pages: not shown.
   Done means: each of the 68 discussion pages opens from its page and can be edited and saved; each contributor name has a profile page; the four project pages open from /om; nothing in the archive is lost (the archive holds every page of every namespace).
@@ -37,10 +37,12 @@ From the owner's review feedback and answers. This is the task list: done in thi
 - Syncing with the old wiki stays manual (`fetch.ts`, `sync.ts`, `push-media.ts`) until it is switched off.
 - Project Baseline and the Dykketreff app were inspiration (photo dates, conditions); no link to or export to them.
 - Category pages and the namespaces not shown stay in the archive release only.
+- Collaborative editing (live, several people at once) was put off by the owner on 2026-12-03 ("later").
+- Old pictures whose description says «hentet fra …» another website are kept, with that source shown.
 
 ## Found on the way
 
 - [x] `scripts/wiki/sync.ts` reads the pages edited on this site from production itself instead of from a hand-made list.
-- [ ] Open question for the owner: take `data/dykkepedia.sqlite` out of git (Git LFS) going forward; production reads Turso and the old wiki's files are in the release archive. On 2026-12-05 the file was set to skip-worktree on the owner's machine, after git's LFS handling of the modified 1.4 GB file helped fill the disk.
+- [ ] Take `data/dykkepedia.sqlite` out of git and free the LFS storage (owner: rewrite history, delete and recreate both GitHub repositories, 2026-12-05). Done: history rewritten (5d35060), `kluvin/scuba` recreated with its branches, releases `old-wiki-2026-12-05` and `archive-db-2026-12-05` (database + pre-rewrite history bundle). Left: confirm the database upload, recreate `studentenesundervannsklubb/scuba` (develop = 58ff228, the rewritten f5bac35) and re-invite benaaro (admin); every old clone must be cloned fresh.
 - [ ] `/_next/image` answers 400 for very large source pictures (seen with a 27 MB file).
 - [ ] Open question for the owner, not blocking: when to switch off the old wiki.
