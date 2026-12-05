@@ -337,5 +337,49 @@ club house from the earlier version. Keep.
 
 ## The history rewrite
 
-Pending: done after this commit, in a fresh bare repository, and recorded
-here once its checks pass.
+Done 2026-12-05, by a cloud agent, with git-filter-repo in a fresh bare
+repository holding only `develop`, `feat/dive-guide` and
+`feat/structured-editing` (at 3447d8f), no tags. One run:
+
+- `--mailmap`: the owner's personal address becomes the owner's GitHub
+  noreply address, as author and committer; names unchanged.
+- `--invert-paths`: `data/dykkepedia-com/` and `data/dykkepedia-com-2026-12-05/`
+  are dropped from every commit.
+- `--file-info-callback`, limited by path: the four IP addresses and the
+  phone number that 552ed5c replaced in the tests become the same
+  documentation addresses and zeros in every earlier version of
+  `tests/people.test.ts`, `tests/edit-comment.test.ts`,
+  `tests/wiki-namespaces.test.ts` and `tests/fixtures/artist.jpg` (same
+  length in the JPEG); the earlier webmaster's full address in old
+  `components/footer.tsx` and the owner's personal address in old
+  `app/om/page.tsx` become `fjernet@example.invalid`.
+
+| Branch | Before | After | Commits |
+| --- | --- | --- | --- |
+| `develop` | 764992c | 671d231 | 32, 32 (same tree) |
+| `feat/dive-guide` | ef86765 | efd7e1f | 23, 23 (only `app/om/page.tsx` differs: the replaced address) |
+| `feat/structured-editing` | 3447d8f | b911fb6 | 186, 185 (same tree) |
+
+One commit became empty and was pruned: f94d474 "chore: snapshot of the old
+wiki's edit history and file details" (it only added
+`data/dykkepedia-com-2026-12-05/`). Commit messages that name older commit
+ids keep the old ids.
+
+Checks on the rewritten repository: every author and committer address is
+GitHub's noreply address; `git log --all -p` holds neither replaced e-mail
+address, none of the replaced IP addresses or the phone number, and no path
+under `data/dykkepedia-com`; gitleaks (8.21.2, `gitleaks git --redact
+--log-opts=--all`, 166 commits) finds the 4 known Google Forms formkeys only.
+The other scans over every file version outside `content/`: IPv4, 9 distinct,
+all documentation ranges, the `1.2.3.4` example in `scripts/wiki/lib/`, and
+the private network address in an early `next.config.ts`; e-mail shapes, 14
+distinct, all organisations, examples or `fjernet@example.invalid`, apart from
+the address /om shows spelled out with «[@]» (finding 6, still the owner's);
+Norwegian phone numbers, 5 in `app/om/page.tsx` and `components/footer.tsx`
+(the NDF office and the contacts of finding 6) and one false match in
+`public/dybdekurver.svg`.
+
+The rewritten branches could not be pushed to
+`studentenesundervannsklubb/dykkepedia` from the cloud session (no access);
+they are on `kluvin/scuba` as `rewrite/develop`, `rewrite/feat/dive-guide`
+and `rewrite/feat/structured-editing`, for the lead session to push there.
