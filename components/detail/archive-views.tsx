@@ -48,14 +48,18 @@ export function ProjectView({ slug, page }: { slug: string; page: ArchivedPage }
   const detail = buildFromDoc(slug, page.doc, page.updatedAt).detail;
   const licence = slug === "Dykkepedia:Tillatelser";
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
-      <Breadcrumbs items={[{ href: "/om", label: "Om" }, licence ? { href: "/om#lisens", label: "Data og lisenser" } : { href: "/om#historie", label: "Historie" }]} />
-      <header className="mt-4">
-        <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{detail.title}</h1>
-        <FromEarlierVersion>Sist oppdatert {formatDate(page.updatedAt)}.</FromEarlierVersion>
+    <article className="w-full pb-16">
+      <header className="title-band">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+          <Breadcrumbs items={[{ href: "/om", label: "Om" }, licence ? { href: "/om#lisens", label: "Data og lisenser" } : { href: "/om#historie", label: "Historie" }]} />
+          <h1 className="mt-4 text-balance break-words font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{detail.title}</h1>
+          <FromEarlierVersion>Sist oppdatert {formatDate(page.updatedAt)}.</FromEarlierVersion>
+        </div>
       </header>
-      {detail.image ? <WholeImage image={detail.image} /> : null}
-      <WikiContent blocks={detail.blocks} className="mt-8 [&>h2:first-child]:mt-0" />
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+        {detail.image ? <WholeImage image={detail.image} /> : null}
+        <WikiContent blocks={detail.blocks} className="mt-8 [&>h2:first-child]:mt-0" />
+      </div>
     </article>
   );
 }
@@ -111,94 +115,99 @@ export function ProfileView({ slug, person }: { slug: string; person: PersonReco
   const parts = [person.edits.length ? count(person.edits.length, "endring", "endringer") : null, person.uploads.length ? count(person.uploads.length, "bilde", "bilder") : null].filter(Boolean);
 
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
-      <header>
-        <p className="text-sm font-semibold text-muted-foreground">Bidragsyter</p>
-        <h1 className="mt-1 break-words font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{person.name}</h1>
-        {parts.length ? (
-          <p className="mt-3 text-muted-foreground">
-            {parts.join(" og ")} i forrige versjon av Dykkepedia{span ? `, ${span}` : ""}.
+    <article className="w-full pb-16">
+      <header className="title-band">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-8 sm:px-6 sm:pt-10">
+          <h1 className="break-words font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{person.name}</h1>
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground">
+            <span className="inline-flex h-6 items-center rounded-full bg-card px-2.5 text-xs font-semibold text-ink ring-1 ring-inset ring-border">Bidragsyter</span>
+            {parts.length ? (
+              <span>
+                {parts.join(" og ")} i forrige versjon av Dykkepedia{span ? `, ${span}` : ""}.
+              </span>
+            ) : null}
           </p>
-        ) : null}
+        </div>
       </header>
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+        {userPage ? (
+          <section aria-labelledby="brukerside" className="mt-10">
+            <h2 id="brukerside" className="font-display text-2xl font-bold tracking-tight text-ink">
+              Brukerside
+            </h2>
+            <FromEarlierVersion>
+              Sist oppdatert {formatDate(userPage.updatedAt)}
+              {userPage.by === person.name ? "" : ` av ${userPage.by ?? "anonym"}`}.
+            </FromEarlierVersion>
+            {userPage.detail.image ? (
+              <div className="mt-5 max-w-sm">
+                <HeroImage image={userPage.detail.image} caption={userPage.detail.imageCaption} preload={false} sizes="384px" />
+              </div>
+            ) : null}
+            {userPage.detail.facts.length > 0 ? (
+              <dl className="mt-5 divide-y divide-border border-y border-border text-sm">
+                {userPage.detail.facts.map((fact) => (
+                  <div key={fact.key} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2">
+                    <dt className="text-muted-foreground">{fact.label}</dt>
+                    <dd className="text-foreground [&_a]:text-link [&_a]:underline">
+                      <InlineContent nodes={fact.value} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            <WikiContent blocks={userPage.detail.blocks} className="mt-6 [&>h2:first-child]:mt-0" />
+          </section>
+        ) : null}
 
-      {userPage ? (
-        <section aria-labelledby="brukerside" className="mt-10">
-          <h2 id="brukerside" className="font-display text-2xl font-bold tracking-tight text-ink">
-            Brukerside
-          </h2>
-          <FromEarlierVersion>
-            Sist oppdatert {formatDate(userPage.updatedAt)}
-            {userPage.by === person.name ? "" : ` av ${userPage.by ?? "anonym"}`}.
-          </FromEarlierVersion>
-          {userPage.detail.image ? (
-            <div className="mt-5 max-w-sm">
-              <HeroImage image={userPage.detail.image} caption={userPage.detail.imageCaption} preload={false} sizes="384px" />
+        {person.edits.length > 0 ? (
+          <section aria-labelledby="endringer" className="mt-12">
+            <h2 id="endringer" className="font-display text-2xl font-bold tracking-tight text-ink">
+              Endringer
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">Nyeste først. Fra før 2023 er bare den siste endringen på hver side bevart. Sider som ikke er med i denne versjonen, står uten lenke.</p>
+            <div className="mt-4">
+              <Folded
+                rows={person.edits}
+                more={`Vis alle ${count(person.edits.length, "endring", "endringer")}`}
+                render={([page, date, comment], index) => {
+                  const [title, ns] = editedPage(page) ?? ["", 0];
+                  const target = oldPageSlug(title, ns);
+                  return <Row key={index} date={date} note={comment} title={target ? <Link href={wikiHref(target)} className="text-link underline underline-offset-2">{title}</Link> : title} />;
+                }}
+              />
             </div>
-          ) : null}
-          {userPage.detail.facts.length > 0 ? (
-            <dl className="mt-5 divide-y divide-border border-y border-border text-sm">
-              {userPage.detail.facts.map((fact) => (
-                <div key={fact.key} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 py-2">
-                  <dt className="text-muted-foreground">{fact.label}</dt>
-                  <dd className="text-foreground [&_a]:text-link [&_a]:underline">
-                    <InlineContent nodes={fact.value} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          <WikiContent blocks={userPage.detail.blocks} className="mt-6 [&>h2:first-child]:mt-0" />
-        </section>
-      ) : null}
+          </section>
+        ) : null}
 
-      {person.edits.length > 0 ? (
-        <section aria-labelledby="endringer" className="mt-12">
-          <h2 id="endringer" className="font-display text-2xl font-bold tracking-tight text-ink">
-            Endringer
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Nyeste først. Fra før 2023 er bare den siste endringen på hver side bevart. Sider som ikke er med i denne versjonen, står uten lenke.</p>
-          <div className="mt-4">
-            <Folded
-              rows={person.edits}
-              more={`Vis alle ${count(person.edits.length, "endring", "endringer")}`}
-              render={([page, date, comment], index) => {
-                const [title, ns] = editedPage(page) ?? ["", 0];
-                const target = oldPageSlug(title, ns);
-                return <Row key={index} date={date} note={comment} title={target ? <Link href={wikiHref(target)} className="text-link underline underline-offset-2">{title}</Link> : title} />;
-              }}
-            />
-          </div>
-        </section>
-      ) : null}
-
-      {person.uploads.length > 0 ? (
-        <section aria-labelledby="bilder" className="mt-12">
-          <h2 id="bilder" className="font-display text-2xl font-bold tracking-tight text-ink">
-            Bilder
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Nyeste først.</p>
-          <div className="mt-4">
-            <Folded
-              rows={person.uploads}
-              more={`Vis alle ${count(person.uploads.length, "bilde", "bilder")}`}
-              render={([file, date, comment], index) => {
-                const stored = media.get(fileKey(file));
-                const src = stored ? mediaUrl(stored[0]) : null;
-                const title =
-                  src && stored?.length === 3 ? (
-                    <a href={src} data-lightbox data-width={stored[1]} data-height={stored[2]} className="text-link underline underline-offset-2">
-                      {file}
-                    </a>
-                  ) : (
-                    file
-                  );
-                return <Row key={index} date={date} note={comment} title={title} />;
-              }}
-            />
-          </div>
-        </section>
-      ) : null}
+        {person.uploads.length > 0 ? (
+          <section aria-labelledby="bilder" className="mt-12">
+            <h2 id="bilder" className="font-display text-2xl font-bold tracking-tight text-ink">
+              Bilder
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">Nyeste først.</p>
+            <div className="mt-4">
+              <Folded
+                rows={person.uploads}
+                more={`Vis alle ${count(person.uploads.length, "bilde", "bilder")}`}
+                render={([file, date, comment], index) => {
+                  const stored = media.get(fileKey(file));
+                  const src = stored ? mediaUrl(stored[0]) : null;
+                  const title =
+                    src && stored?.length === 3 ? (
+                      <a href={src} data-lightbox data-width={stored[1]} data-height={stored[2]} className="text-link underline underline-offset-2">
+                        {file}
+                      </a>
+                    ) : (
+                      file
+                    );
+                  return <Row key={index} date={date} note={comment} title={title} />;
+                }}
+              />
+            </div>
+          </section>
+        ) : null}
+      </div>
     </article>
   );
 }

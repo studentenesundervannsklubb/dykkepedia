@@ -27,6 +27,7 @@ import { SITE_LICENCE } from "@/lib/licence";
 import { cn } from "@/lib/utils";
 import { wikiHref } from "@/lib/wiki-namespaces";
 import { ArticleShell } from "@/components/detail/article-layout";
+import { heroFit } from "@/components/detail/parts";
 import { TalkHeading, talkTitle } from "@/components/detail/talk-view";
 import { type EditContextValue, EditProvider } from "@/components/edit/edit-context";
 import { EntryEditor } from "@/components/edit/entry-editor";
@@ -360,19 +361,21 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
         </div>
 
         {talk ? (
-          <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
+          <article className="w-full pb-16">
             <TalkHeading title={talkTitle(doc.title, talk)} talk={talk} />
-            <SectionsEditor talk className="mt-8" />
-            <p className="mt-3 text-sm text-muted-foreground">{TALK_HINT}</p>
+            <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+              <SectionsEditor talk className="mt-8" />
+              <p className="mt-3 text-sm text-muted-foreground">{TALK_HINT}</p>
+            </div>
           </article>
         ) : kind === "article" ? (
-          <ArticleShell title={doc.title} summary={summary && "theme" in summary ? summary : null}>
-            {doc.fields.image ? (
-              <div className="mt-6">
-                <HeroEditor />
-              </div>
-            ) : null}
-            <SectionsEditor className="mt-8" />
+          <ArticleShell
+            title={doc.title}
+            summary={summary && "theme" in summary ? summary : null}
+            hero={doc.fields.image ? <HeroEditor /> : null}
+            heroFit={doc.fields.image ? heroFit(doc.fields.image) : null}
+          >
+            <SectionsEditor />
           </ArticleShell>
         ) : (
           <EntryEditor kind={kind as EntryKind} title={doc.title} summary={summary && "region" in summary ? summary : null} />

@@ -244,7 +244,7 @@ function PictureFacts({ facts, caption }: { facts: PictureFactsResponse | null; 
   return (
     <div className="mt-1 space-y-1 text-xs leading-5 text-white/65">
       {description.length > 0 && !repeatsCaption ? (
-        <div className="max-h-[3.75rem] overflow-y-auto text-white/80 [&_a]:underline [&_a]:underline-offset-2">
+        <div className="scroll-y max-h-[3.75rem] text-white/80 [&_a]:underline [&_a]:underline-offset-2" tabIndex={0}>
           {description.map((block, index) =>
             block.type === "paragraph" ? (
               <p key={index}>

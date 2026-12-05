@@ -17,7 +17,7 @@ import type { FieldChange } from "@/lib/doc/diff";
 import { cn } from "@/lib/utils";
 import { Callout, KindBadge, LevelRange } from "@/components/ui";
 import { InlineContent } from "@/components/wiki-content";
-import { Breadcrumbs } from "@/components/detail/parts";
+import { PAGE_TITLE_CLASS, TitleBand, type HeroFit } from "@/components/detail/parts";
 import { BeforeValue } from "@/components/detail/diff-parts";
 
 export const WARNING_TAGS: Tag[] = ["diving_banned", "not_diveable", "not_found", "closed"];
@@ -37,9 +37,10 @@ export function placeBreadcrumbs(kind: PageKind, summary: EntrySummary | null): 
 }
 
 /**
- * The page: title, then two columns on wide screens (the key facts and the
- * text on the left, the map, picture and contact on the right); one column
- * on phones, the right column after the key facts.
+ * The page: the title band (with the page's picture), then two columns on
+ * wide screens (the key facts and the text on the left, the map, conditions
+ * and contact on the right); one column on phones, the right column after
+ * the key facts.
  */
 export function EntryShell({
   kind,
@@ -47,6 +48,8 @@ export function EntryShell({
   summary,
   breadcrumbs = true,
   actions,
+  hero,
+  heroFit,
   top,
   aside,
   asideLabel = "Kart, forhold og kontakt",
@@ -58,6 +61,10 @@ export function EntryShell({
   summary: EntrySummary | null;
   breadcrumbs?: boolean;
   actions?: ReactNode;
+  /** The page's picture, at the top (components/detail/parts.tsx `PageHero`). */
+  hero?: ReactNode;
+  /** How the picture sits in the band (`heroFit`). */
+  heroFit?: HeroFit | null;
   top: ReactNode;
   aside: ReactNode;
   asideLabel?: string;
@@ -67,27 +74,23 @@ export function EntryShell({
   const region = summary?.region;
   const place = [region?.municipality, region?.county].filter(Boolean).join(", ");
   return (
-    <article className={cn("mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6", className)}>
-      {breadcrumbs ? <Breadcrumbs items={placeBreadcrumbs(kind, summary)} /> : null}
-
-      <header className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 max-w-3xl">
-          <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{title}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <KindBadge kind={kind} />
-            {place ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-4" aria-hidden />
-                {place}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        {actions ? <div className="flex flex-wrap items-start gap-2">{actions}</div> : null}
-      </header>
+    <article className={cn("w-full pb-16", className)}>
+      <TitleBand breadcrumbs={breadcrumbs ? placeBreadcrumbs(kind, summary) : null} hero={hero} heroFit={heroFit}>
+        <h1 className={PAGE_TITLE_CLASS}>{title}</h1>
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <KindBadge kind={kind} />
+          {place ? (
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-4" aria-hidden />
+              {place}
+            </span>
+          ) : null}
+        </p>
+        {actions ? <div className="mt-5 flex flex-wrap items-start gap-2">{actions}</div> : null}
+      </TitleBand>
 
       {/* The second row takes the sidebar's extra height, so the text starts right under the key facts. */}
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
+      <div className="mx-auto mt-8 grid w-full max-w-6xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
         <div className="min-w-0 space-y-8 lg:col-start-1">{top}</div>
         <aside className="min-w-0 space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label={asideLabel}>
           {aside}
@@ -98,8 +101,10 @@ export function EntryShell({
   );
 }
 
-/** The grid of key facts (Nivå, Dybde, Adkomst, …). */
-export const KEY_FACTS_CLASS = "grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-5 sm:grid-cols-3";
+/** The grid of key facts (Nivå, Dybde, Adkomst, …): right under the title band, so only a rule below. */
+export const KEY_FACTS_CLASS = "grid grid-cols-2 gap-x-6 gap-y-5 border-b border-border pb-6 sm:grid-cols-3";
+/** The gas and opening hours of clubs and shops, in the key facts' place. */
+export const GAS_HOURS_CLASS = "grid gap-x-10 gap-y-6 border-b border-border pb-6 sm:grid-cols-2";
 
 /** One key fact: its name, the value, and a line under it. */
 export function FactCell({

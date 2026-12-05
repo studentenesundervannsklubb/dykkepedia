@@ -2,9 +2,9 @@ import { Pencil } from "lucide-react";
 import Link from "next/link";
 import type { ArticleSummary, EntryDetail } from "@/lib/content/types";
 import { WikiContent } from "@/components/wiki-content";
-import { HeroImage } from "@/components/detail/parts";
+import { PageHero, heroFit } from "@/components/detail/parts";
 import { ArticleShell } from "@/components/detail/article-layout";
-import { PageFooter } from "@/components/detail/entry-view";
+import { PageFooter, withoutImage } from "@/components/detail/entry-view";
 import { ChangedFacts } from "@/components/detail/diff-parts";
 import type { FieldChange } from "@/lib/doc/diff";
 import type { Version } from "@/lib/version";
@@ -31,6 +31,12 @@ export function ArticleView({ page, summary, preview = false, changes, versions,
     <ArticleShell
       title={page.title}
       summary={summary}
+      hero={
+        page.image ? (
+          <PageHero image={page.image} caption={page.imageCaption} mark={changes?.some((change) => change.key === "image") ? "diff-frame-ins" : undefined} />
+        ) : null
+      }
+      heroFit={page.image ? heroFit(page.image) : null}
       actions={
         preview ? null : (
           <>
@@ -54,18 +60,14 @@ export function ArticleView({ page, summary, preview = false, changes, versions,
       }
     >
       {showToc ? (
-        <details className="mt-6 rounded-xl border border-border bg-card px-4 py-3 lg:hidden">
+        <details className="mb-8 rounded-xl border border-border bg-card px-4 py-3 lg:hidden">
           <summary className="cursor-pointer text-sm font-semibold text-ink">Innhold</summary>
           <TocList headings={headings} />
         </details>
       ) : null}
-      {changes ? <ChangedFacts changes={changes} className="mt-6" /> : null}
-      {page.image ? (
-        <div className="mt-6">
-          <HeroImage image={page.image} caption={page.imageCaption} />
-        </div>
-      ) : null}
-      <WikiContent blocks={page.blocks} className="mt-8 [&>h2:first-child]:mt-0" />
+      {changes ? <ChangedFacts changes={changes} className="mb-8" /> : null}
+      {/* The picture is at the top; not again in the text. */}
+      <WikiContent blocks={withoutImage(page.blocks, page.image?.src)} className="[&>h2:first-child]:mt-0" />
       {preview ? null : (
         <div className="mt-12">
           <PageFooter page={page} versions={versions} />

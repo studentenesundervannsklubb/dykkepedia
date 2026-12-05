@@ -107,20 +107,23 @@ export default async function HistoryPage({ params, searchParams }: Props) {
 
   return (
     <main id="innhold" className="flex-1">
+      <header className="title-band">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+          <nav aria-label="Brødsmulesti" className="text-sm text-muted-foreground">
+            <Link href={pageHref} className="hover:text-foreground hover:underline">
+              ← {title}
+            </Link>
+          </nav>
+          <h1 className="mt-4 text-balance break-words font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">Historikk for {title}</h1>
+          <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">
+            Nyeste først. <strong className="font-semibold text-ink">Gjenopprett</strong> lager en ny versjon, så ingenting slettes. Endringer fra forrige versjon av Dykkepedia kan
+            sammenlignes, men ikke gjenopprettes.
+          </p>
+        </div>
+      </header>
       <div className="mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6">
-        <nav aria-label="Brødsmulesti" className="text-sm text-muted-foreground">
-          <Link href={pageHref} className="hover:text-foreground hover:underline">
-            ← {title}
-          </Link>
-        </nav>
-        <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink">Historikk for {title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Nyeste først. <strong className="font-semibold text-ink">Gjenopprett</strong> lager en ny versjon, så ingenting slettes. Endringer fra forrige versjon av Dykkepedia kan
-          sammenlignes, men ikke gjenopprettes.
-        </p>
-
         {versions.length > 1 ? (
-          <form method="get" className="mt-5 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+          <form method="get" className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
             <label className="grid gap-1 text-xs font-medium text-muted-foreground">
               Fra
               <select name="fra" defaultValue={pickFra} className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm text-ink">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ImageInfo } from "@/lib/content/types";
 import type { Inline } from "@/lib/doc/model";
 import { mediaUrl } from "@/lib/media-url";
@@ -27,6 +27,41 @@ export function Breadcrumbs({ items }: { items: Array<{ href: string; label: str
     </nav>
   );
 }
+
+/**
+ * The title band at the top of a page (`.title-band`, app/globals.css): the
+ * breadcrumbs, the page's picture and the title. A wide picture goes across
+ * the band above the title; a framed one stands beside the title on wide
+ * screens and above it on phones (`heroFit`). Shared by place pages and
+ * articles, read and edited (entry-layout.tsx, article-layout.tsx).
+ */
+export function TitleBand({
+  breadcrumbs,
+  hero,
+  heroFit,
+  children,
+}: {
+  breadcrumbs?: Array<{ href: string; label: string }> | null;
+  hero?: ReactNode;
+  heroFit?: HeroFit | null;
+  children: ReactNode;
+}) {
+  const framed = Boolean(hero) && heroFit === "framed";
+  return (
+    <header className="title-band">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+        {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
+        <div className={cn("flex flex-col gap-x-12 gap-y-6", breadcrumbs && "mt-4", framed && "lg:flex-row lg:items-end lg:justify-between")}>
+          {hero ? <div className={cn("min-w-0", framed && "lg:order-last")}>{hero}</div> : null}
+          <div className="min-w-0 max-w-3xl">{children}</div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** A page title in the title band; long compound names hyphenate on phones (app/globals.css). */
+export const PAGE_TITLE_CLASS = "text-balance break-words font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl";
 
 export function HeroImage({
   image,
@@ -57,6 +92,107 @@ export function HeroImage({
       </a>
       {caption && caption.length > 0 ? (
         <figcaption className="mt-2 text-sm text-muted-foreground [&_a]:text-link [&_a]:underline">
+          <InlineContent nodes={caption} />
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+/** Narrowest crop of a wide hero, by screen: phone, tablet, desktop. A wider picture is shown whole. */
+const HERO_RATIO = { base: 3 / 2, sm: 2, lg: 21 / 9 };
+/** A framed picture beside the title is at most this wide and tall (CSS px), and never larger than its own size. */
+const FRAMED_MAX = { width: 440, height: 352 };
+
+export type HeroFit = "wide" | "framed";
+
+/**
+ * How a page's lead picture sits in the title band. A landscape photo big
+ * enough to fill the band without being enlarged goes across it ("wide");
+ * anything smaller, square or upright (most of the archive's pictures,
+ * logos, maps) is shown whole beside the title ("framed").
+ */
+export function heroFit(image: Pick<ImageInfo, "width" | "height">): HeroFit {
+  return image.width >= 1000 && image.width / image.height >= 1.25 ? "wide" : "framed";
+}
+
+/**
+ * The box a hero picture is drawn in, shared with the editor
+ * (components/edit/page-parts.tsx): a wide one is cropped to the band's
+ * shape and never stretched past its own width; a framed one is shown whole
+ * on a white mount like a print, at no more than its own size. `sizes` is
+ * for the image resizer.
+ */
+export function heroFrame(image: Pick<ImageInfo, "width" | "height">): {
+  fit: HeroFit;
+  figureClass: string;
+  /** A framed picture: the width it is shown at (CSS px). */
+  width?: number;
+  figureStyle?: CSSProperties;
+  boxClass: string;
+  boxStyle?: CSSProperties;
+  imageClass: string;
+  sizes: string;
+} {
+  const ratio = image.width / image.height;
+  if (heroFit(image) === "wide") {
+    return {
+      fit: "wide",
+      figureClass: "min-w-0",
+      boxClass:
+        "relative -mx-4 block aspect-[var(--hero-base)] overflow-hidden bg-muted sm:mx-0 sm:aspect-[var(--hero-sm)] sm:rounded-2xl lg:aspect-[var(--hero-lg)] lg:max-h-[min(30rem,60vh)]",
+      boxStyle: {
+        "--hero-base": Math.max(ratio, HERO_RATIO.base),
+        "--hero-sm": Math.max(ratio, HERO_RATIO.sm),
+        "--hero-lg": Math.max(ratio, HERO_RATIO.lg),
+        maxWidth: image.width,
+      } as CSSProperties,
+      imageClass: "object-cover",
+      sizes: "(min-width: 1152px) 1104px, 100vw",
+    };
+  }
+  const width = Math.round(Math.min(image.width, FRAMED_MAX.width, FRAMED_MAX.height * ratio));
+  return {
+    fit: "framed",
+    figureClass: "max-w-full shrink-0",
+    width,
+    figureStyle: { width },
+    boxClass: "relative block overflow-hidden rounded-xl bg-card p-1.5 shadow-panel ring-1 ring-ink/5",
+    imageClass: "block h-auto w-full rounded-lg bg-muted",
+    sizes: `${width}px`,
+  };
+}
+
+/**
+ * A page's lead picture in its title band (see `heroFit`), opening enlarged
+ * like every picture on the page. Always loaded first: it is the top of the page.
+ */
+export function PageHero({
+  image,
+  caption,
+  mark,
+  className,
+}: {
+  image: ImageInfo;
+  caption: Inline[] | null;
+  /** A class for the picture's own box, such as the history's `diff-frame-ins`: it follows the picture's shape. */
+  mark?: string;
+  className?: string;
+}) {
+  const src = mediaUrl(image.src);
+  if (!src) return null;
+  const frame = heroFrame(image);
+  return (
+    <figure className={cn(frame.figureClass, className)} style={frame.figureStyle}>
+      <a href={src} data-lightbox data-width={image.width} data-height={image.height} style={frame.boxStyle} className={cn(frame.boxClass, mark)}>
+        {frame.fit === "wide" ? (
+          <MediaImage src={src} alt={image.alt} fill preload sizes={frame.sizes} className={frame.imageClass} />
+        ) : (
+          <MediaImage src={src} alt={image.alt} width={image.width} height={image.height} preload sizes={frame.sizes} className={frame.imageClass} />
+        )}
+      </a>
+      {caption && caption.length > 0 ? (
+        <figcaption className="mt-2 text-sm leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline">
           <InlineContent nodes={caption} />
         </figcaption>
       ) : null}

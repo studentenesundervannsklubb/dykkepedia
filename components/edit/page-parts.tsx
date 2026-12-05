@@ -9,6 +9,7 @@ import { SECTION_OUTLINES } from "@/lib/doc/page-doc";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { MediaImage } from "@/components/media-image";
+import { heroFrame } from "@/components/detail/parts";
 import { EDITABLE, LineField, useEdit } from "@/components/edit/edit-context";
 import { TextEditor } from "@/components/edit/text-editor";
 
@@ -50,24 +51,28 @@ export function SectionsEditor({ talk = false, className }: { talk?: boolean; cl
   );
 }
 
-/** The page's picture where the page shows it: it can be removed (or kept after all), and its caption edited under it. */
-export function HeroEditor({ sizes }: { sizes?: string }) {
+/**
+ * The page's picture where the page shows it, in the title band and the
+ * same shape (components/detail/parts.tsx `heroFrame`): it can be removed
+ * (or kept after all), and its caption edited under it.
+ */
+export function HeroEditor() {
   const { draft, update, baseImage } = useEdit();
   if (!baseImage) return null;
   const src = mediaUrl(baseImage.src);
-  const photo = baseImage.width / baseImage.height >= 1.25;
+  const frame = heroFrame(baseImage);
   const kept = draft.keepImage;
+  const imageClass = cn(frame.imageClass, !kept && "opacity-30 grayscale");
   return (
-    <figure>
-      <div className="relative aspect-[3/2] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9]">
+    // A framed picture can be small; its caption field gets room of its own.
+    <figure className={frame.figureClass} style={frame.width ? { width: Math.max(frame.width, 288) } : undefined}>
+      <div className={cn(frame.boxClass, frame.fit === "framed" && "max-w-full")} style={frame.fit === "wide" ? frame.boxStyle : frame.figureStyle}>
         {src ? (
-          <MediaImage
-            src={src}
-            alt={baseImage.alt}
-            fill
-            sizes={sizes ?? "(min-width: 1024px) 760px, 100vw"}
-            className={cn(photo ? "object-cover" : "object-scale-down p-2", !kept && "opacity-30 grayscale")}
-          />
+          frame.fit === "wide" ? (
+            <MediaImage src={src} alt={baseImage.alt} fill sizes={frame.sizes} className={imageClass} />
+          ) : (
+            <MediaImage src={src} alt={baseImage.alt} width={baseImage.width} height={baseImage.height} sizes={frame.sizes} className={imageClass} />
+          )
         ) : null}
         <button
           type="button"

@@ -3,7 +3,7 @@ import { createElement, Fragment, type ReactNode } from "react";
 import { imageSource, mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { wikiHref } from "@/lib/wiki-namespaces";
-import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/doc/model";
+import { MATHML_ATTRS, MATHML_TAGS, inlineText } from "@/lib/doc/model";
 import type { Block, DiffMark, ImageRef, Inline, ListBlock, MathNode } from "@/lib/doc/model";
 import { MediaImage } from "@/components/media-image";
 
@@ -135,7 +135,7 @@ function BlockView({ block }: { block: Block }) {
       const formula = onlyFormula(block.content);
       if (formula) {
         return (
-          <div className="not-prose my-5 overflow-x-auto overflow-y-hidden py-1 text-lg">
+          <div className="not-prose scroll-x my-5 overflow-y-hidden py-1 text-lg">
             <Formula node={formula} display />
           </div>
         );
@@ -167,7 +167,8 @@ function BlockView({ block }: { block: Block }) {
       );
     case "table":
       return (
-        <div className="not-prose my-6 overflow-x-auto rounded-xl border border-border">
+        // Scrolls sideways when wider than the text, without a scrollbar (app/globals.css); focusable so the keyboard can scroll it.
+        <div className="not-prose scroll-x my-6 rounded-xl border border-border bg-card" tabIndex={0} role="region" aria-label={block.caption ? inlineText(block.caption) : "Tabell"}>
           <table className="w-full border-collapse text-sm">
             {block.caption ? (
               <caption className="border-b border-border bg-muted px-3 py-2 text-left font-semibold">

@@ -23,6 +23,7 @@ import {
   FACT_GROUP_TITLE,
   type FactGroup,
   FactCell,
+  GAS_HOURS_CLASS,
   GAS_TAGS,
   KEY_FACTS_CLASS,
   TravelCells,
@@ -33,7 +34,7 @@ import {
   groupKeys,
   levelValue,
 } from "@/components/detail/entry-layout";
-import { SectionHeading } from "@/components/detail/parts";
+import { SectionHeading, heroFit } from "@/components/detail/parts";
 import { Check, EDITABLE, LineField, NumberField, TextField, inputClass, useEdit } from "@/components/edit/edit-context";
 import { HeroEditor, SectionsEditor } from "@/components/edit/page-parts";
 
@@ -61,7 +62,7 @@ const EMPTY_GAS: GasInfo = { air: false, nitrox: false, trimix: false, argon: fa
 const EMPTY_CONTACT: Contact = { website: null, facebook: null, phone: null, email: null, visitAddress: null, postAddress: null, orgNumber: null };
 
 export function EntryEditor({ kind, title, summary }: { kind: EntryKind; title: string; summary: EntrySummary | null }) {
-  const { draft } = useEdit();
+  const { draft, baseImage } = useEdit();
   const dive = kind === "dive_site" || kind === "wreck";
   const business = kind === "club" || kind === "shop";
   return (
@@ -69,7 +70,9 @@ export function EntryEditor({ kind, title, summary }: { kind: EntryKind; title: 
       kind={kind}
       title={title}
       summary={summary}
-      asideLabel="Posisjon, bilde og kontakt"
+      hero={baseImage ? <HeroEditor /> : null}
+      heroFit={baseImage ? heroFit(baseImage) : null}
+      asideLabel="Posisjon og kontakt"
       top={
         <>
           <Warnings page={{ kind, tags: draft.tags, depth: draft.depth, level: draft.level, notes: null }} notes={<NotesField />} />
@@ -80,7 +83,6 @@ export function EntryEditor({ kind, title, summary }: { kind: EntryKind; title: 
       aside={
         <>
           <PositionEditor kind={kind} />
-          <HeroEditor sizes="(min-width: 1024px) 340px, 100vw" />
           {business ? <ContactEditor /> : null}
         </>
       }
@@ -249,7 +251,7 @@ function GasAndHoursEditor() {
   const hours = draft.openingHours;
   const setRow = (index: number, change: Partial<{ label: string; value: string }>) => update({ openingHours: hours.map((row, i) => (i === index ? { ...row, ...change } : row)) });
   return (
-    <div className="grid gap-x-10 gap-y-6 border-y border-border py-5 sm:grid-cols-2">
+    <div className={GAS_HOURS_CLASS}>
       <section>
         <h2 className="text-sm font-semibold text-ink">Gassfylling</h2>
         <ul className="mt-2 space-y-1.5">

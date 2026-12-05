@@ -10,12 +10,13 @@ import { cn } from "@/lib/utils";
 import { TagBadge } from "@/components/ui";
 import { ConditionsSection } from "@/components/conditions/conditions-section";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
-import { FactTable, HeroImage, SectionHeading } from "@/components/detail/parts";
+import { FactTable, PageHero, SectionHeading, heroFit } from "@/components/detail/parts";
 import {
   Coordinates,
   EntryShell,
   FACT_GROUP_TITLE,
   FactCell,
+  GAS_HOURS_CLASS,
   GAS_TAGS,
   KEY_FACTS_CLASS,
   TravelCells,
@@ -40,7 +41,7 @@ import { TAG_LABEL } from "@/lib/labels";
 import type { Version } from "@/lib/version";
 
 /** Drop the hero image from the body so it is not shown twice. */
-function withoutImage(blocks: Block[], src: string | undefined): Block[] {
+export function withoutImage(blocks: Block[], src: string | undefined): Block[] {
   if (!src) return blocks;
   return blocks.flatMap((block): Block[] => {
     if (block.type === "image") return block.image.src === src ? [] : [block];
@@ -86,6 +87,8 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
       title={page.title}
       summary={summary}
       breadcrumbs={!preview}
+      hero={page.image ? <PageHero image={page.image} caption={page.imageCaption} mark={changed.has("image") ? "diff-frame-ins" : undefined} /> : null}
+      heroFit={page.image ? heroFit(page.image) : null}
       actions={
         preview ? null : (
           <>
@@ -135,11 +138,6 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
             </div>
           )}
           {isDive && hasPosition && !preview ? <ConditionsSection slug={page.slug} coastal={!freshwater} /> : null}
-          {page.image ? (
-            <div className={changed.has("image") ? "diff-frame-ins rounded-xl" : undefined}>
-              <HeroImage image={page.image} caption={page.imageCaption} sizes="(min-width: 1024px) 340px, 100vw" preload={!hasPosition} />
-            </div>
-          ) : null}
           {page.contact ? <ContactBlock page={page} /> : null}
         </>
       }
@@ -369,7 +367,7 @@ function GasAndHours({ page }: { page: EntryDetail }) {
   const anyGas = gases.some((item) => item.value);
   if (!anyGas && page.openingHours.length === 0) return null;
   return (
-    <div className="grid gap-x-10 gap-y-6 border-y border-border py-5 sm:grid-cols-2">
+    <div className={GAS_HOURS_CLASS}>
       {anyGas ? (
         <section>
           <h2 className="text-sm font-semibold text-ink">Gassfylling</h2>
