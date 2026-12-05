@@ -34,7 +34,7 @@ export function EntryPreview({
   const updated = formatDate(entry.updatedAt);
 
   return (
-    <article className={cn("overflow-y-auto rounded-2xl border border-border bg-card shadow-float", className)} aria-label={entry.title}>
+    <article data-place-card className={cn("overflow-y-auto rounded-2xl border border-border bg-card shadow-float", className)} aria-label={entry.title}>
       <div className="flex gap-3 p-3 sm:block sm:p-0">
         {image ? (
           <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] sm:size-auto sm:w-full sm:rounded-none sm:rounded-t-2xl">

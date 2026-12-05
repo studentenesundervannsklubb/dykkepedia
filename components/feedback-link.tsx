@@ -24,7 +24,8 @@ function hideFloating(pathname: string) {
 /**
  * «Tilbakemelding» floating at the bottom right of every page, so it is easy
  * to find (owner, 2026-12-05). On the map it sits left of the zoom buttons.
- * Phones get the icon alone; the name is its accessible label.
+ * Phones get the icon alone; the name is its accessible label. On phones it
+ * steps aside while a place card is open on the map, which spans the bottom.
  */
 export function FeedbackButton() {
   const pathname = usePathname() ?? "/";
@@ -36,7 +37,7 @@ export function FeedbackButton() {
       aria-label="Gi tilbakemelding"
       title="Gi tilbakemelding"
       className={`fixed z-[900] inline-flex items-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground no-underline shadow-lg ring-1 ring-white/15 transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-        onMap ? "bottom-2.5 right-14 size-10 justify-center sm:size-auto sm:px-4 sm:py-2.5" : "bottom-4 right-4 size-11 justify-center sm:size-auto sm:px-4 sm:py-2.5"
+        onMap ? "bottom-2.5 right-14 size-10 justify-center max-sm:[body:has([data-place-card])_&]:hidden sm:size-auto sm:px-4 sm:py-2.5" : "bottom-4 right-4 size-11 justify-center sm:size-auto sm:px-4 sm:py-2.5"
       }`}
     >
       <MessageSquare className="size-[18px] shrink-0" aria-hidden />
