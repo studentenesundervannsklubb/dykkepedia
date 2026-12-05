@@ -24,6 +24,7 @@ const MEDIA_NS = /^media\s*:/i;
 const WIKIPEDIA_NS = /^(w|wikipedia|wp)\s*:/i;
 const LANGUAGE_WIKIPEDIA_NS = /^(en|no|nb|nn|sv|da|de)\s*:/i;
 const HIDDEN_NS = /^(bruker|user|brukerdiskusjon|user talk|diskusjon|talk|mal|template|maldiskusjon|hjelp|help|spesial|special|mediawiki|dykkepedia|project|kategoridiskusjon|fildiskusjon)\s*:/i;
+const USER_NS = /^(bruker|user)\s*:/i;
 const URL_START = /^(https?:\/\/|mailto:|\/\/)/i;
 const BARE_URL = /^https?:\/\/[^\s<>[\]"{}|\\^`\u0001-\u0005]+/i;
 const LINK_TRAIL = /^[a-zæøåäöüéA-ZÆØÅÄÖÜÉ]+/;
@@ -218,6 +219,9 @@ function parseWikiLink(inner: string, trail: string, ctx: InlineContext): LinkRe
 
   if (HIDDEN_NS.test(target)) {
     const fallback = labelSource ?? target.replace(HIDDEN_NS, "");
+    // A user link becomes a profile link when the caller resolves user titles; build-content does not.
+    const profile = USER_NS.test(target) ? (ctx.resolvePage?.(target) ?? null) : null;
+    if (profile) return { nodes: [{ t: "link", kind: "page", href: profile, c: stripLinks(parseInline(fallback, ctx)) }], consumedTrail: false };
     return { nodes: parseInline(fallback, ctx), consumedTrail: false };
   }
 
