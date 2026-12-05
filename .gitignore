@@ -61,3 +61,6 @@ data/dykkepedia-com/revisions.jsonl
 
 # Local backups and copies of the databases; the archive database is on the release archive-db-<date>.
 data/backups/
+
+# Agents' working copies (git worktrees)
+.claude/worktrees/

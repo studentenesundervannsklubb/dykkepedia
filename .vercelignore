@@ -21,6 +21,9 @@ scripts/
 auth
 auth-wal
 
+# agents' working copies (git worktrees)
+.claude/
+
 # misc
 seed-turso.mjs
 .codex/
