@@ -4,7 +4,7 @@ import Link from "next/link";
 import { SlidersHorizontal, ThumbsUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";
-import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
+import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, filtersFromParams, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
 import { formatDate } from "@/lib/format";
 import { formatDistanceKm, haversineKm } from "@/lib/geo";
 import { mediaUrl } from "@/lib/media-url";
@@ -56,8 +56,28 @@ function matchesArticle(article: ArticleSummary, filters: Filters) {
   return true;
 }
 
-export function OverviewView({ entries, articles }: { entries: EntrySummary[]; articles: ArticleSummary[] }) {
-  const { filters, setFilters, setParam, params } = useUrlFilters();
+type Url = Omit<ReturnType<typeof useUrlFilters>, "params"> & { params: Pick<URLSearchParams, "get"> };
+type Props = { entries: EntrySummary[]; articles: ArticleSummary[] };
+
+export function OverviewView(props: Props) {
+  return <Overview {...props} url={useUrlFilters()} />;
+}
+
+const NO_PARAMS = new URLSearchParams();
+const DEFAULT_URL: Url = { filters: filtersFromParams(NO_PARAMS), setFilters: () => undefined, setParam: () => undefined, params: NO_PARAMS };
+
+/**
+ * The list as it is without parameters, rendered into the page's HTML so it
+ * shows before scripts have run. The page has to wait for scripts to read the
+ * address (useSearchParams), so this is the Suspense fallback; the
+ * interactive view replaces it on load.
+ */
+export function OverviewDefault(props: Props) {
+  return <Overview {...props} url={DEFAULT_URL} />;
+}
+
+function Overview({ entries, articles, url }: Props & { url: Url }) {
+  const { filters, setFilters, setParam, params } = url;
   const sortParam = params.get("sort");
   const sort: SortKey = SORTS.some((item) => item.value === sortParam) ? (sortParam as SortKey) : "fylke";
   const [position, setPosition] = useState<[number, number] | null>(null);
@@ -240,7 +260,7 @@ function EntryRow({ entry, position, recommended }: { entry: EntrySummary; posit
     <li className="border-b border-border/70">
       <Link href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
         <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-          {src ? <MediaImage src={src} alt="" fill sizes="64px" className="object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
+          {src ? <MediaImage src={src} alt="" width={64} height={64} className="size-full object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-3">
@@ -325,7 +345,7 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
                   <Link href={`/wiki/${encodeURIComponent(article.slug)}`} className="group flex h-full gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30">
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
                       {article.image ? (
-                        <MediaImage src={mediaUrl(article.image.src)!} alt="" fill sizes="56px" className="object-cover" />
+                        <MediaImage src={mediaUrl(article.image.src)!} alt="" width={56} height={56} className="size-full object-cover" />
                       ) : (
                         <KindIcon kind="article" className="absolute inset-0 m-auto" />
                       )}
