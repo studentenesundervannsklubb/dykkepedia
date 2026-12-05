@@ -34,7 +34,7 @@ Last reviewed: 2026-12-03 (after the release).
 - Pages without a position: "Ingen posisjon. Legg den til" where the map would be, linking to Rediger.
 - Contact links: a "facebook" link is labelled "Facebook" only when it goes to Facebook; otherwise it shows its host.
 - `components/detail/travel-from-me.tsx`: the "Kjøretid fra min posisjon" button and its four error messages.
-- `components/wiki-content.tsx`: "Kilder og fotnoter", "Tilbake til teksten", and the video and footnote titles for screen readers.
+- `components/wiki-content.tsx`: "Kilder og fotnoter", "Tilbake til teksten", and the video and footnote titles for screen readers. A wide table scrolls sideways inside the page; for screen readers it is named by its caption, or "Tabell" when it has none (added 2026-12-05).
 
 ### Forhold nå (`components/conditions/conditions-section.tsx`, `conditions-panel.tsx`)
 
@@ -120,7 +120,7 @@ Last reviewed: 2026-12-03 (after the release).
   - Empty: "Ingen har skrevet her ennå. Trykk Rediger for å starte en diskusjon." Below the text: "Skriv nye innlegg nederst, med navnet ditt og datoen under." and "Sist oppdatert {dato}".
 - `components/edit/page-editor.tsx` for a discussion: "Rediger diskusjon: {side}", the same line under the toolbar, and the placeholder "Skriv det første innlegget her."
 - `components/detail/archive-views.tsx`:
-  - Profiles: "Bidragsyter", "{n} endringer og {n} bilder i forrige versjon av Dykkepedia, {år}–{år}.", the headings Brukerside, Endringer and Bilder, "Sist oppdatert {dato} av {navn}.", the lines "Nyeste først. Fra før 2023 er bare den siste endringen på hver side bevart. Sider som ikke er med i denne versjonen, står uten lenke." and "Nyeste først.", and "Vis alle {n} endringer/bilder". Edit comments, user page text and names are the contributors' own; IP addresses show as "anonym".
+  - Profiles: "Bidragsyter" (a badge beside the counts under the name since 2026-12-05, no longer a line above it), "{n} endringer og {n} bilder i forrige versjon av Dykkepedia, {år}–{år}.", the headings Brukerside, Endringer and Bilder, "Sist oppdatert {dato} av {navn}.", the lines "Nyeste først. Fra før 2023 er bare den siste endringen på hver side bevart. Sider som ikke er med i denne versjonen, står uten lenke." and "Nyeste først.", and "Vis alle {n} endringer/bilder". Edit comments, user page text and names are the contributors' own; IP addresses show as "anonym".
   - Project pages and user pages: the note «Fra forrige versjon av Dykkepedia» with "Sist oppdatert {dato}." The page text is the earlier version's own, with one sentence left out of Om (its live page counters).
 
 ### Other

@@ -311,7 +311,7 @@ function ForecastTable({ forecast, ocean }: { forecast: ForecastHour[]; ocean: O
 
   return (
     <section aria-label="Varsel neste to døgn">
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      <div className="scroll-x rounded-xl border border-border bg-card" tabIndex={0}>
         <table className="w-full min-w-[300px] text-sm lg:text-xs">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted-foreground">
