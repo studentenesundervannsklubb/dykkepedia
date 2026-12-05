@@ -30,11 +30,18 @@ export function SiteHeader() {
             arrow hang below the word, so the picture is moved down until the word itself, cap line to baseline, sits
             in the middle of the row (1 px above it): 4 px at 33 px high, 5.5 px at 40. From 560 px there is room
             beside the menu for the larger size; below 480 px only for the diver holding the D.
+            On load the diver glides in and the arrow drops out of the «p», once (CSS inside the -animated files).
+            The still file is chosen here for readers who ask for less motion, since a browser need not pass that
+            wish on to a picture in an <img> (in Chromium, tested with the preference emulated, it did not arrive).
           */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- static SVGs, nothing for the image resizer to do */}
-          <img src="/dykkepedia-header.svg" alt="" width={254} height={40} className="hidden h-[33px] w-auto translate-y-1 min-[480px]:block min-[560px]:h-10 min-[560px]:translate-y-[5.5px]" />
-          {/* eslint-disable-next-line @next/next/no-img-element -- as above */}
-          <img src="/dykkepedia-mark-on-dark.svg" alt="" width={82} height={42} className="h-9 w-auto min-[360px]:h-[42px] min-[480px]:hidden" />
+          <picture className="hidden min-[480px]:block">
+            <source media="(prefers-reduced-motion: reduce)" srcSet="/dykkepedia-header.svg" />
+            <img src="/dykkepedia-header-animated.svg" alt="" width={254} height={40} className="block h-[33px] w-auto translate-y-1 min-[560px]:h-10 min-[560px]:translate-y-[5.5px]" />
+          </picture>
+          <picture className="min-[480px]:hidden">
+            <source media="(prefers-reduced-motion: reduce)" srcSet="/dykkepedia-mark-on-dark.svg" />
+            <img src="/dykkepedia-mark-on-dark-animated.svg" alt="" width={82} height={42} className="block h-9 w-auto min-[360px]:h-[42px]" />
+          </picture>
         </Link>
         <nav aria-label="Hovedmeny" className="ml-auto flex h-14 items-center gap-0.5 sm:gap-1 lg:order-3">
           {NAV.map((item) => {

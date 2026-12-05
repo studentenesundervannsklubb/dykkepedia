@@ -59,6 +59,12 @@ type Logo = {
   animated?: boolean;
 };
 
+/**
+ * The flag of the 2010 picture: 13.75 x 10 (the flag's 22:16), tilted 11 degrees, measured off the bitmap. The
+ * bars are the flag's own shares: 6-1-2-1-12 along, 6-1-2-1-6 down.
+ */
+const FLAG = `<g transform="rotate(-11 98.5 62.2)"><path fill="#ef2b2d" d="M91.6 57.2h13.75v10h-13.75z"/><path fill="#fff" d="M95.35 57.2h2.5v10h-2.5zM91.6 60.95h13.75v2.5h-13.75z"/><path fill="#002868" d="M95.98 57.2h1.25v10h-1.25zM91.6 61.58h13.75v1.25h-13.75z"/></g>`;
+
 function logo(o: Logo): string {
   const t = o.theme, dark = t === DARK;
   const [x, y, w, h] = o.box;
@@ -81,10 +87,12 @@ function logo(o: Logo): string {
   }
   const diver = dark ? `<use href="#d"${anim("dv")} fill="${t.diver}"/>` : `<path${anim("dv")} fill="${t.diver}" d="${DIVER}"/>`;
   const tagline = o.tagline ? `<path fill="${dark ? "#fff" : "#000"}" stroke="${dark ? "#fff" : "#000"}" stroke-width="${TAGLINE_STROKE}" d="${TAGLINE}"/>\n` : "";
+  // The 2010 picture also put a small Norwegian flag on the diver's hip.
+  const flag = o.tagline ? `\n${FLAG}` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="Dykkepedia">
 <defs>${defs.join("")}</defs>
 ${style}${letters}
-${arrowPart}${tagline}${diver}
+${arrowPart}${tagline}${diver}${flag}
 </svg>
 `;
 }
@@ -138,9 +146,13 @@ const files: Record<string, string> = {
   // With the tagline of 2010 under the arrow.
   "public/dykkepedia-logo-tagline.svg": logo({ theme: LIGHT, box: [0, 4, 577, 147], arrow: { tip: ARROW.tip }, tagline: true }),
   // The site header's: the arrow ends level with the diver's hands, so the word can be larger in the same height.
-  "public/dykkepedia-header.svg": logo({ theme: DARK, box: SHORT, arrow: { tip: SHORT_TIP, head: 0.8 }, animated: true }),
+  // Each header picture comes still and animated. The page picks (components/site-header.tsx), because a browser
+  // need not tell a picture in an <img> that the reader wants less motion (in Chromium, emulated, it did not).
+  "public/dykkepedia-header.svg": logo({ theme: DARK, box: SHORT, arrow: { tip: SHORT_TIP, head: 0.8 } }),
+  "public/dykkepedia-header-animated.svg": logo({ theme: DARK, box: SHORT, arrow: { tip: SHORT_TIP, head: 0.8 }, animated: true }),
   // The diver holding the D: the header's logo where the whole word doesn't fit.
-  "public/dykkepedia-mark-on-dark.svg": logo({ theme: DARK, box: MARK, mark: true, animated: true }),
+  "public/dykkepedia-mark-on-dark.svg": logo({ theme: DARK, box: MARK, mark: true }),
+  "public/dykkepedia-mark-on-dark-animated.svg": logo({ theme: DARK, box: MARK, mark: true, animated: true }),
   "app/icon.svg": icon(14),
 };
 
