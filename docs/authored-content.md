@@ -62,6 +62,7 @@ Last reviewed: 2026-12-03 (after the release).
 - Gas notes on club and shop pages, written at import (`scripts/wiki/lib/content/normalize.ts`): "Luftbank: …", "Nitroxbank: …", and since 2026-12-05 "Luft: …", "Nitrox: …", "Trimix: …", "Argon: …", "Conti: …" when such a field said more than yes or no.
 - Tag labels such as Barnevennlig, Ferskvann, Dykkeforbud, Ikke dykkbart, Nedlagt, Gassfylling, Nitrox and Luftbank.
 - County names and their order.
+- The «Diskusjoner» tab on `/oversikt` (since 2026-12-05; "Diskusjon" on phones): "Søk i diskusjoner …", "Ingen diskusjoner passer søket.", and under each title "Diskusjon om dykkestedet / vraket / klubben / butikken / artikkelen", or "Diskusjon" when the page is not on the site.
 - Article themes on `/oversikt`: Dykketeori, Dykketeknikk, Utstyr, Havet, Vrak, Regioner, Reisemål, Miljø og organisasjoner, Annet. Both the grouping and the names are authored; `articleTheme()` in `lib/doc/page-doc.ts` assigns them from title and categories.
 - Weather descriptions for MET's symbol codes.
 

@@ -169,6 +169,17 @@ export type ArticleSummary = {
   image: ImageInfo | null;
 };
 
+/** A discussion page, for its tab on /oversikt. */
+export type DiscussionSummary = {
+  slug: string;
+  /** The page discussed, as the discussion names it. */
+  title: string;
+  excerpt: string | null;
+  updatedAt: string | null;
+  /** What the discussed page is; null when it is not one of the imported pages. */
+  about: PageKind | null;
+};
+
 export type Enrichment = {
   /** Coordinates the enrichment was computed for; stale entries are recomputed. */
   lat: number | null;

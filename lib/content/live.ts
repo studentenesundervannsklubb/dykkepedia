@@ -5,16 +5,18 @@
  *
  * A page's discussion (`Diskusjon:<slug>`, docs/talk-and-profiles.md) is a
  * page of its own here: it starts from the old wiki's discussion when there
- * was one, else empty, and is saved like any page. It is never part of the
- * map, the lists or the search.
+ * was one, else empty, and is saved like any page. It is not on the map, in
+ * the place and article lists or in the search; /oversikt lists discussions
+ * in a tab of their own (owner, 2026-12-05: «i should be able to find
+ * diskusjonssider in oversikt»).
  */
 import { cache } from "react";
-import { archiveIndex, getArchivedTalk } from "@/lib/content/archive";
+import { archiveIndex, archivedDocs, getArchivedTalk } from "@/lib/content/archive";
 import { enrichEntry, getArticles, getEntries, getEntry, getImportedDoc, getMediaIndex, resolveSlug } from "@/lib/content/load";
 import { NO_TALK, resolveInNamespace } from "@/lib/content/namespaces";
-import type { ArticleSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
+import type { ArticleSummary, DiscussionSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
 import { type PageDoc, buildFromDoc, newDoc } from "@/lib/doc/page-doc";
-import { createdSlug, editedSummaries, latestRevision } from "@/lib/revisions";
+import { createdSlug, editedSummaries, latestRevision, savedDiscussions } from "@/lib/revisions";
 import { mainOfTalk, nameKey, splitNamespace, talkSlug } from "@/lib/wiki-namespaces";
 
 export type LivePage = {
@@ -140,4 +142,42 @@ export async function getLiveArticles(): Promise<ArticleSummary[]> {
   const articles = getArticles().filter((article) => !edited.has(article.slug));
   for (const { article } of edited.values()) if (article) articles.push(article);
   return articles.sort((a, b) => a.title.localeCompare(b.title, "nb"));
+}
+
+/** A discussion's line in the list; null when nothing is written in it. */
+function discussionSummary(slug: string, doc: PageDoc, updatedAt: string | null): DiscussionSummary | null {
+  const built = buildFromDoc(slug, doc, updatedAt);
+  if (built.detail.blocks.length === 0) return null;
+  const name = mainOfTalk(slug)!;
+  const resolved = resolveSlug(name);
+  const main = resolved ? ("redirect" in resolved ? resolved.redirect : resolved.page.slug) : null;
+  return {
+    slug,
+    title: built.detail.title.replace(/^Diskusjon:\s*/, "") || name.replaceAll("_", " "),
+    excerpt: built.article?.excerpt ?? null,
+    updatedAt,
+    about: main ? (getEntry(main)?.kind ?? "article") : null,
+  };
+}
+
+let archivedDiscussions: Map<string, DiscussionSummary> | null = null;
+
+/**
+ * Every discussion with something written in it, newest first: the old
+ * wiki's, with versions saved here laid over them, and those started here.
+ */
+export async function getLiveDiscussions(): Promise<DiscussionSummary[]> {
+  archivedDiscussions ??= new Map(
+    archivedDocs().flatMap(({ slug, page, kind }) => {
+      const summary = kind === "talk" ? discussionSummary(slug, page.doc, page.updatedAt) : null;
+      return summary ? [[slug, summary] as const] : [];
+    })
+  );
+  const found = new Map(archivedDiscussions);
+  for (const { slug, doc, createdAt } of await savedDiscussions()) {
+    const summary = discussionSummary(slug, doc, createdAt);
+    if (summary) found.set(slug, summary);
+    else found.delete(slug);
+  }
+  return [...found.values()].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || a.title.localeCompare(b.title, "nb"));
 }

@@ -74,7 +74,7 @@ export async function latestRevision(slug: string): Promise<LatestRevision | nul
   };
 }
 
-/** Discussions are saved as pages too (`Diskusjon:<slug>`); they are never listed, searched or mapped. */
+/** Discussions are saved as pages too (`Diskusjon:<slug>`); they are kept off the map, the place and article lists and the search (their own tab on /oversikt reads `savedDiscussions`). */
 const NOT_TALK = `slug not like '${PREFIX.talk}%'`;
 
 /** The newest summary of every page saved here, for the map and the lists. Discussions are left out. */
@@ -89,6 +89,14 @@ export async function editedSummaries(): Promise<Map<string, { entry: EntrySumma
       },
     ])
   );
+}
+
+/** The newest version of every discussion saved here, as a document. Discussions store no summary, so the list builds one from this. */
+export async function savedDiscussions(): Promise<Array<{ slug: string; doc: PageDoc; createdAt: string }>> {
+  const result = await (await db()).execute(
+    `select slug, raw_text, detail_json, created_at from revisions where id in (select max(id) from revisions where slug like '${PREFIX.talk}%' group by slug)`
+  );
+  return result.rows.map((row) => ({ slug: String(row.slug), doc: rowDoc(String(row.raw_text), String(row.detail_json)), createdAt: String(row.created_at) }));
 }
 
 export async function listRevisions(slug: string): Promise<Revision[]> {
