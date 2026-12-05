@@ -23,7 +23,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** Full-text search over the pages, edits included (docs/full-text-search.md). The header search links here. */
 export default async function SearchPage({ searchParams }: Props) {
   const q = await queryOf(searchParams);
-  const { words, total, hits } = await searchPages(q);
+  const { words, total, hits, corrected } = await searchPages(q);
 
   return (
     <>
@@ -59,8 +59,14 @@ export default async function SearchPage({ searchParams }: Props) {
             </div>
           ) : (
             <>
-              <p className="mt-6 text-sm text-muted-foreground">
-                <strong className="font-semibold text-ink tabular">{count.format(total)}</strong> treff for «{q}»{total > hits.length ? `. Viser de ${hits.length} beste.` : ""}
+              {corrected ? (
+                <p className="mt-6 text-sm text-muted-foreground">
+                  {corrected.exact > 0 ? "Viser også treff for" : "Viser treff for"} «{corrected.query}».
+                </p>
+              ) : null}
+              <p className={`${corrected ? "mt-1" : "mt-6"} text-sm text-muted-foreground`}>
+                <strong className="font-semibold text-ink tabular">{count.format(total)}</strong> treff{corrected ? null : <> for «{q}»</>}
+                {total > hits.length ? `. Viser de ${hits.length} beste.` : ""}
               </p>
               <ol className="mt-3 divide-y divide-border border-y border-border">
                 {hits.map((hit) => (

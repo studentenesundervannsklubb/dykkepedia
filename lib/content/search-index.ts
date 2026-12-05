@@ -8,13 +8,15 @@
  * the last one seen reads the pages saved since. Versions are never changed
  * or deleted, so nothing else can make the index stale. Like the title
  * search, it holds the places, clubs, shops and articles; discussions and
- * the old front page are left out.
+ * the old front page are left out. The pages' vocabulary, for correcting a
+ * typo, is gathered from the same pages when a search first needs it, and
+ * gathered again after they change.
  */
 import { enrichEntry, getArticles, getEntry, getImportedDoc, getPageSlugs } from "@/lib/content/load";
 import type { EntrySummary } from "@/lib/content/types";
 import type { PageDoc } from "@/lib/doc/page-doc";
 import { latestRevisionId, savedPagesSince } from "@/lib/revisions";
-import { type IndexedPage, type SearchResult, pageText, queryWords, search } from "@/lib/search";
+import { type IndexedPage, MAX_HITS, type SearchResult, Vocabulary, pageText, queryWords, search } from "@/lib/search";
 
 /** `SEARCH_TIMING=1` logs the index's size and each search's time (docs/full-text-search.md). */
 const TIMING = Boolean(process.env.SEARCH_TIMING);
@@ -31,6 +33,8 @@ const edited = new Map<string, IndexedPage | null>();
 /** The newest version laid over. */
 let seen = 0;
 let pages: IndexedPage[] | null = null;
+/** The words of `pages`, for correcting typos; built from them on the first search that needs it, and again after they change. */
+let vocabulary: Vocabulary | null = null;
 let refreshing: Promise<void> | null = null;
 
 /** Kind and place as `/oversikt` shows them. */
@@ -67,6 +71,16 @@ async function refresh() {
   for (const row of saved) edited.set(row.slug, indexed(row.slug, row.doc, row.entry ? enrichEntry(row.entry) : null, row.article !== null));
   seen = Math.max(latest, ...saved.map((row) => row.id));
   pages = null;
+  vocabulary = null;
+}
+
+function vocabularyOf(of: IndexedPage[]): Vocabulary {
+  if (vocabulary) return vocabulary;
+  const heap = TIMING ? heapUsed() : 0;
+  const started = performance.now();
+  vocabulary = new Vocabulary(of);
+  if (TIMING) console.info(`[sok] vocabulary: ${vocabulary.size} words, heap +${((heapUsed() - heap) / 2 ** 20).toFixed(2)} MiB, built in ${(performance.now() - started).toFixed(0)} ms`);
+  return vocabulary;
 }
 
 /** The live pages that have every word of the query, best first (`lib/search.ts`). */
@@ -79,12 +93,14 @@ export async function searchPages(query: string): Promise<SearchResult> {
     // The imported pages, and the edits read before, can still be searched.
     console.error("Full-text search: could not read the saved versions", error);
   }
-  pages ??= [...[...importedPages().values()].filter((page) => !edited.has(page.slug)), ...[...edited.values()].filter((page) => page !== null)];
-  if (!TIMING) return search(pages, query);
+  const live = (pages ??= [...[...importedPages().values()].filter((page) => !edited.has(page.slug)), ...[...edited.values()].filter((page) => page !== null)]);
+  const vocabularyNow = () => vocabularyOf(live);
+  if (!TIMING) return search(live, query, MAX_HITS, vocabularyNow);
   const started = performance.now();
   const cpu = process.cpuUsage();
-  const result = search(pages, query);
+  const result = search(live, query, MAX_HITS, vocabularyNow);
   const used = process.cpuUsage(cpu);
-  console.info(`[sok] «${query}»: ${result.total} hits, ${(performance.now() - started).toFixed(2)} ms (${((used.user + used.system) / 1000).toFixed(2)} ms CPU)`);
+  const corrected = result.corrected ? ` as «${result.corrected.query}» (${result.corrected.exact} as typed)` : "";
+  console.info(`[sok] «${query}»: ${result.total} hits${corrected}, ${(performance.now() - started).toFixed(2)} ms (${((used.user + used.system) / 1000).toFixed(2)} ms CPU)`);
   return result;
 }
