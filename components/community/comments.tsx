@@ -50,6 +50,12 @@ export function Comments({ slug, checkins = false, pictures = [] }: Props) {
     };
   }, [url]);
 
+  // A link to one comment (#kommentar-12, from /moderering) finds it only once the comments are in.
+  const loaded = comments !== null;
+  useEffect(() => {
+    if (loaded && window.location.hash.startsWith("#kommentar-")) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [loaded]);
+
   const today = osloToday();
   const photoDate = photos.drafts.map((draft) => normalizeWhen(draft.photo?.facts.takenAt)?.slice(0, 10)).find(Boolean) ?? null;
   const defaultDate = photoDate && photoDate <= today ? photoDate : today;

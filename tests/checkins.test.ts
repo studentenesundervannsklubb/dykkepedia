@@ -174,6 +174,17 @@ describe("check-ins", () => {
     expect((await getPhoto(photoId, "stor.jpg")).status).toBe(200);
   });
 
+  it("leaves out a photo-only check-in whose photos are all hidden", async () => {
+    const id = (await uploadPhoto(cookie, false)).data.photo!.id;
+    const posted = (await post(cookie, { body: "", photos: [id] })).data.comment!.id;
+    const listed = async () => ((await (await comments.GET(request(`/api/pages/${SITE}/kommentarer`), params({ slug: SITE }))).json()) as { comments: Array<{ id: number }> }).comments.map((comment) => comment.id);
+    expect(await listed()).toContain(posted);
+    await moderation.POST(
+      request("/api/moderering", { method: "POST", body: JSON.stringify({ photo: id, hidden: true }), headers: { "content-type": "application/json", "x-moderation-token": "test-token-0123456789" } })
+    );
+    expect(await listed()).not.toContain(posted);
+  });
+
   it("refuses photos that are not the visitor's, already posted, or too many", async () => {
     const other = await uploadPhoto("", false);
     const otherCookie = cookieOf(other.response);

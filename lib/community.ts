@@ -62,9 +62,9 @@ export async function listComments(slug: string, voter: string | null): Promise<
     args: [slug],
   });
   const details = await checkinDetails(result.rows.map((row) => Number(row.id)), false);
-  return result.rows.map((row) => {
+  return result.rows.flatMap((row) => {
     const id = Number(row.id);
-    return {
+    const comment: PublicComment = {
       id,
       author: (row.author as string | null) ?? null,
       body: String(row.body),
@@ -73,6 +73,8 @@ export async function listComments(slug: string, voter: string | null): Promise<
       checkin: details.checkins.get(id) ?? null,
       photos: (details.photos.get(id) ?? []).map(publicPhoto),
     };
+    // A check-in of photos only, all of them hidden, has nothing left to show.
+    return comment.body || comment.checkin || comment.photos.length > 0 ? [comment] : [];
   });
 }
 
