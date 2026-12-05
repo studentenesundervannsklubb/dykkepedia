@@ -1,10 +1,27 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { PictureFactsResponse } from "@/app/api/bilde/route";
+import { MediaImage } from "@/components/media-image";
+import { InlineContent } from "@/components/wiki-content";
+import { inlineText } from "@/lib/doc/model";
+import { formatDate, formatLocalDateTime } from "@/lib/format";
+import { SITE_LICENCE } from "@/lib/licence";
 
 type Item = { src: string; width: number; height: number; alt: string; caption: string; thumb: string; unoptimized: boolean };
+
+/** The stored path of a picture served from /media ("images/a/a2/Kongstind.jpg"), or null. */
+function mediaPath(src: string): string | null {
+  if (!src.startsWith("/media/images/")) return null;
+  try {
+    return src.slice("/media/".length).split("/").map(decodeURIComponent).join("/");
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Pictures in a page, in reading order: links marked `data-lightbox` around
@@ -45,6 +62,26 @@ export function Lightbox() {
   const [loaded, setLoaded] = useState(false);
   const touchX = useRef<number | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const [facts, setFacts] = useState<{ src: string; facts: PictureFactsResponse | null } | null>(null);
+  const factsCache = useRef(new Map<string, Promise<PictureFactsResponse | null>>());
+  const pathname = usePathname();
+
+  /** A picture's facts, asked for once per picture and kept while the page is open. */
+  const loadFacts = useCallback((src: string) => {
+    const path = mediaPath(src);
+    if (!path) return Promise.resolve(null);
+    let pending = factsCache.current.get(path);
+    if (!pending) {
+      pending = fetch(`/api/bilde?sti=${encodeURIComponent(path)}`)
+        .then((response) => (response.ok ? (response.json() as Promise<PictureFactsResponse>) : null))
+        .catch(() => {
+          factsCache.current.delete(path);
+          return null;
+        });
+      factsCache.current.set(path, pending);
+    }
+    return pending;
+  }, []);
 
   const go = useCallback(
     (step: number) => {
@@ -88,7 +125,31 @@ export function Lightbox() {
     return () => element.removeEventListener("close", onClose);
   }, []);
 
+  // A link followed from the overlay (an uploader, a page) leaves it behind.
+  useEffect(() => {
+    dialog.current?.close();
+  }, [pathname]);
+
   const item = items[index];
+  const itemSrc = item?.src;
+
+  useEffect(() => {
+    if (!itemSrc) return;
+    let current = true;
+    void loadFacts(itemSrc).then((value) => {
+      if (current) setFacts({ src: itemSrc, facts: value });
+    });
+    // The neighbours too, so stepping through shows their facts at once.
+    if (items.length > 1) {
+      void loadFacts(items[(index + 1) % items.length].src);
+      void loadFacts(items[(index - 1 + items.length) % items.length].src);
+    }
+    return () => {
+      current = false;
+    };
+  }, [itemSrc, index, items, loadFacts]);
+
+  const shownFacts = facts && facts.src === itemSrc ? facts.facts : null;
 
   return (
     <dialog
@@ -102,6 +163,9 @@ export function Lightbox() {
       onClick={(event) => {
         // A click beside the picture closes, as on the backdrop.
         if (event.target === event.currentTarget || (event.target as HTMLElement).dataset.backdrop !== undefined) close();
+        // So does following a link in this tab, also one to the page already open (an uploader's own profile).
+        const link = (event.target as Element).closest?.("a[href]");
+        if (link && link.getAttribute("target") !== "_blank" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) close();
       }}
       onTouchStart={(event) => {
         touchX.current = event.touches[0]?.clientX ?? null;
@@ -133,7 +197,7 @@ export function Lightbox() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={item.thumb} alt="" aria-hidden data-backdrop className={`absolute inset-0 m-auto size-full object-contain blur-sm transition-opacity ${loaded ? "opacity-0" : "opacity-100"}`} />
             ) : null}
-            <Image
+            <MediaImage
               key={item.src}
               src={item.src}
               alt={item.alt}
@@ -141,6 +205,7 @@ export function Lightbox() {
               sizes="100vw"
               unoptimized={item.unoptimized}
               data-backdrop
+              fallbackToOriginal
               onLoad={() => setLoaded(true)}
               className={`object-contain transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
             />
@@ -155,9 +220,78 @@ export function Lightbox() {
               </>
             ) : null}
           </div>
-          <p className="min-h-10 px-4 py-3 text-center text-sm leading-6 text-white/85">{item.caption}</p>
+          <div className="mx-auto w-full max-w-3xl px-4 pb-3 pt-2 text-center">
+            {item.caption ? <p className="text-sm leading-6 text-white/85">{item.caption}</p> : null}
+            <PictureFacts facts={shownFacts} caption={item.caption} />
+          </div>
         </div>
       ) : null}
     </dialog>
+  );
+}
+
+const factLink = "underline underline-offset-2 hover:text-white";
+
+const plain = (value: string) => value.replace(/\s+/g, " ").trim().toLocaleLowerCase("nb-NO");
+
+/**
+ * The picture's facts under its caption, small: its description as written
+ * (left out when it only repeats the caption), when it was taken or uploaded
+ * and by whom, and the licence. The uploader is never called the
+ * photographer; they may not be.
+ */
+function PictureFacts({ facts, caption }: { facts: PictureFactsResponse | null; caption: string }) {
+  const description = facts?.description?.filter((block) => block.type === "paragraph") ?? [];
+  const repeatsCaption = description.length === 1 && plain(inlineText(description[0].content)) === plain(caption);
+  const taken = formatLocalDateTime(facts?.taken);
+  const uploaded = formatDate(facts?.uploaded);
+  const uploader = facts?.uploader ? (
+    <Link href={`/wiki/${encodeURIComponent(facts.uploader.slug)}`} className={`text-white/90 ${factLink}`}>
+      {facts.uploader.name}
+    </Link>
+  ) : null;
+  return (
+    <div className="mt-1 space-y-1 text-xs leading-5 text-white/65">
+      {description.length > 0 && !repeatsCaption ? (
+        <div className="max-h-[3.75rem] overflow-y-auto text-white/80 [&_a]:underline [&_a]:underline-offset-2">
+          {description.map((block, index) =>
+            block.type === "paragraph" ? (
+              <p key={index}>
+                <InlineContent nodes={block.content} />
+              </p>
+            ) : null
+          )}
+        </div>
+      ) : null}
+      {taken || uploaded || uploader ? (
+        <p>
+          {taken ? (
+            <>
+              Tatt {taken}
+              {uploader ? <> · Lastet opp av {uploader}</> : null}
+            </>
+          ) : (
+            <>
+              Lastet opp{uploaded ? ` ${uploaded}` : ""}
+              {uploader ? <> av {uploader}</> : null}
+            </>
+          )}
+        </p>
+      ) : null}
+      <p>
+        <a href={SITE_LICENCE.url} className={factLink}>
+          {SITE_LICENCE.short}
+        </a>
+        , med mindre annet er angitt
+        {facts?.permission ? (
+          <>
+            {" · "}
+            <Link href="/wiki/Dykkepedia:Tillatelser" className={factLink}>
+              Brukt med tillatelse fra {facts.permission}
+            </Link>
+          </>
+        ) : null}
+      </p>
+    </div>
   );
 }

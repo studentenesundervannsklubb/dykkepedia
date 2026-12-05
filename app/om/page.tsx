@@ -150,6 +150,9 @@ export default function AboutPage() {
               </Link>
               .
             </p>
+            <p>
+              Alle bildene, også de som ikke står på noen side nå, finnes i <Link href="/bilder">bildearkivet</Link>.
+            </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
                 <thead>

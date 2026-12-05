@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
     // archive/: page histories and old versions (lib/history.ts), and the old pictures' dates and places for the photo timeline (lib/content/archive-files.ts).
     "/wiki/**": ["./content/*.json", "./content/archive/*.json"],
     "/siste-endringer": ["./content/*.json", "./content/archive/history.json"],
+    "/bilder": ["./content/*.json", "./content/archive/*.json"],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

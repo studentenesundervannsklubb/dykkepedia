@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ImageInfo } from "@/lib/content/types";
@@ -6,6 +5,7 @@ import type { Inline } from "@/lib/doc/model";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { InlineContent } from "@/components/wiki-content";
+import { MediaImage } from "@/components/media-image";
 
 export function Breadcrumbs({ items }: { items: Array<{ href: string; label: string }> }) {
   return (
@@ -46,7 +46,7 @@ export function HeroImage({
   return (
     <figure>
       <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9]">
-        <Image
+        <MediaImage
           src={src}
           alt={image.alt}
           fill

@@ -8,7 +8,8 @@ const db = createClient({
 
 export async function getMedia(parts: string[]) {
   const requested = parts.join("/");
-  if (!requested.startsWith("images/") || requested.includes("..")) return null;
+  // Only whole ".." segments are refused: file names may hold two dots ("Tr50..jpg").
+  if (!requested.startsWith("images/") || requested.split("/").some((part) => part === ".." || part === ".")) return null;
 
   const result = await db.execute({
     sql: "select path, content from media_files where path = ? limit 1",
