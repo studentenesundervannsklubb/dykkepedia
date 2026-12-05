@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { PageDoc } from "@/lib/doc/page-doc";
-import { PREFIX, nameKey } from "@/lib/wiki-namespaces";
+import { PREFIX, nameKey, userKey } from "@/lib/wiki-namespaces";
 
 const ARCHIVE_DIR = path.join(process.cwd(), "content", "archive");
 
@@ -58,7 +58,7 @@ function readJson<T>(file: string, fallback: T): T {
   return JSON.parse(fs.readFileSync(full, "utf8")) as T;
 }
 
-/** The names a link can use for each namespace, by `nameKey` of the name after the prefix → slug. */
+/** The names a link can use for each namespace, keyed by the name after the prefix (`nameKey`; `userKey` for people) → slug. */
 export type ArchiveIndex = {
   talk: Map<string, string>;
   profile: Map<string, string>;
@@ -70,10 +70,10 @@ export type ArchiveIndex = {
  * so the converter links exactly what the site will find.
  */
 export function indexArchive(input: { talkSlugs: string[]; talkRedirects: Record<string, string>; profileSlugs: string[]; projectSlugs: string[] }): ArchiveIndex {
-  const byName = (slugs: string[], prefix: string) => new Map(slugs.map((slug) => [nameKey(slug.slice(prefix.length)), slug]));
+  const byName = (slugs: string[], prefix: string, key = nameKey) => new Map(slugs.map((slug) => [key(slug.slice(prefix.length)), slug]));
   const talk = byName(input.talkSlugs, PREFIX.talk);
   for (const [from, to] of Object.entries(input.talkRedirects)) if (!talk.has(nameKey(from.slice(PREFIX.talk.length)))) talk.set(nameKey(from.slice(PREFIX.talk.length)), to);
-  return { talk, profile: byName(input.profileSlugs, PREFIX.profile), project: byName(input.projectSlugs, PREFIX.project) };
+  return { talk, profile: byName(input.profileSlugs, PREFIX.profile, userKey), project: byName(input.projectSlugs, PREFIX.project) };
 }
 
 type Store = { talk: TalkFile; project: ProjectFile; people: PeopleFile; index: ArchiveIndex };

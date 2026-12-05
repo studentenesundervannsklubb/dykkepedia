@@ -7,7 +7,7 @@
  */
 import { type ArchiveIndex, archiveIndex } from "@/lib/content/archive";
 import { resolveSlug } from "@/lib/content/load";
-import { nameKey, splitNamespace, talkSlug } from "@/lib/wiki-namespaces";
+import { nameKey, splitNamespace, talkSlug, userKey } from "@/lib/wiki-namespaces";
 
 /** Slug of an imported main page, following redirects; null when missing. */
 export function importedSlug(target: string): string | null {
@@ -29,8 +29,8 @@ export const NO_TALK = new Set(["Forside"]);
 export function resolveInNamespace(target: string, index: ArchiveIndex = archiveIndex(), mainSlug: (name: string) => string | null = importedSlug): string | null | undefined {
   const split = splitNamespace(target);
   if (!split) return undefined;
+  if (split.ns === "profile") return index.profile.get(userKey(split.rest)) ?? null;
   const key = nameKey(split.rest);
-  if (split.ns === "profile") return index.profile.get(key) ?? null;
   if (split.ns === "project") return index.project.get(key) ?? null;
   const archived = index.talk.get(key);
   if (archived) return archived;

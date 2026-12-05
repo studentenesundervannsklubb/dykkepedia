@@ -54,6 +54,12 @@ export function nameKey(value: string): string {
   return decode(value).replaceAll("_", " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("nb-NO");
 }
 
+/** A user name compared the way the old wiki compared them: spaces or underscores, any case for the first letter only ("WiggoE" and "Wiggoe" are two people). */
+export function userKey(value: string): string {
+  const name = decode(value).replaceAll("_", " ").replace(/\s+/g, " ").trim();
+  return name.charAt(0).toLocaleUpperCase("nb-NO") + name.slice(1);
+}
+
 /** `/wiki/<slug>` with the namespace colon left readable; everything else, "/" included, stays encoded. */
 export function wikiHref(slug: string): string {
   return `/wiki/${encodeURIComponent(slug).replace(/%3A/gi, ":")}`;
