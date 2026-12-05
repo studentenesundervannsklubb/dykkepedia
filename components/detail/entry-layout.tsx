@@ -8,14 +8,14 @@
 import { MapPin } from "lucide-react";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, depthExceedsLevel } from "@/lib/cmas";
-import type { EntryDetail, EntryKind, EntrySummary, Fact, PageKind, Tag } from "@/lib/content/types";
+import type { Access, DepthRange, EntryDetail, EntryKind, EntrySummary, Fact, LevelInfo, PageKind, Tag, Travel } from "@/lib/content/types";
 import { tabForKind, OVERVIEW_TABS } from "@/lib/filters";
-import { formatNumber } from "@/lib/format";
-import { formatCoordinate, formatDegreesMinutes } from "@/lib/geo";
+import { formatAccess, formatDepth, formatNumber } from "@/lib/format";
+import { MAX_WALK_DISTANCE, formatCoordinate, formatDegreesMinutes, formatDuration, walkMinutes } from "@/lib/geo";
 import { DIVE_FIELDS, HANDLED_FIELDS, LOSS_FIELDS, SHOWN_ELSEWHERE, VESSEL_FIELDS } from "@/lib/labels";
 import type { FieldChange } from "@/lib/doc/diff";
 import { cn } from "@/lib/utils";
-import { Callout, KindBadge } from "@/components/ui";
+import { Callout, KindBadge, LevelRange } from "@/components/ui";
 import { InlineContent } from "@/components/wiki-content";
 import { Breadcrumbs } from "@/components/detail/parts";
 import { BeforeValue } from "@/components/detail/diff-parts";
@@ -129,6 +129,50 @@ export function FactCell({
         </dd>
       ) : null}
     </div>
+  );
+}
+
+/** The level as the key facts show it. */
+export function levelValue(level: LevelInfo | null): { value: ReactNode; muted: boolean } {
+  if (level && level.levels.length > 0) return { value: <LevelRange levels={level.levels} />, muted: false };
+  return { value: level?.raw ?? "Ikke oppgitt", muted: !level?.min };
+}
+
+/** The depth as the key facts show it. */
+export function depthValue(depth: DepthRange | null): { value: string; muted: boolean } {
+  const formatted = formatDepth(depth);
+  return { value: formatted ?? (depth?.raw ? `«${depth.raw}»` : "Ikke oppgitt"), muted: !formatted };
+}
+
+/** The access as the key facts show it. */
+export function accessValue(access: Access | null): { value: string; muted: boolean } {
+  const formatted = formatAccess(access);
+  return { value: formatted ?? (access?.raw || "Ikke oppgitt"), muted: !formatted };
+}
+
+/** Drive time from the nearest town and the walk from the road, worked out from the position (never typed). */
+export function TravelCells({ access, travel, detail }: { access: Access | null; travel: Travel | null; detail?: string }) {
+  const walk = walkMinutes(travel?.roadDistance, Boolean(access?.shore));
+  let walkValue: string | null = null;
+  let walkDetail: string | undefined;
+  if (access && !access.shore) {
+    walkValue = "Båtdykk";
+  } else if (walk !== null) {
+    walkValue = walk <= 1 ? "Rett ved veien" : `ca. ${walk} min`;
+    walkDetail = "Anslått fra avstand til vei";
+  } else if (travel && travel.roadDistance > MAX_WALK_DISTANCE) {
+    walkValue = "Langt fra vei";
+    walkDetail = `Over ${formatNumber(MAX_WALK_DISTANCE / 1000)} km i luftlinje til nærmeste bilvei`;
+  }
+  return (
+    <>
+      <FactCell label="Kjøretid" muted={!travel} detail={detail ?? (travel ? `Fra ${travel.city} sentrum, ${formatNumber(travel.driveKm, 0)} km` : undefined)}>
+        {travel ? formatDuration(travel.driveMinutes) : "Ukjent"}
+      </FactCell>
+      <FactCell label="Gange" muted={!walkValue} detail={detail ? undefined : walkDetail}>
+        {walkValue ?? "Ukjent"}
+      </FactCell>
+    </>
   );
 }
 

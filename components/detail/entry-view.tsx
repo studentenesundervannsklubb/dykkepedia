@@ -4,14 +4,29 @@ import { CMAS_LEVELS } from "@/lib/cmas";
 import type { EntryDetail, EntrySummary } from "@/lib/content/types";
 import type { TimelinePicture } from "@/lib/checkins/timeline";
 import type { Block } from "@/lib/doc/model";
-import { formatAccess, formatDate, formatDepth, formatNumber } from "@/lib/format";
-import { MAX_WALK_DISTANCE, directionsUrl, formatDuration, walkMinutes } from "@/lib/geo";
+import { formatDate } from "@/lib/format";
+import { directionsUrl, formatDuration } from "@/lib/geo";
 import { cn } from "@/lib/utils";
-import { LevelRange, TagBadge } from "@/components/ui";
+import { TagBadge } from "@/components/ui";
 import { ConditionsSection } from "@/components/conditions/conditions-section";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
 import { FactTable, HeroImage, SectionHeading } from "@/components/detail/parts";
-import { Coordinates, EntryShell, FACT_GROUP_TITLE, FactCell, GAS_TAGS, KEY_FACTS_CLASS, WARNING_TAGS, Warnings, depthDetail, groupFacts } from "@/components/detail/entry-layout";
+import {
+  Coordinates,
+  EntryShell,
+  FACT_GROUP_TITLE,
+  FactCell,
+  GAS_TAGS,
+  KEY_FACTS_CLASS,
+  TravelCells,
+  WARNING_TAGS,
+  Warnings,
+  accessValue,
+  depthDetail,
+  depthValue,
+  groupFacts,
+  levelValue,
+} from "@/components/detail/entry-layout";
 import { TalkLink } from "@/components/detail/talk-view";
 import { TravelFromMe } from "@/components/detail/travel-from-me";
 import { SiteMap } from "@/components/map/site-map";
@@ -153,29 +168,16 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
 function DiveFacts({ page, summary, changed }: { page: EntryDetail; summary: EntrySummary | null; changed: Map<string, FieldChange> }) {
   const level = page.level;
   const minLevel = level?.min ? CMAS_LEVELS[level.min] : null;
-  const depth = formatDepth(page.depth);
-  const access = formatAccess(page.access);
-  const travel = summary?.travel ?? null;
-  const walk = walkMinutes(travel?.roadDistance, Boolean(page.access?.shore));
-
-  let walkValue: string | null = null;
-  let walkDetail: string | undefined;
-  if (page.access && !page.access.shore) {
-    walkValue = "Båtdykk";
-  } else if (walk !== null) {
-    walkValue = walk <= 1 ? "Rett ved veien" : `ca. ${walk} min`;
-    walkDetail = "Anslått fra avstand til vei";
-  } else if (travel && travel.roadDistance > MAX_WALK_DISTANCE) {
-    walkValue = "Langt fra vei";
-    walkDetail = `Over ${formatNumber(MAX_WALK_DISTANCE / 1000)} km i luftlinje til nærmeste bilvei`;
-  }
+  const shownLevel = levelValue(level);
+  const depth = depthValue(page.depth);
+  const access = accessValue(page.access);
 
   return (
     <dl className={KEY_FACTS_CLASS}>
       <FactCell
         label="Nivå"
         change={changed.get("level")}
-        muted={!minLevel}
+        muted={shownLevel.muted}
         detail={
           minLevel ? (
             <>
@@ -184,20 +186,15 @@ function DiveFacts({ page, summary, changed }: { page: EntryDetail; summary: Ent
           ) : undefined
         }
       >
-        {level && level.levels.length > 0 ? <LevelRange levels={level.levels} /> : (level?.raw ?? "Ikke oppgitt")}
+        {shownLevel.value}
       </FactCell>
-      <FactCell label="Dybde" change={changed.get("depth")} muted={!depth} detail={depth ? depthDetail(page.depth) : undefined}>
-        {depth ?? (page.depth?.raw ? `«${page.depth.raw}»` : "Ikke oppgitt")}
+      <FactCell label="Dybde" change={changed.get("depth")} muted={depth.muted} detail={depth.muted ? undefined : depthDetail(page.depth)}>
+        {depth.value}
       </FactCell>
-      <FactCell label="Adkomst" change={changed.get("access")} muted={!access}>
-        {access ?? (page.access?.raw || "Ikke oppgitt")}
+      <FactCell label="Adkomst" change={changed.get("access")} muted={access.muted}>
+        {access.value}
       </FactCell>
-      <FactCell label="Kjøretid" muted={!travel} detail={travel ? `Fra ${travel.city} sentrum, ${formatNumber(travel.driveKm, 0)} km` : undefined}>
-        {travel ? formatDuration(travel.driveMinutes) : "Ukjent"}
-      </FactCell>
-      <FactCell label="Gange" muted={!walkValue} detail={walkDetail}>
-        {walkValue ?? "Ukjent"}
-      </FactCell>
+      <TravelCells access={page.access} travel={summary?.travel ?? null} />
       <FactCell label="Parkering" muted={!page.parking}>
         {page.parking ? <InlineContent nodes={page.parking} /> : "Ikke oppgitt"}
       </FactCell>
