@@ -60,6 +60,12 @@ The rewrite (one `git filter-repo` run over `develop`, `feat/dive-guide` and
 `feat/structured-editing`, no tags) is recorded under "The history rewrite"
 at the end of this file.
 
+Findings 5 and 6 are decided too: both stay as they are (a). "The
+contributors have released this info on their own": the profiles and the
+webmaster's contacts were public on the earlier version, written there by
+the people themselves. Neither blocks publication. The private archive
+(`dykkepedia-arkiv`) stays private "for now".
+
 ## Summary
 
 | # | Finding | Recommendation | Blocks publication |
@@ -68,8 +74,8 @@ at the end of this file.
 | 2 | Tests used archive IP addresses and a photographer's phone number | Fixed in the tree here; history rewrite (decided) | Yes |
 | 3 | The owner's personal e-mail address, and the earlier webmaster's written out in full, in old versions of two files | History rewrite (decided) | Yes |
 | 4 | Old commits stay reachable on GitHub after a rewrite | Push to a fresh repository; re-run the scans (decided) | Yes |
-| 5 | Contributor profiles with birth dates, ages, home towns and photos | Owner decision | No (on the site already) |
-| 6 | The earlier webmaster's private phone number and e-mail address on /om and Forside | Owner decision | No (on the site already) |
+| 5 | Contributor profiles with birth dates, ages, home towns and photos | Decided (owner): keep, as on the site | No (on the site already) |
+| 6 | The earlier webmaster's private phone number and e-mail address on /om and Forside | Decided (owner): keep, as on the site | No (on the site already) |
 | 7 | Contact details of clubs and shops in page text; a few name a person | Keep | No |
 | 8 | Names in the repository's own documents | Keep (one fixed here) | No |
 | 9 | Secrets | Keep: only the known false positives | No |
@@ -174,6 +180,8 @@ the same files belongs to an organisation: keep.
   2026-12-05.
 
 ## Owner decisions: on the live site already
+
+Both decided 2026-12-05: kept as they are (see "Owner's decisions" above).
 
 ### 5. Contributor profiles (`content/archive/people.json`)
 
@@ -370,16 +378,23 @@ GitHub's noreply address; `git log --all -p` holds neither replaced e-mail
 address, none of the replaced IP addresses or the phone number, and no path
 under `data/dykkepedia-com`; gitleaks (8.21.2, `gitleaks git --redact
 --log-opts=--all`, 166 commits) finds the 4 known Google Forms formkeys only.
+The lead session repeated the author, address, path and gitleaks checks on
+the three pushed branches (167 commits with 7154819, the same 4 formkeys).
 The other scans over every file version outside `content/`: IPv4, 9 distinct,
 all documentation ranges, the `1.2.3.4` example in `scripts/wiki/lib/`, and
 the private network address in an early `next.config.ts`; e-mail shapes, 14
 distinct, all organisations, examples or `fjernet@example.invalid`, apart from
-the address /om shows spelled out with «[@]» (finding 6, still the owner's);
+the address /om shows spelled out with «[@]» (finding 6, kept);
 Norwegian phone numbers, 5 in `app/om/page.tsx` and `components/footer.tsx`
 (the NDF office and the contacts of finding 6) and one false match in
 `public/dybdekurver.svg`.
 
-The rewritten branches could not be pushed to
-`studentenesundervannsklubb/dykkepedia` from the cloud session (no access);
-they are on `kluvin/scuba` as `rewrite/develop`, `rewrite/feat/dive-guide`
-and `rewrite/feat/structured-editing`, for the lead session to push there.
+The cloud session had no access to `studentenesundervannsklubb/dykkepedia`,
+so it left the rewritten branches on `kluvin/scuba` as `rewrite/*`. The lead
+session pushed them from there on 2026-12-05 (develop 671d231,
+feat/dive-guide efd7e1f, feat/structured-editing 7154819; default branch
+`develop`), deleted the org's old `scuba`, and pointed the local checkout at
+the new repository. The old history is kept, private: `kluvin/scuba`
+(untouched, until the owner says it may go), and a bundle of its three
+branches in `data/backups/` and on the release
+`history-before-noreply-2026-12-05` of `dykkepedia-arkiv`.
