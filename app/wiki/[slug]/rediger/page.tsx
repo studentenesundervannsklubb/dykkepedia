@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const live = await getLivePage((await params).slug);
-  return { title: live && "page" in live ? (live.talk ? `Rediger diskusjon: ${live.talk.main?.title ?? live.page.title}` : `Rediger ${live.page.title}`) : "Rediger", robots: { index: false } };
+  return { title: live && "page" in live ? (live.talk ? `Rediger diskusjon: ${live.talk.main?.title ?? live.page.title.replace(/^Diskusjon:\s*/, "")}` : `Rediger ${live.page.title}`) : "Rediger", robots: { index: false } };
 }
 
 export default async function EditPage({ params }: Props) {

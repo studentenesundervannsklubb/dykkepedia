@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { page } = live;
   if (live.talk) {
     // An empty discussion is only an invitation; search engines get the ones with text.
-    return { title: `Diskusjon: ${live.talk.main?.title ?? page.title}`, alternates: { canonical: wikiHref(page.slug) }, robots: page.blocks.length ? undefined : { index: false } };
+    return { title: `Diskusjon: ${live.talk.main?.title ?? page.title.replace(/^Diskusjon:\s*/, "")}`, alternates: { canonical: wikiHref(page.slug) }, robots: page.blocks.length ? undefined : { index: false } };
   }
   return {
     title: page.title,
