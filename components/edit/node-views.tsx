@@ -1,13 +1,14 @@
 "use client";
 
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { GripVertical, Trash2 } from "lucide-react";
+import { GripVertical, ImagePlus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Block, Inline } from "@/lib/doc/model";
 import { inlineText } from "@/lib/doc/model";
 import type { LockedBlock } from "@/lib/doc/tiptap";
 import { cn } from "@/lib/utils";
 import { Formula, InlineContent, WikiContent } from "@/components/wiki-content";
+import { usePictureUpload } from "@/components/edit/picture-upload";
 
 /** A note typed as plain text; web addresses in it become links. */
 export function noteFromText(text: string): Inline[] {
@@ -124,9 +125,15 @@ const LOCKED_LABEL: Record<LockedBlock["type"], string> = {
   sketchfab: "3D-modell",
 };
 
-/** Pictures, tables and videos: shown as they look, and can be moved or removed, not changed. */
-export function LockedView({ node, deleteNode, selected, editor }: ReactNodeViewProps) {
+/**
+ * Pictures, tables and videos: shown as they look, and can be moved or
+ * removed, not changed. Two exceptions, where the page can take uploads
+ * (components/edit/picture-upload.tsx): new pictures can be added to a
+ * gallery, and a picture uploaded in the editor gets a caption field.
+ */
+export function LockedView({ node, deleteNode, updateAttributes, selected, editor }: ReactNodeViewProps) {
   const block = node.attrs.block as LockedBlock | null;
+  const upload = usePictureUpload();
   if (!block) return <NodeViewWrapper />;
   const video = block.type === "youtube" || block.type === "vimeo" || block.type === "sketchfab";
   const address =
@@ -140,8 +147,18 @@ export function LockedView({ node, deleteNode, selected, editor }: ReactNodeView
           </span>
         ) : null}
         <span className="font-semibold text-ink">{LOCKED_LABEL[block.type]}</span>
+        {editor.isEditable && upload && block.type === "gallery" ? (
+          <button
+            type="button"
+            onClick={() => upload.open({ kind: "gallery", append: (images) => updateAttributes({ block: { ...block, images: [...block.images, ...images] } }) })}
+            className="ml-auto inline-flex h-7 items-center gap-1 rounded px-2 font-semibold text-link hover:bg-muted"
+          >
+            <ImagePlus className="size-3.5" aria-hidden />
+            Legg til bilder
+          </button>
+        ) : null}
         {editor.isEditable ? (
-          <button type="button" onClick={deleteNode} className="ml-auto inline-flex h-7 items-center gap-1 rounded px-2 font-semibold text-danger-ink hover:bg-danger-soft">
+          <button type="button" onClick={deleteNode} className={cn("inline-flex h-7 items-center gap-1 rounded px-2 font-semibold text-danger-ink hover:bg-danger-soft", !(upload && block.type === "gallery") && "ml-auto")}>
             <Trash2 className="size-3.5" aria-hidden />
             Fjern
           </button>
@@ -150,6 +167,24 @@ export function LockedView({ node, deleteNode, selected, editor }: ReactNodeView
       <div contentEditable={false} className="pointer-events-none select-none p-3">
         {video ? <p className="text-sm text-muted-foreground">{address}</p> : <WikiContent blocks={[block as Block]} className="prose-sm" />}
       </div>
+      {editor.isEditable && block.type === "image" && block.image.upload ? (
+        <label contentEditable={false} className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs font-semibold text-ink">
+          Bildetekst
+          <input
+            value={inlineText(block.image.caption ?? [])}
+            onChange={(event) => {
+              const text = event.target.value.replace(/\s+/g, " ");
+              const image = { ...block.image };
+              if (text.trim()) image.caption = [{ t: "text", v: text }];
+              else delete image.caption;
+              updateAttributes({ block: { ...block, image } });
+            }}
+            maxLength={300}
+            placeholder="Hva viser bildet?"
+            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm font-normal text-foreground focus:border-ring focus:outline-none"
+          />
+        </label>
+      ) : null}
     </NodeViewWrapper>
   );
 }

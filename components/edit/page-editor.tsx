@@ -31,6 +31,7 @@ import { TalkHeading, talkTitle } from "@/components/detail/talk-view";
 import { type EditContextValue, EditProvider } from "@/components/edit/edit-context";
 import { EntryEditor } from "@/components/edit/entry-editor";
 import { HeroEditor, SectionsEditor } from "@/components/edit/page-parts";
+import { PictureUploadProvider, usePictureUploads } from "@/components/edit/picture-upload";
 import type { Registry } from "@/components/edit/text-editor";
 import { type PageTitle, Toolbar } from "@/components/edit/toolbar";
 
@@ -89,6 +90,8 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
   const [textFocused, setTextFocused] = useState(false);
 
   const editors = useRef(new Map<string, Editor>());
+  // New pictures in the text: on a page that exists, not in a discussion.
+  const pictures = usePictureUploads(creating || talk ? null : slug);
 
   const registry = useMemo<Registry>(
     () => ({
@@ -246,130 +249,136 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
   };
 
   const statusText = creating ? "Fyll inn det du vet; andre kan fylle på senere. Siden lages når du lagrer." : dirty ? "Endringene er ikke lagret ennå." : "Ingen endringer ennå.";
+  const activeEditor = active?.editor ?? null;
+  const activeLine = Boolean(active && !active.id.startsWith("section:"));
 
   return (
     <EditProvider value={context}>
-      <div className="sticky top-[var(--header-h)] z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur" data-edit-tools>
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6">
-          {onBack ? (
-            <button type="button" onClick={onBack} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-muted" aria-label="Endre navn, type eller posisjon" title="Endre navn, type eller posisjon">
-              <ArrowLeft className="size-4" aria-hidden />
-            </button>
-          ) : null}
-          <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-accent/15 px-2.5 text-xs font-semibold text-ink">
-            <Pencil className="size-3.5" aria-hidden />
-            {creating ? "Ny side" : talk ? "Redigerer diskusjonen" : "Redigerer"}
-          </span>
-          <p className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground md:block" aria-live="polite">
-            {statusText}
-          </p>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <Link href={pageHref ?? "/"} className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
-              Avbryt
-            </Link>
-            <button
-              type="button"
-              onClick={() => (panelOpen ? setPanelOpen(false) : openPanel())}
-              disabled={!canOpen && !panelOpen}
-              aria-expanded={panelOpen}
-              aria-controls={ids.panel}
-              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {creating ? "Lag siden" : "Lagre"}
-            </button>
+      <PictureUploadProvider upload={pictures.upload}>
+        <div className="sticky top-[var(--header-h)] z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur" data-edit-tools>
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6">
+            {onBack ? (
+              <button type="button" onClick={onBack} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-muted" aria-label="Endre navn, type eller posisjon" title="Endre navn, type eller posisjon">
+                <ArrowLeft className="size-4" aria-hidden />
+              </button>
+            ) : null}
+            <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-accent/15 px-2.5 text-xs font-semibold text-ink">
+              <Pencil className="size-3.5" aria-hidden />
+              {creating ? "Ny side" : talk ? "Redigerer diskusjonen" : "Redigerer"}
+            </span>
+            <p className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground md:block" aria-live="polite">
+              {statusText}
+            </p>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <Link href={pageHref ?? "/"} className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
+                Avbryt
+              </Link>
+              <button
+                type="button"
+                onClick={() => (panelOpen ? setPanelOpen(false) : openPanel())}
+                disabled={!canOpen && !panelOpen}
+                aria-expanded={panelOpen}
+                aria-controls={ids.panel}
+                className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {creating ? "Lag siden" : "Lagre"}
+              </button>
+            </div>
           </div>
-        </div>
-        <Toolbar
-          editor={active?.editor ?? null}
-          kind={kind}
-          line={Boolean(active && !active.id.startsWith("section:"))}
-          titles={titles}
-          className={cn("mx-auto w-full max-w-6xl px-2 pb-1 sm:block sm:px-5", textFocused || panelOpen ? "block" : "hidden")}
-        />
-        {!canSave ? <p className="mx-auto max-w-6xl px-4 pb-2 text-sm text-danger-ink sm:px-6">Lagring er ikke satt opp på denne serveren.</p> : null}
-        {panelOpen ? (
-          <div id={ids.panel} role="dialog" aria-label="Lagre endringene" className="border-t border-border bg-card">
-            <form
-              className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void save();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setPanelOpen(false);
-              }}
-            >
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="min-w-0 flex-1 basis-64">
-                  <label htmlFor={ids.comment} className="block text-xs font-semibold text-ink">
-                    Hva endret du?
-                  </label>
-                  <input
-                    id={ids.comment}
-                    autoFocus
-                    value={comment}
-                    onChange={(event) => setComment(event.target.value)}
-                    maxLength={200}
-                    placeholder="Valgfritt, f.eks. «La til parkering»"
-                    className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm placeholder:text-muted-foreground focus:border-ring focus:outline-none"
-                  />
+          <Toolbar
+            editor={activeEditor}
+            kind={kind}
+            line={activeLine}
+            titles={titles}
+            onPicture={pictures.upload ? () => activeEditor && !activeLine && pictures.upload?.open({ kind: "insert", editor: activeEditor }) : undefined}
+            className={cn("mx-auto w-full max-w-6xl px-2 pb-1 sm:block sm:px-5", textFocused || panelOpen ? "block" : "hidden")}
+          />
+          {!canSave ? <p className="mx-auto max-w-6xl px-4 pb-2 text-sm text-danger-ink sm:px-6">Lagring er ikke satt opp på denne serveren.</p> : null}
+          {panelOpen ? (
+            <div id={ids.panel} role="dialog" aria-label="Lagre endringene" className="border-t border-border bg-card">
+              <form
+                className="mx-auto w-full max-w-6xl px-4 py-3 sm:px-6"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setPanelOpen(false);
+                }}
+              >
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="min-w-0 flex-1 basis-64">
+                    <label htmlFor={ids.comment} className="block text-xs font-semibold text-ink">
+                      Hva endret du?
+                    </label>
+                    <input
+                      id={ids.comment}
+                      autoFocus
+                      value={comment}
+                      onChange={(event) => setComment(event.target.value)}
+                      maxLength={200}
+                      placeholder="Valgfritt, f.eks. «La til parkering»"
+                      className="mt-1 h-10 w-full rounded-lg border border-border bg-background px-3 text-sm placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+                    />
+                  </div>
+                  <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
+                    <label htmlFor={ids.trap}>Ikke fyll ut</label>
+                    <input id={ids.trap} tabIndex={-1} autoComplete="off" value={trap} onChange={(event) => setTrap(event.target.value)} />
+                  </div>
+                  <button type="submit" disabled={busy || !canSave || Boolean(problem)} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
+                    {busy ? "Lagrer …" : creating ? "Lag siden" : "Lagre endringene"}
+                  </button>
+                  <button type="button" onClick={() => setPanelOpen(false)} className="grid size-10 place-items-center rounded-lg hover:bg-muted" aria-label="Tilbake til redigeringen" title="Tilbake til redigeringen">
+                    <X className="size-4" aria-hidden />
+                  </button>
                 </div>
-                <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
-                  <label htmlFor={ids.trap}>Ikke fyll ut</label>
-                  <input id={ids.trap} tabIndex={-1} autoComplete="off" value={trap} onChange={(event) => setTrap(event.target.value)} />
-                </div>
-                <button type="submit" disabled={busy || !canSave || Boolean(problem)} className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
-                  {busy ? "Lagrer …" : creating ? "Lag siden" : "Lagre endringene"}
-                </button>
-                <button type="button" onClick={() => setPanelOpen(false)} className="grid size-10 place-items-center rounded-lg hover:bg-muted" aria-label="Tilbake til redigeringen" title="Tilbake til redigeringen">
-                  <X className="size-4" aria-hidden />
-                </button>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Når du lagrer, publiseres bidraget under{" "}
-                <a href={SITE_LICENCE.url} target="_blank" rel="noopener noreferrer" className="underline">
-                  {SITE_LICENCE.short}
-                </a>
-                , som resten av Dykkepedia.
-              </p>
-              {problem ? <p className="mt-2 text-sm text-danger-ink">{problem}</p> : null}
-              {status.kind === "error" ? (
-                <p role="alert" className="mt-2 text-sm text-danger-ink">
-                  {status.message}
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Når du lagrer, publiseres bidraget under{" "}
+                  <a href={SITE_LICENCE.url} target="_blank" rel="noopener noreferrer" className="underline">
+                    {SITE_LICENCE.short}
+                  </a>
+                  , som resten av Dykkepedia.
                 </p>
-              ) : null}
-              {status.kind === "stale" ? (
-                <p role="alert" className="mt-2 text-sm text-danger-ink">
-                  {status.message} Åpne{" "}
-                  <a href={`${pageHref}/rediger`} target="_blank" rel="noopener" className="font-semibold underline">
-                    den nyeste versjonen i en ny fane
-                  </a>{" "}
-                  og legg inn endringen din der.
-                </p>
-              ) : null}
-            </form>
-          </div>
-        ) : null}
-      </div>
-
-      {talk ? (
-        <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
-          <TalkHeading title={talkTitle(doc.title, talk)} talk={talk} />
-          <SectionsEditor talk className="mt-8" />
-          <p className="mt-3 text-sm text-muted-foreground">{TALK_HINT}</p>
-        </article>
-      ) : kind === "article" ? (
-        <ArticleShell title={doc.title} summary={summary && "theme" in summary ? summary : null}>
-          {doc.fields.image ? (
-            <div className="mt-6">
-              <HeroEditor />
+                {problem ? <p className="mt-2 text-sm text-danger-ink">{problem}</p> : null}
+                {status.kind === "error" ? (
+                  <p role="alert" className="mt-2 text-sm text-danger-ink">
+                    {status.message}
+                  </p>
+                ) : null}
+                {status.kind === "stale" ? (
+                  <p role="alert" className="mt-2 text-sm text-danger-ink">
+                    {status.message} Åpne{" "}
+                    <a href={`${pageHref}/rediger`} target="_blank" rel="noopener" className="font-semibold underline">
+                      den nyeste versjonen i en ny fane
+                    </a>{" "}
+                    og legg inn endringen din der.
+                  </p>
+                ) : null}
+              </form>
             </div>
           ) : null}
-          <SectionsEditor className="mt-8" />
-        </ArticleShell>
-      ) : (
-        <EntryEditor kind={kind as EntryKind} title={doc.title} summary={summary && "region" in summary ? summary : null} />
-      )}
+        </div>
+
+        {talk ? (
+          <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
+            <TalkHeading title={talkTitle(doc.title, talk)} talk={talk} />
+            <SectionsEditor talk className="mt-8" />
+            <p className="mt-3 text-sm text-muted-foreground">{TALK_HINT}</p>
+          </article>
+        ) : kind === "article" ? (
+          <ArticleShell title={doc.title} summary={summary && "theme" in summary ? summary : null}>
+            {doc.fields.image ? (
+              <div className="mt-6">
+                <HeroEditor />
+              </div>
+            ) : null}
+            <SectionsEditor className="mt-8" />
+          </ArticleShell>
+        ) : (
+          <EntryEditor kind={kind as EntryKind} title={doc.title} summary={summary && "region" in summary ? summary : null} />
+        )}
+        {pictures.panel}
+      </PictureUploadProvider>
     </EditProvider>
   );
 }

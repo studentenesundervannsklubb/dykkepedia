@@ -141,7 +141,7 @@ function PagePictures({ pictures, onToggle }: { pictures: ModeratedPagePicture[]
   return (
     <section>
       <h2 className="mt-10 font-display text-2xl font-bold tracking-tight text-ink">Bilder i sidene</h2>
-      <p className="mt-2 text-sm text-muted-foreground">De nyeste bildene lagt inn i sidene. Et skjult bilde forsvinner fra siden, men kan vises igjen.</p>
+      <p className="mt-2 text-sm text-muted-foreground">De nyeste bildene lagt inn i sidene. Et skjult bilde forsvinner fra siden. Vises det igjen, kommer det tilbake, så sant ingen har lagret siden i mellomtiden.</p>
       {pictures.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">Ingen bilder ennå.</p>
       ) : (
