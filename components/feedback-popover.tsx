@@ -30,15 +30,16 @@ const popoverSupported = () => typeof HTMLElement.prototype.showPopover === "fun
  * panel from the bottom. Mounted once in the layout; the links keep their
  * href, so without script, or in a new tab, they go to `/tilbakemelding`.
  * Escape, a click outside and «Lukk» close it; focus goes into the form and
- * back to the link. The form is the page's: what has been written is kept
- * when the popover closes, until it is sent.
+ * back to the link. A click outside only closes it, as with the map's own
+ * card and menu: it doesn't also start «Legg til» on the map or follow a
+ * link. The form is the page's: what has been written is kept when the
+ * popover closes, until it is sent.
  */
 export function FeedbackPopover({ maxLength }: { maxLength: number }) {
   // Rendered only where popovers work, so older browsers never show it open in the page.
   const supported = useSyncExternalStore(never, popoverSupported, () => false);
   const popover = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const pressedOpen = useRef<Element | null>(null);
   const sent = useRef(false);
   const [page, setPage] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -65,18 +66,25 @@ export function FeedbackPopover({ maxLength }: { maxLength: number }) {
       element.style.maxHeight = `${spot.maxHeight}px`;
     };
 
-    // A press on the link that opened it closes the popover (light dismiss) before the click, which would open it again.
+    // A press outside closes the popover (light dismiss) before its click, which is then dropped: it only closes,
+    // also on the link that opened it, which would otherwise open it again. A drag that ends much later keeps its click.
+    let pressedOutside = -Infinity;
     const onPress = (event: PointerEvent) => {
-      const link = (event.target as Element | null)?.closest?.("[data-feedback]") ?? null;
-      pressedOpen.current = link && link === opener.current && element.matches(":popover-open") ? link : null;
+      const outside = event.button === 0 && element.matches(":popover-open") && !element.contains(event.target as Node | null);
+      pressedOutside = outside ? event.timeStamp : -Infinity;
+    };
+    const onClick = (event: globalThis.MouseEvent) => {
+      if (event.timeStamp - pressedOutside > 1000) return;
+      pressedOutside = -Infinity;
+      event.preventDefault();
+      event.stopPropagation();
     };
 
     const onOpen = (event: Event) => {
       const { anchor, page: from } = (event as CustomEvent<OpenRequest>).detail;
       event.preventDefault();
-      const again = pressedOpen.current === anchor || (element.matches(":popover-open") && opener.current === anchor);
-      pressedOpen.current = null;
-      if (again) return close();
+      // From the keyboard, the link that opened it closes it again.
+      if (element.matches(":popover-open") && opener.current === anchor) return close();
       opener.current = anchor;
       setPage(from);
       if (!element.matches(":popover-open")) {
@@ -92,20 +100,22 @@ export function FeedbackPopover({ maxLength }: { maxLength: number }) {
       if ((event as ToggleEvent).newState !== "closed") return;
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, { capture: true });
-      // Back to the link, unless the click that closed it put focus somewhere else.
+      // Back to the link, unless the click that closed it put focus somewhere else. Where the reader has scrolled to stays.
       const active = document.activeElement;
-      if (!active || active === document.body || element.contains(active)) opener.current?.focus();
+      if (!active || active === document.body || element.contains(active)) opener.current?.focus({ preventScroll: true });
       if (sent.current) {
         sent.current = false;
         setRound((value) => value + 1);
       }
     };
 
-    document.addEventListener("pointerdown", onPress, true);
+    window.addEventListener("pointerdown", onPress, true);
+    window.addEventListener("click", onClick, true);
     window.addEventListener(OPEN, onOpen);
     element.addEventListener("toggle", onToggle);
     return () => {
-      document.removeEventListener("pointerdown", onPress, true);
+      window.removeEventListener("pointerdown", onPress, true);
+      window.removeEventListener("click", onClick, true);
       window.removeEventListener(OPEN, onOpen);
       element.removeEventListener("toggle", onToggle);
       window.removeEventListener("resize", place);
