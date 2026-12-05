@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Navigation, X } from "lucide-react";
 import type { HTMLAttributes } from "react";
 import type { EntrySummary } from "@/lib/content/types";
@@ -7,7 +6,7 @@ import { formatDistanceKm } from "@/lib/geo";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
-import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import Link, { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MediaImage } from "@/components/media-image";
 import { KindBadge, TagBadge } from "@/components/ui";
 

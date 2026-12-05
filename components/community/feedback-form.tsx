@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { useEffect, useId, useRef, useState } from "react";
 import { formatPagePath } from "@/lib/format";
 

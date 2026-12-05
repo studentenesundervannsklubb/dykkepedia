@@ -1,5 +1,5 @@
 import { Pencil } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import type { ArticleSummary, EntryDetail } from "@/lib/content/types";
 import { WikiContent } from "@/components/wiki-content";
 import { PageHero, heroFit } from "@/components/detail/parts";

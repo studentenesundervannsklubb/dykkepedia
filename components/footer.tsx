@@ -1,5 +1,5 @@
 import { Phone } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { FeedbackLink } from "@/components/feedback-link";
 import { SITE_LICENCE } from "@/lib/licence";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageSquare } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { usePathname } from "next/navigation";
 import { openFeedback } from "@/components/feedback-popover";
 

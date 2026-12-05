@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { createElement, Fragment, type ReactNode } from "react";
 import { imageSource, mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";

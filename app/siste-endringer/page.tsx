@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Footer } from "@/components/footer";
-import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import Link, { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-parts";
 import { type Change, recentChanges } from "@/lib/history";
 import { wikiHref } from "@/lib/version";

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { LocateFixed } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { EntryKind, PageKind } from "@/lib/content/types";

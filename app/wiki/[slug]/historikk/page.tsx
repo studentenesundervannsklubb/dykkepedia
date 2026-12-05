@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleView } from "@/components/detail/article-view";
 import { EntryView } from "@/components/detail/entry-view";
 import { RestoreButton } from "@/components/edit/restore-button";
-import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import Link, { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-parts";
 import { getLivePage } from "@/lib/content/live";
 import type { EntryDetail } from "@/lib/content/types";

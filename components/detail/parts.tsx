@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import type { CSSProperties, ReactNode } from "react";
 import type { ImageInfo } from "@/lib/content/types";
 import type { Inline } from "@/lib/doc/model";

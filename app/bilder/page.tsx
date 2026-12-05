@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Footer } from "@/components/footer";
-import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import Link, { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MediaImage } from "@/components/media-image";
 import { getMediaIndex, pageTitle } from "@/lib/content/load";
 import { inlineText } from "@/lib/doc/model";

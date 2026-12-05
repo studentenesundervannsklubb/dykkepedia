@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LocateFixed, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -12,7 +11,7 @@ import { COUNTY_ORDER } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
 import { EntryPreview } from "@/components/entry-preview";
-import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import Link, { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { DetailedFilters, KindChips } from "@/components/filter-controls";
 import { KindBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";

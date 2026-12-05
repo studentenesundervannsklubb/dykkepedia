@@ -1,5 +1,5 @@
 import { ArrowLeft, History, MessageSquarePlus, MessagesSquare, Pencil } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import type { ReactNode } from "react";
 import type { EntryDetail } from "@/lib/content/types";
 import type { TalkOf } from "@/lib/content/live";

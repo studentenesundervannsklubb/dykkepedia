@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { cn } from "@/lib/utils";

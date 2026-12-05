@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { FeedbackModeration } from "@/components/community/feedback-moderation";
 import type { ModeratedComment } from "@/lib/community";

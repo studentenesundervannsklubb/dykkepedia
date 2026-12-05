@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { Footer } from "@/components/footer";
 
 export const metadata: Metadata = { title: "Siden finnes ikke" };

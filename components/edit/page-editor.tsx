@@ -16,7 +16,7 @@
  */
 import type { Editor } from "@tiptap/core";
 import { ArrowLeft, Pencil, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";

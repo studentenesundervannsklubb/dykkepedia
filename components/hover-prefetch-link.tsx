@@ -7,8 +7,13 @@ import { type ComponentProps, useEffect, useRef, useState } from "react";
 const REST_MS = 100;
 
 /**
- * A link for long, generated lists (the map's side list and its hover card, Oversikt, Bilder, Siste endringer, search results):
- * it prefetches its page only once the mouse rests on it or it gets keyboard focus, not when it scrolls into view.
+ * The site's link (the default export; imported as `Link` everywhere): it prefetches its page only once the mouse rests
+ * on it or it gets keyboard focus, not when it scrolls into view. First made for the long, generated lists (the map's
+ * side list and its hover card, Oversikt, Bilder, Siste endringer, search results); since 2026-12-06 for every link,
+ * header, footer and page buttons included. Measured on a local production build with the same visit (map, three place
+ * pages, /oversikt; empty cache): 636–656 requests to the site with plain links, 285 with this link in the lists only,
+ * 154 with it everywhere (83 of them reaching the server, the rest from the browser cache): about 0.42 M a month at 5,000 visits.
+ * Only links that never prefetch (`prefetch={false}`) use next/link directly.
  * A plain <Link> prefetches as soon as it is visible, about four requests each (the route tree and its segments),
  * and these lists made most of a visit's requests to Vercel, whose free plan allows a million a month.
  *
@@ -43,3 +48,5 @@ export function HoverPrefetchLink({ onPointerEnter, onPointerLeave, onFocus, ...
     />
   );
 }
+
+export default HoverPrefetchLink;

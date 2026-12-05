@@ -1,6 +1,5 @@
 import { ChevronDown, History } from "lucide-react";
-import Link from "next/link";
-import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
+import Link, { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-parts";
 import { type Version, formatWhen, versionHref, wikiHref } from "@/lib/version";
 

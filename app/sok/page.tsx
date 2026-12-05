@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { Search } from "lucide-react";
 import { Footer } from "@/components/footer";
 import { KindBadge } from "@/components/ui";

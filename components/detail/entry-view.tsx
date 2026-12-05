@@ -1,5 +1,5 @@
 import { Check, Globe, History, Mail, Map as MapIcon, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/hover-prefetch-link";
 import { CMAS_LEVELS } from "@/lib/cmas";
 import type { EntryDetail, EntrySummary } from "@/lib/content/types";
 import type { TimelinePicture } from "@/lib/checkins/timeline";
