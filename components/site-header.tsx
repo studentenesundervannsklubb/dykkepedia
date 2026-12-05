@@ -16,7 +16,8 @@ const NAV = [
 /**
  * Full width, so the logo lines up with the map's side panel. On wide screens
  * the search starts where the map does, right of the 400px panel; on narrow
- * ones it has a row of its own; the height of both is `--header-h` (app/globals.css).
+ * ones it has a row of its own; the height of both is `--header-h` (app/globals.css). The line under it is an inset
+ * shadow, not a border, so the header is exactly that high: the map page fills the window below it to the pixel.
  *
  * `logo` is the picture inside the link to the map (components/site-logo.tsx). It comes from the layout, so it
  * stays out of this file's script; it shows the link's focus ring itself.
@@ -24,7 +25,7 @@ const NAV = [
 export function SiteHeader({ logo }: { logo: ReactNode }) {
   const pathname = usePathname() ?? "/";
   return (
-    <header className="sticky top-0 z-[1000] shrink-0 border-b border-white/10 bg-primary text-primary-foreground">
+    <header className="sticky top-0 z-[1000] shrink-0 bg-primary text-primary-foreground shadow-[inset_0_-1px_0_rgb(255_255_255/0.1)]">
       <div className="flex h-[var(--header-h)] flex-wrap items-center gap-x-4 px-4 lg:flex-nowrap">
         <Link href="/" className="group flex h-14 items-center gap-2.5 text-primary-foreground no-underline focus-visible:outline-none lg:w-[calc(400px-2rem)]" aria-label="Dykkepedia – til kartet">
           {logo}

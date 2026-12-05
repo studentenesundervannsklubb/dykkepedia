@@ -109,7 +109,7 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const filterCount = activeFilterCount({ ...filters, q: "", kinds: [] });
 
   return (
-    <div className="relative flex h-[calc(100dvh-var(--header-h))] min-h-[480px]">
+    <div className="relative flex h-[calc(100dvh-var(--header-h))] min-h-[480px] overflow-clip">
       {/* Desktop side panel */}
       <aside className="hidden w-[400px] shrink-0 flex-col border-r border-border bg-background lg:flex" aria-label="Filtre og treff">
         <div className="space-y-3 border-b border-border p-4">
@@ -131,7 +131,9 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
             {inView.length === 120 ? "120+" : inView.length} av {filtered.length} treff
           </span>
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+        {/* relative: the items' screen-reader labels are absolutely placed, and only clipped by the list if it is
+            their containing block; otherwise they made the whole page thousands of pixels tall. */}
+        <ul className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4">
           {inView.map((entry) => (
             <li key={entry.slug}>
               <Link
