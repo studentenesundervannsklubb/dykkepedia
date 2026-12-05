@@ -24,8 +24,11 @@ export function SiteHeader() {
     <header className="sticky top-0 z-[1000] shrink-0 border-b border-white/10 bg-primary text-primary-foreground">
       <div className="flex h-[var(--header-h)] flex-wrap items-center gap-x-4 px-4 lg:flex-nowrap">
         <Link href="/" className="flex h-14 items-center gap-2.5 text-primary-foreground no-underline lg:w-[calc(400px-2rem)]" aria-label="Dykkepedia – til kartet">
-          <Logo />
-          <span className="hidden font-display text-[17px] font-bold tracking-tight min-[420px]:inline">Dykkepedia</span>
+          {/* The 2008 logo, redrawn as SVG (public/); the diver holding the D where the whole word doesn't fit beside the menu. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- static SVGs, nothing for the image resizer to do */}
+          <img src="/dykkepedia-logo-on-dark.svg" alt="" width={203} height={40} className="hidden h-10 w-auto min-[480px]:block" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- as above */}
+          <img src="/dykkepedia-mark-on-dark.svg" alt="" width={74} height={36} className="h-9 w-auto min-[480px]:hidden" />
         </Link>
         <nav aria-label="Hovedmeny" className="ml-auto flex h-14 items-center gap-0.5 sm:gap-1 lg:order-3">
           {NAV.map((item) => {
@@ -53,12 +56,3 @@ export function SiteHeader() {
   );
 }
 
-/** Dive flag (alpha flag, white and blue) – the international signal for divers down. */
-function Logo() {
-  return (
-    <svg viewBox="0 0 32 24" width="28" height="21" aria-hidden className="shrink-0 rounded-[3px]">
-      <path d="M0 0h14v24H0z" fill="#fff" />
-      <path d="M14 0h18l-7 12 7 12H14z" fill="#2f64b5" />
-    </svg>
-  );
-}
