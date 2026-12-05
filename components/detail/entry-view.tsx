@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { Callout, KindBadge, LevelRange, TagBadge } from "@/components/ui";
 import { ConditionsSection } from "@/components/conditions/conditions-section";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
-import { Breadcrumbs, FactTable, HeroImage, SectionHeading } from "@/components/detail/parts";
+import { Breadcrumbs, FactTable, PageHero, SectionHeading, heroFit } from "@/components/detail/parts";
 import { TalkLink } from "@/components/detail/talk-view";
 import { TravelFromMe } from "@/components/detail/travel-from-me";
 import { SiteMap } from "@/components/map/site-map";
@@ -27,7 +27,7 @@ import { TAG_LABEL } from "@/lib/labels";
 import type { Version } from "@/lib/version";
 
 /** Drop the hero image from the body so it is not shown twice. */
-function withoutImage(blocks: Block[], src: string | undefined): Block[] {
+export function withoutImage(blocks: Block[], src: string | undefined): Block[] {
   if (!src) return blocks;
   return blocks.flatMap((block): Block[] => {
     if (block.type === "image") return block.image.src === src ? [] : [block];
@@ -76,46 +76,56 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
   const editHref = `/wiki/${encodeURIComponent(page.slug)}/rediger`;
   const changed = new Map((changes ?? []).map((change) => [change.key, change]));
   const tagChange = changed.get("tags");
+  const hero = page.image ? heroFit(page.image) : null;
 
   return (
-    <article className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
-      {preview ? null : (
-        <Breadcrumbs
-          items={[
-            { href: "/oversikt", label: "Oversikt" },
-            { href: `/oversikt?vis=${tab}`, label: tabLabel },
-            ...(region?.county ? [{ href: `/oversikt?vis=${tab}&fylke=${encodeURIComponent(region.county)}`, label: region.county }] : []),
-          ]}
-        />
-      )}
-
-      <header className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0 max-w-3xl">
-          <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{page.title}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <KindBadge kind={page.kind} />
-            {place ? (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-4" aria-hidden />
-                {place}
-              </span>
+    <article className="w-full pb-16">
+      {/* The title band: the lead picture across it when it is big enough, else beside the title (components/detail/parts.tsx). */}
+      <header className="title-band">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+          {preview ? null : (
+            <Breadcrumbs
+              items={[
+                { href: "/oversikt", label: "Oversikt" },
+                { href: `/oversikt?vis=${tab}`, label: tabLabel },
+                ...(region?.county ? [{ href: `/oversikt?vis=${tab}&fylke=${encodeURIComponent(region.county)}`, label: region.county }] : []),
+              ]}
+            />
+          )}
+          <div className={cn("flex flex-col gap-x-12 gap-y-6", !preview && "mt-4", hero === "framed" && "lg:flex-row lg:items-end lg:justify-between")}>
+            {page.image ? (
+              <div className={cn("min-w-0", hero === "framed" && "lg:order-last", changed.has("image") && "diff-frame-ins rounded-xl")}>
+                <PageHero image={page.image} caption={page.imageCaption} />
+              </div>
             ) : null}
-          </p>
-        </div>
-        {preview ? null : (
-          <div className="flex flex-wrap items-start gap-2">
-            <VoteButtons slug={page.slug} />
-            {talk ? <TalkLink talk={talk} /> : null}
-            <Link href={editHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
-              <Pencil className="size-4" aria-hidden />
-              Rediger
-            </Link>
+            <div className="min-w-0 max-w-3xl">
+              <h1 className="text-balance break-words font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{page.title}</h1>
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <KindBadge kind={page.kind} />
+                {place ? (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="size-4" aria-hidden />
+                    {place}
+                  </span>
+                ) : null}
+              </p>
+              {preview ? null : (
+                <div className="mt-5 flex flex-wrap items-start gap-2">
+                  <VoteButtons slug={page.slug} />
+                  {talk ? <TalkLink talk={talk} /> : null}
+                  <Link href={editHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted">
+                    <Pencil className="size-4" aria-hidden />
+                    Rediger
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
-        )}
+        </div>
       </header>
 
       {/* The second row takes the sidebar's extra height, so the text starts right under the key facts. */}
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
+      <div className="mx-auto mt-8 grid w-full max-w-6xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
         <div className="min-w-0 space-y-8 lg:col-start-1">
           <Warnings page={page} />
           {isDive ? <DiveFacts page={page} summary={preview ? null : summary} changed={changed} /> : <GasAndHours page={page} />}
@@ -135,7 +145,7 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
           ) : null}
         </div>
 
-        <aside className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Kart, forhold og kontakt">
+        <aside className="min-w-0 space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Kart, forhold og kontakt">
           {changes ? <ChangedFacts changes={changes} /> : null}
           {hasPosition ? (
             <PositionBlock page={page} summary={summary} nearby={nearby} preview={preview} past={changes !== undefined} moved={changed.get("position")} />
@@ -151,11 +161,6 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
             </div>
           )}
           {isDive && hasPosition && !preview ? <ConditionsSection slug={page.slug} coastal={!freshwater} /> : null}
-          {page.image ? (
-            <div className={changed.has("image") ? "diff-frame-ins rounded-xl" : undefined}>
-              <HeroImage image={page.image} caption={page.imageCaption} sizes="(min-width: 1024px) 340px, 100vw" preload={!hasPosition} />
-            </div>
-          ) : null}
           {page.contact ? <ContactBlock page={page} /> : null}
         </aside>
 
@@ -239,7 +244,7 @@ function DiveFacts({ page, summary, changed }: { page: EntryDetail; summary: Ent
   }
 
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-5 sm:grid-cols-3">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-border pb-6 sm:grid-cols-3">
       <Fact
         label="Nivå"
         change={changed.get("level")}
@@ -482,7 +487,7 @@ function GasAndHours({ page }: { page: EntryDetail }) {
   const anyGas = gases.some((item) => item.value);
   if (!anyGas && page.openingHours.length === 0) return null;
   return (
-    <div className="grid gap-x-10 gap-y-6 border-y border-border py-5 sm:grid-cols-2">
+    <div className="grid gap-x-10 gap-y-6 border-b border-border pb-6 sm:grid-cols-2">
       {anyGas ? (
         <section>
           <h2 className="text-sm font-semibold text-ink">Gassfylling</h2>
