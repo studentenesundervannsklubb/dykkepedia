@@ -7,7 +7,11 @@ export const metadata: Metadata = { title: "Gi tilbakemelding", robots: { index:
 
 type Props = { searchParams: Promise<{ fra?: string | string[] }> };
 
-/** The footer's «Gi tilbakemelding» lands here, with the page it was clicked on in `?fra=`. */
+/**
+ * «Gi tilbakemelding» lands here, with the page it was clicked on in `?fra=`, when it is opened
+ * without script, in a new tab or from a direct link; otherwise the form opens in a popover
+ * (`components/feedback-popover.tsx`).
+ */
 export default async function FeedbackPage({ searchParams }: Props) {
   const { fra } = await searchParams;
   return (

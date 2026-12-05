@@ -1,6 +1,7 @@
 /**
  * Feedback to the people who run the site, from the «Gi tilbakemelding»
- * form (`/tilbakemelding`, linked from the footer). A message, an optional
+ * form (a popover from the floating button and the footer link, or the page
+ * `/tilbakemelding` without script). A message, an optional
  * e-mail address for a reply, and the page it was sent from. Only the owner
  * sees it (`/moderering`), and marks it handled; the site sends no e-mail.
  */
@@ -15,7 +16,7 @@ export type FeedbackInput = { body: string; email: string | null; page: string |
 export type ModeratedFeedback = FeedbackInput & { id: number; createdAt: string; handled: boolean };
 
 /**
- * A path on this site, as the footer link sends it, or null. The value ends
+ * A path on this site, as the feedback links send it, or null. The value ends
  * up as a link on the owner's page, so anything else (another site, `//host`,
  * `javascript:`, spaces or control characters) is dropped rather than kept.
  * The form itself is not a page to give feedback on.
