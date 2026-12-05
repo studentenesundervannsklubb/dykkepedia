@@ -4,7 +4,7 @@ From the owner's review feedback and answers. This is the task list: done in thi
 
 - [x] 1. Search in the site header, opening pages directly, "Finn i kart" (5bdb1b4).
 - [x] 2. Licence notice, CC BY-NC-SA 3.0 (68c92be).
-- [ ] 3. Old wiki sync (`docs/old-wiki-sync.md`): the old wiki's later edits and new pictures come in, applied and then reported; pages edited on this site are never overwritten, only listed.
+- [x] 3. Old wiki sync (`docs/old-wiki-sync.md`): the old wiki's later edits and new pictures come in, applied and then reported; pages edited on this site are never overwritten, only listed.
   Done means: every main page's text equals its newest text on the old wiki (or is listed as edited here); the new pages and pictures show on the live site.
 - [ ] 4. What the old wiki had besides main pages:
   - Discussion pages: shown with their page, and **editable** (wiki-style talk pages), beside the comments.
