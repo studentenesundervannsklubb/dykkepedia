@@ -90,7 +90,7 @@ export default async function HistoryPage({ params, searchParams }: Props) {
             </div>
             <div className="flex items-center gap-3">
               {index < versions.length - 1 ? (
-                <Link href={compareHref(slug, version.key)} scroll={false} className="text-xs font-semibold text-link underline underline-offset-2">
+                <Link href={compareHref(slug, version.key)} className="text-xs font-semibold text-link underline underline-offset-2">
                   Endringer
                 </Link>
               ) : null}

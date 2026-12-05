@@ -481,7 +481,8 @@ function remapRefs<T>(value: T, map: number[]): T {
 /* Facts -------------------------------------------------------------------------- */
 
 const text = (nodes: Inline[] | null | undefined) => (nodes && nodes.length > 0 ? inlineText(nodes) || null : null);
-const fileName = (src: string | undefined) => (src ? decodeURIComponent(src.split("/").pop() ?? src).replaceAll("_", " ") : null);
+/** A picture's file name from its stored path (stored decoded, as the media route expects). */
+const fileName = (src: string | undefined) => (src ? (src.split("/").pop() ?? src).replaceAll("_", " ") : null);
 
 function levelText(level: LevelInfo | null): string | null {
   if (!level) return null;
