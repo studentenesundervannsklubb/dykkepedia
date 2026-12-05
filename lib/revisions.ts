@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { lookupKey } from "@/lib/content/load";
 import type { ArticleSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
 import { type BuiltPage, type PageDoc, buildFromDoc, docFromDetail, isPageDoc } from "@/lib/doc/page-doc";
+import { claimPictures } from "@/lib/page-pictures";
 import { PREFIX, isTalkSlug } from "@/lib/wiki-namespaces";
 
 export { writingAvailable as editingAvailable } from "@/lib/db";
@@ -177,8 +178,11 @@ export async function saveRevision(input: {
         createdAt,
       ],
     });
+    const id = Number(inserted.lastInsertRowid);
+    // Pictures uploaded into the page are kept from now on (PicturesNotFound if one is gone).
+    await claimPictures(tx, id, input.slug, input.doc);
     await tx.commit();
-    return { id: Number(inserted.lastInsertRowid), built };
+    return { id, built };
   } catch (error) {
     await tx.rollback().catch(() => undefined);
     throw error;

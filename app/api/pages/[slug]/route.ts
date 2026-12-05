@@ -12,8 +12,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getImportedDoc } from "@/lib/content/load";
 import { getLivePage, getMediaPaths } from "@/lib/content/live";
 import { buildFromDoc } from "@/lib/doc/page-doc";
+import { uploadIdsIn } from "@/lib/doc/uploads";
 import { InvalidDoc, validateDoc } from "@/lib/doc/validate";
-import { clientAddress, fail, rateLimited, readJson, sameOrigin } from "@/lib/guards";
+import { clientAddress, fail, rateLimited, readJson, sameOrigin, visitorId } from "@/lib/guards";
+import { PicturesNotFound, usablePictures } from "@/lib/page-pictures";
 import { pageResolver, revalidatePage } from "@/lib/page-saves";
 import { withPlaceFacts } from "@/lib/place-facts";
 import { MAX_COMMENT_LENGTH, MAX_DOC_LENGTH, StaleEditError, editingAvailable, revisionDoc, saveRevision } from "@/lib/revisions";
@@ -33,7 +35,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (typeof body.website === "string" && body.website !== "") return fail(400, "Ugyldig forespørsel.");
 
   const address = clientAddress(request);
-  const check = async (doc: unknown) => validateDoc(doc, { base: live.doc, resolvePage: await pageResolver(doc), mediaPaths: getMediaPaths() });
+  // Uploaded pictures: this page's, not hidden, and saved before or uploaded by this visitor (lib/page-pictures.ts).
+  const check = async (doc: unknown) =>
+    validateDoc(doc, { base: live.doc, resolvePage: await pageResolver(doc), mediaPaths: getMediaPaths(), uploads: await usablePictures(slug, visitorId(request), uploadIdsIn(doc)) });
 
   if (body.preview === true) {
     if (rateLimited("preview", address, 60, 10 * 60 * 1000)) return fail(429, "For mange forhåndsvisninger på kort tid. Vent litt.");
@@ -83,6 +87,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ id });
   } catch (error) {
     if (error instanceof StaleEditError) return fail(409, error.message, { latest: error.latestId });
+    if (error instanceof PicturesNotFound) return fail(400, error.message);
     console.error("Saving page failed", slug, error);
     return fail(500, "Kunne ikke lagre. Prøv igjen om litt.");
   }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createElement, Fragment, type ReactNode } from "react";
-import { mediaUrl } from "@/lib/media-url";
+import { imageSource, mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { wikiHref } from "@/lib/wiki-namespaces";
 import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/doc/model";
@@ -248,9 +248,21 @@ function ListView({ list }: { list: ListBlock }) {
   );
 }
 
+/** The caption of a picture, and the «Foto» name of one uploaded in the editor. */
+function Caption({ image }: { image: ImageRef }) {
+  return (
+    <>
+      {image.caption ? <InlineContent nodes={image.caption} /> : null}
+      {image.caption && image.credit ? " · " : null}
+      {image.credit ? `Foto: ${image.credit}` : null}
+    </>
+  );
+}
+
 function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "right" | "none"; framed: boolean }) {
-  const src = mediaUrl(image.src);
-  if (!src || !image.width || !image.height) return null;
+  const source = imageSource(image);
+  if (!source || !image.width || !image.height) return null;
+  const { src, unoptimized } = source;
   const portrait = image.height > image.width;
   return (
     <figure
@@ -261,12 +273,12 @@ function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "ri
         !framed && portrait && "mx-auto max-w-sm"
       )}
     >
-      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="block overflow-hidden rounded-xl bg-muted">
-        <MediaImage src={src} alt={image.alt ?? ""} width={image.width} height={image.height} sizes={framed ? "(min-width: 640px) 320px, 100vw" : "(min-width: 768px) 720px, 100vw"} className="h-auto w-full" />
+      <a href={src} data-lightbox data-unoptimized={unoptimized ? "" : undefined} data-width={image.width} data-height={image.height} className="block overflow-hidden rounded-xl bg-muted">
+        <MediaImage src={src} unoptimized={unoptimized} alt={image.alt ?? ""} width={image.width} height={image.height} sizes={framed ? "(min-width: 640px) 320px, 100vw" : "(min-width: 768px) 720px, 100vw"} className="h-auto w-full" />
       </a>
-      {image.caption ? (
+      {image.caption || image.credit ? (
         <figcaption className="mt-2 text-sm leading-6 text-muted-foreground [&_a]:text-link">
-          <InlineContent nodes={image.caption} />
+          <Caption image={image} />
         </figcaption>
       ) : null}
     </figure>
@@ -274,16 +286,18 @@ function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "ri
 }
 
 function GalleryItem({ image }: { image: ImageRef }) {
-  const src = mediaUrl(image.src);
-  if (!src || !image.width || !image.height) return null;
+  const source = imageSource(image);
+  if (!source || !image.width || !image.height) return null;
+  // An uploaded picture's small copy in the grid; the large one enlarged.
+  const thumb = image.upload ? imageSource(image, "liten")!.src : source.src;
   return (
     <figure className="min-w-0">
-      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className={cn("relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted", markClass(image.diff, "frame"))}>
-        <MediaImage src={src} alt={image.alt ?? ""} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
+      <a href={source.src} data-lightbox data-unoptimized={source.unoptimized ? "" : undefined} data-width={image.width} data-height={image.height} className={cn("relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted", markClass(image.diff, "frame"))}>
+        <MediaImage src={thumb} unoptimized={source.unoptimized} alt={image.alt ?? ""} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
       </a>
-      {image.caption ? (
+      {image.caption || image.credit ? (
         <figcaption className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-          <InlineContent nodes={image.caption} />
+          <Caption image={image} />
         </figcaption>
       ) : null}
     </figure>

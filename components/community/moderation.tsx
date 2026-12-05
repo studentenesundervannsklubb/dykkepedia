@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { FeedbackModeration } from "@/components/community/feedback-moderation";
 import type { ModeratedComment } from "@/lib/community";
 import type { ModeratedPhoto } from "@/lib/checkins/store";
+import type { ModeratedPagePicture } from "@/lib/page-pictures";
 import { cn } from "@/lib/utils";
 import { CheckinSummary } from "@/components/community/checkin-fields";
 
@@ -19,12 +20,13 @@ export function Moderation() {
   const id = useId();
   const [token, setToken] = useState("");
   const [comments, setComments] = useState<ModeratedComment[] | null>(null);
+  const [pictures, setPictures] = useState<ModeratedPagePicture[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const load = async (key: string) => {
     setError(null);
     const response = await fetch("/api/moderering", { headers: { "x-moderation-token": key } });
-    const data = (await response.json().catch(() => ({}))) as { comments?: ModeratedComment[]; error?: string };
+    const data = (await response.json().catch(() => ({}))) as { comments?: ModeratedComment[]; pictures?: ModeratedPagePicture[]; error?: string };
     if (!response.ok || !data.comments) {
       sessionStorage.removeItem(KEY);
       setComments(null);
@@ -32,6 +34,7 @@ export function Moderation() {
     }
     sessionStorage.setItem(KEY, key);
     setComments(data.comments);
+    setPictures(data.pictures ?? []);
   };
 
   useEffect(() => {
@@ -39,7 +42,7 @@ export function Moderation() {
     if (saved) void load(saved);
   }, []);
 
-  const send = async (body: { id: number } | { photo: number }, hidden: boolean) => {
+  const send = async (body: { id: number } | { photo: number } | { pagePicture: number }, hidden: boolean) => {
     const response = await fetch("/api/moderering", {
       method: "POST",
       headers: { "content-type": "application/json", "x-moderation-token": sessionStorage.getItem(KEY) ?? "" },
@@ -58,6 +61,10 @@ export function Moderation() {
     setComments((current) =>
       (current ?? []).map((item) => (item.id === comment.id ? { ...item, photos: item.photos.map((entry) => (entry.id === photo.id ? { ...entry, hidden: !photo.hidden } : entry)) } : item))
     );
+  };
+
+  const togglePicture = async (picture: ModeratedPagePicture) => {
+    if (await send({ pagePicture: picture.id }, !picture.hidden)) setPictures((current) => current.map((item) => (item.id === picture.id ? { ...item, hidden: !picture.hidden } : item)));
   };
 
   return (
@@ -119,6 +126,7 @@ export function Moderation() {
           ))}
         </ol>
       )}
+      {comments !== null ? <PagePictures pictures={pictures} onToggle={togglePicture} /> : null}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-danger-ink">
           {error}
@@ -128,14 +136,44 @@ export function Moderation() {
   );
 }
 
-/** One check-in photo, fetched with the key (hidden ones are not served publicly). A click shows the large copy, which visitors see enlarged. */
-function PhotoCard({ photo, onToggle }: { photo: ModeratedPhoto; onToggle: () => void }) {
+/** The newest pictures put into pages in the editor, each of which can be hidden; the page is then shown without it. */
+function PagePictures({ pictures, onToggle }: { pictures: ModeratedPagePicture[]; onToggle: (picture: ModeratedPagePicture) => void }) {
+  return (
+    <section>
+      <h2 className="mt-10 font-display text-2xl font-bold tracking-tight text-ink">Bilder i sidene</h2>
+      <p className="mt-2 text-sm text-muted-foreground">De nyeste bildene lagt inn i sidene. Et skjult bilde forsvinner fra siden, men kan vises igjen.</p>
+      {pictures.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">Ingen bilder ennå.</p>
+      ) : (
+        <ul className="mt-4 flex flex-wrap gap-3">
+          {pictures.map((picture) => (
+            <li key={picture.id}>
+              <PhotoCard photo={picture} page onToggle={() => onToggle(picture)}>
+                <Link href={`/wiki/${encodeURIComponent(picture.slug)}`} className="block font-semibold text-link underline">
+                  {picture.slug.replaceAll("_", " ")}
+                </Link>
+                <span className="block tabular">{when.format(new Date(picture.createdAt))}</span>
+                {picture.saved ? null : <span className="block">Ikke lagret i siden ennå</span>}
+              </PhotoCard>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+type CardPhoto = Pick<ModeratedPhoto, "id" | "smallWidth" | "smallHeight" | "photographer" | "gpsKept" | "hidden">;
+
+/** One check-in photo or page picture, fetched with the key (hidden ones are not served publicly). A click shows the large copy, which visitors see enlarged. */
+function PhotoCard({ photo, page = false, onToggle, children }: { photo: CardPhoto; page?: boolean; onToggle: () => void; children?: ReactNode }) {
   const [large, setLarge] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let made: string | null = null;
     let live = true;
-    fetch(`/api/moderering/bilder/${photo.id}${large ? "?stor=1" : ""}`, { headers: { "x-moderation-token": sessionStorage.getItem(KEY) ?? "" }, cache: "no-store" })
+    const query = [page ? "side=1" : null, large ? "stor=1" : null].filter(Boolean).join("&");
+    fetch(`/api/moderering/bilder/${photo.id}${query ? `?${query}` : ""}`, { headers: { "x-moderation-token": sessionStorage.getItem(KEY) ?? "" }, cache: "no-store" })
       .then((response) => (response.ok ? response.blob() : null))
       .then((blob) => {
         if (!blob || !live) return;
@@ -147,7 +185,7 @@ function PhotoCard({ photo, onToggle }: { photo: ModeratedPhoto; onToggle: () =>
       live = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [photo.id, large]);
+  }, [photo.id, large, page]);
   return (
     <figure className={cn("w-40", large && "w-full max-w-md")}>
       <button type="button" onClick={() => setLarge(!large)} aria-label={large ? "Vis lite bilde" : "Vis stort bilde"} className={cn("block w-full overflow-hidden rounded-md bg-muted", photo.hidden && "opacity-50 grayscale")} style={{ aspectRatio: `${photo.smallWidth} / ${photo.smallHeight}` }}>
@@ -156,6 +194,7 @@ function PhotoCard({ photo, onToggle }: { photo: ModeratedPhoto; onToggle: () =>
         {url ? <img src={url} alt="" className="size-full object-cover" /> : null}
       </button>
       <figcaption className="mt-1 text-xs leading-5 text-muted-foreground">
+        {children}
         <span className="block">Foto: {photo.photographer}</span>
         {photo.gpsKept ? <span className="block">Med GPS-posisjon</span> : null}
         <span className="mt-1 flex items-center gap-2">

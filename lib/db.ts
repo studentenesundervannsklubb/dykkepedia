@@ -1,6 +1,6 @@
 /**
  * The database for everything visitors write: page versions, votes,
- * comments, and check-ins with their photos.
+ * comments, check-ins with their photos, and pictures uploaded into pages.
  *
  * `EDITS_DATABASE_URL`, else `TURSO_DATABASE_URL` (production, the same
  * database as the media), else `data/edits.sqlite` for local work, so
@@ -101,6 +101,32 @@ const TABLES: Record<string, string[]> = {
     "create index if not exists checkin_photos_slug_idx on checkin_photos (slug, id)",
     "create index if not exists checkin_photos_voter_idx on checkin_photos (voter, created_at)",
     "create index if not exists checkin_photos_created_idx on checkin_photos (created_at)",
+  ],
+  // Pictures put into a page's text in the editor (lib/page-pictures.ts). Uploaded one per request
+  // before the page is saved (revision_id null until a saved version uses it). Bytes last, as above.
+  page_pictures: [
+    `create table if not exists page_pictures (
+      id integer primary key autoincrement,
+      slug text not null,
+      revision_id integer,
+      voter text not null,
+      photographer text not null,
+      taken_at text,
+      gps_kept integer not null default 0,
+      hidden integer not null default 0,
+      mime text not null,
+      width integer not null,
+      height integer not null,
+      small_width integer not null,
+      small_height integer not null,
+      size integer not null,
+      created_at text not null,
+      small blob not null,
+      bytes blob not null
+    )`,
+    "create index if not exists page_pictures_slug_idx on page_pictures (slug, id)",
+    "create index if not exists page_pictures_voter_idx on page_pictures (voter, created_at)",
+    "create index if not exists page_pictures_created_idx on page_pictures (created_at)",
   ],
 };
 

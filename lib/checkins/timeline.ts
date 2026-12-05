@@ -7,7 +7,7 @@
  */
 import type { ImageInfo } from "@/lib/content/types";
 import { inlineText, type Block, type Inline } from "@/lib/doc/model";
-import { mediaUrl } from "@/lib/media-url";
+import { mediaUrl, pagePictureUrl } from "@/lib/media-url";
 import { osloDay, photoUrl, type PublicComment } from "@/lib/checkins/rules";
 
 export type PictureDateKind = "taken" | "uploaded" | "dived" | "posted";
@@ -78,7 +78,7 @@ function dated(dates: ArchiveDates | null): Pick<TimelinePicture, "date" | "date
   return { date: null, dateKind: null };
 }
 
-type ImageLike = { src?: string; width?: number; height?: number; alt?: string; caption?: Inline[] | null };
+type ImageLike = { src?: string; width?: number; height?: number; alt?: string; caption?: Inline[] | null; upload?: number; credit?: string };
 
 /** The pictures on a page (its main picture first, then the text's), each once, with dates when known. */
 export function pagePictures(
@@ -94,6 +94,28 @@ export function pagePictures(
   const seen = new Set<string>();
   const pictures: TimelinePicture[] = [];
   for (const image of found) {
+    if (image.upload) {
+      // Uploaded in the editor: our own small copy, shown as it is (as check-in photos).
+      const key = `page:upload:${image.upload}`;
+      if (!image.width || !image.height || seen.has(key)) continue;
+      seen.add(key);
+      const caption = image.caption ? inlineText(image.caption) || null : null;
+      pictures.push({
+        key,
+        src: pagePictureUrl(image.upload, "stor"),
+        thumb: pagePictureUrl(image.upload, "liten"),
+        width: image.width,
+        height: image.height,
+        alt: image.alt || caption || "",
+        caption,
+        credit: image.credit ?? null,
+        date: null,
+        dateKind: null,
+        origin: "page",
+        commentId: null,
+      });
+      continue;
+    }
     const src = mediaUrl(image.src);
     if (!image.src || !src || !image.width || !image.height || seen.has(image.src)) continue;
     seen.add(image.src);
