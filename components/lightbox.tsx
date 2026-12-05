@@ -155,6 +155,9 @@ export function Lightbox() {
       onClick={(event) => {
         // A click beside the picture closes, as on the backdrop.
         if (event.target === event.currentTarget || (event.target as HTMLElement).dataset.backdrop !== undefined) close();
+        // So does following a link in this tab, also one to the page already open (an uploader's own profile).
+        const link = (event.target as Element).closest?.("a[href]");
+        if (link && link.getAttribute("target") !== "_blank" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) close();
       }}
       onTouchStart={(event) => {
         touchX.current = event.touches[0]?.clientX ?? null;
