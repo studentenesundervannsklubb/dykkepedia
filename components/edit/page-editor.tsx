@@ -9,11 +9,13 @@ import { type Draft, finishEditing, startEditing } from "@/lib/doc/edit-state";
 import { type PageDoc, SECTION_OUTLINES } from "@/lib/doc/page-doc";
 import { SITE_LICENCE } from "@/lib/licence";
 import { cn } from "@/lib/utils";
+import { wikiHref } from "@/lib/wiki-namespaces";
 import { ArticleView } from "@/components/detail/article-view";
 import { EntryView } from "@/components/detail/entry-view";
 import { FactsForm } from "@/components/edit/facts-form";
 import { type Registry, TextEditor } from "@/components/edit/text-editor";
 import { type PageTitle, Toolbar } from "@/components/edit/toolbar";
+import { WikiContent } from "@/components/wiki-content";
 
 type Props = {
   /** The page being edited; null for a new page, which is created by the first save. */
@@ -26,7 +28,11 @@ type Props = {
   titles: PageTitle[];
   /** For a new page: back to choosing its name and kind. */
   onBack?: () => void;
+  /** Editing a discussion (`Diskusjon:<slug>`): text only, no facts. `title` is the page discussed. */
+  talk?: { title: string };
 };
+
+const TALK_HINT = "Skriv nye innlegg nederst, med navnet ditt og datoen under.";
 
 type Status = { kind: "idle" } | { kind: "busy"; action: "preview" | "save" } | { kind: "error"; message: string } | { kind: "stale"; message: string };
 
@@ -42,11 +48,11 @@ const SAVE_BLOCKERS: Record<string, string> = {
   draughtM: "dypgåendet",
 };
 
-export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Props) {
+export function PageEditor({ slug, doc, parentId, canSave, titles, onBack, talk }: Props) {
   const router = useRouter();
   const ids = { comment: useId(), trap: useId() };
   const creating = slug === null;
-  const pageHref = slug === null ? null : `/wiki/${encodeURIComponent(slug)}`;
+  const pageHref = slug === null ? null : wikiHref(slug);
   const apiUrl = slug === null ? "/api/pages" : `/api/pages/${encodeURIComponent(slug)}`;
   const kind = doc.kind;
   const outline = SECTION_OUTLINES[kind];
@@ -163,7 +169,7 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
       <nav aria-label="Brødsmulesti" className="text-sm text-muted-foreground">
         {pageHref ? (
           <Link href={pageHref} className="hover:text-foreground hover:underline">
-            ← {doc.title}
+            ← {talk ? `Diskusjon: ${talk.title}` : doc.title}
           </Link>
         ) : (
           <button type="button" onClick={onBack} className="hover:text-foreground hover:underline">
@@ -172,7 +178,7 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
         )}
       </nav>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{creating ? `Ny side: ${doc.title}` : `Rediger ${doc.title}`}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink">{creating ? `Ny side: ${doc.title}` : talk ? `Rediger diskusjon: ${talk.title}` : `Rediger ${doc.title}`}</h1>
         {pageHref ? (
           <Link href={`${pageHref}/historikk`} className="text-sm font-semibold text-link underline underline-offset-2">
             Historikk
@@ -207,27 +213,29 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
 
       {/* Hidden, not removed, during preview: the text boxes keep their content and undo history. */}
       <div className={cn("mt-6", tab !== "edit" && "hidden")}>
-        <section aria-labelledby="fakta">
-          <h2 id="fakta" className="font-display text-xl font-bold text-ink">
-            Fakta
-          </h2>
-          <div className="mt-3">
-            <FactsForm
-              kind={kind}
-              draft={draft}
-              update={update}
-              image={image}
-              initial={initial}
-              registry={registry}
-              onValidity={onValidity}
-              newFactId={() => `n${(factCounter.current += 1)}`}
-            />
-          </div>
-        </section>
+        {talk ? null : (
+          <section aria-labelledby="fakta" className="mb-12">
+            <h2 id="fakta" className="font-display text-xl font-bold text-ink">
+              Fakta
+            </h2>
+            <div className="mt-3">
+              <FactsForm
+                kind={kind}
+                draft={draft}
+                update={update}
+                image={image}
+                initial={initial}
+                registry={registry}
+                onValidity={onValidity}
+                newFactId={() => `n${(factCounter.current += 1)}`}
+              />
+            </div>
+          </section>
+        )}
 
-        <div className="mt-12">
+        <div>
           <Toolbar editor={active?.editor ?? null} kind={kind} line={Boolean(active && !active.id.startsWith("section:"))} titles={titles} />
-          <p className="mt-2 text-xs text-muted-foreground">Overskriftene er faste. Tomme deler vises ikke på siden.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{talk ? TALK_HINT : "Overskriftene er faste. Tomme deler vises ikke på siden."}</p>
           <div className="mt-4 grid gap-6">
             {outline.map((section) => (
               <section key={section.key} aria-label={section.title || "Tekst"}>
@@ -238,8 +246,8 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
                     kind={kind}
                     variant="section"
                     content={initial.get(`section:${section.key}`)}
-                    placeholder={section.hint}
-                    label={section.title || "Tekst"}
+                    placeholder={talk ? "Skriv det første innlegget her." : section.hint}
+                    label={talk ? "Diskusjon" : section.title || "Tekst"}
                     registry={registry}
                   />
                 </div>
@@ -254,7 +262,9 @@ export function PageEditor({ slug, doc, parentId, canSave, titles, onBack }: Pro
           {status.kind === "busy" && status.action === "preview" ? (
             <p className="p-6 text-sm text-muted-foreground">Lager forhåndsvisning …</p>
           ) : preview ? (
-            preview.kind === "article" ? (
+            talk ? (
+              <WikiContent blocks={preview.blocks} className="mx-auto max-w-3xl px-4 py-8 sm:px-6" />
+            ) : preview.kind === "article" ? (
               <ArticleView page={preview} summary={null} preview />
             ) : (
               <EntryView page={preview} summary={null} preview />

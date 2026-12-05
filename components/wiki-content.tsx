@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createElement, Fragment, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
+import { wikiHref } from "@/lib/wiki-namespaces";
 import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/doc/model";
 import type { Block, ImageRef, Inline, ListBlock, MathNode } from "@/lib/doc/model";
 
@@ -61,7 +62,7 @@ function renderInline(node: Inline, prefix: string): ReactNode {
       );
     case "link": {
       const children = <InlineContent nodes={node.c} footnotePrefix={prefix} />;
-      if (node.kind === "page") return <Link href={`/wiki/${encodeURIComponent(node.href)}`}>{children}</Link>;
+      if (node.kind === "page") return <Link href={wikiHref(node.href)}>{children}</Link>;
       if (node.kind === "category") return <Link href={`/oversikt?kategori=${encodeURIComponent(node.href)}`}>{children}</Link>;
       if (node.kind === "media") return <a href={mediaUrl(node.href) ?? "#"}>{children}</a>;
       return (
@@ -120,7 +121,7 @@ function BlockView({ block }: { block: Block }) {
         );
       }
       return (
-        <p className={cn(block.indent ? "border-l-2 border-border pl-4" : undefined)}>
+        <p className={cn(block.indent ? "border-l-2 border-border pl-4" : undefined, block.indent === 2 && "ml-4", (block.indent ?? 0) >= 3 && "ml-8")}>
           <InlineContent nodes={block.content} />
         </p>
       );
