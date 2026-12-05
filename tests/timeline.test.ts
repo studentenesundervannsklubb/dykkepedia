@@ -53,6 +53,21 @@ describe("placePictures", () => {
   it("works without any file records", () => {
     expect(placePictures(page, new Map()).map((picture) => picture.date)).toEqual([null, null, null]);
   });
+
+  it("dates pictures uploaded in the editor by the camera, else by the upload", () => {
+    const uploaded = (upload: number) => ({ file: `side-${upload}.jpg`, upload, width: 100, height: 80, credit: "Kari" });
+    const withUploads = { ...page, blocks: [{ type: "gallery", images: [uploaded(7), uploaded(8), uploaded(9)] }] as Block[] };
+    const dates = new Map([
+      [7, { taken: "2021-06-03T22:13:47", uploaded: "2026-12-05T18:00:27.129Z" }],
+      [8, { taken: null, uploaded: "2026-12-05T23:30:00.000Z" }],
+    ]);
+    const own = placePictures(withUploads, new Map(), dates).filter((picture) => picture.key.startsWith("page:upload:"));
+    expect(own.map((picture) => [picture.src, picture.date, picture.dateKind, picture.credit])).toEqual([
+      ["/bilder/side/7/stor.jpg", "2021-06-03T22:13", "taken", "Kari"],
+      ["/bilder/side/8/stor.jpg", "2026-12-06", "uploaded", "Kari"],
+      ["/bilder/side/9/stor.jpg", null, null, "Kari"],
+    ]);
+  });
 });
 
 describe("timeline", () => {

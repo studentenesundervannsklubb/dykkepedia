@@ -16,6 +16,7 @@ import type { Transaction } from "@libsql/client";
 import { db } from "@/lib/db";
 import { PENDING_PHOTO_HOURS } from "@/lib/checkins/rules";
 import type { NewPhoto } from "@/lib/checkins/store";
+import type { ArchiveDates } from "@/lib/checkins/timeline";
 import type { Block } from "@/lib/doc/model";
 import type { PageDoc } from "@/lib/doc/page-doc";
 import { type UsablePicture, dropUploads, uploadsInBlocks, uploadsInDoc } from "@/lib/doc/uploads";
@@ -127,6 +128,13 @@ export async function servedPicture(id: number, size: PictureSize, voter: string
   const waiting = row.revision_id === null;
   if (waiting && (!voter || row.voter !== voter)) return null;
   return { data: bytes ? bytesOf(row.data) : null, waiting };
+}
+
+/** When these pictures were taken (by the camera, if it said) and uploaded, for the photo timeline. */
+export async function pictureDates(ids: readonly number[]): Promise<Map<number, ArchiveDates>> {
+  if (ids.length === 0) return new Map();
+  const result = await (await db()).execute({ sql: `select id, taken_at, created_at from page_pictures where id in (${marks(ids)})`, args: [...ids] });
+  return new Map(result.rows.map((row) => [Number(row.id), { taken: row.taken_at === null ? null : String(row.taken_at), uploaded: String(row.created_at) }]));
 }
 
 /** Of these pictures, the hidden ones. */

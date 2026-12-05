@@ -80,10 +80,15 @@ function dated(dates: ArchiveDates | null): Pick<TimelinePicture, "date" | "date
 
 type ImageLike = { src?: string; width?: number; height?: number; alt?: string; caption?: Inline[] | null; upload?: number; credit?: string };
 
-/** The pictures on a page (its main picture first, then the text's), each once, with dates when known. */
+/**
+ * The pictures on a page (its main picture first, then the text's), each
+ * once, with dates when known: an archive picture's by its media path, one
+ * uploaded in the editor by its id (taken, else uploaded).
+ */
 export function pagePictures(
   page: { image: ImageInfo | null; imageCaption: Inline[] | null; blocks: Block[] },
-  datesOf: (path: string) => ArchiveDates | null = () => null
+  datesOf: (path: string) => ArchiveDates | null = () => null,
+  uploadDatesOf: (id: number) => ArchiveDates | null = () => null
 ): TimelinePicture[] {
   const found: ImageLike[] = [];
   if (page.image) found.push({ ...page.image, caption: page.imageCaption });
@@ -109,8 +114,7 @@ export function pagePictures(
         alt: image.alt || caption || "",
         caption,
         credit: image.credit ?? null,
-        date: null,
-        dateKind: null,
+        ...dated(uploadDatesOf(image.upload)),
         origin: "page",
         commentId: null,
       });

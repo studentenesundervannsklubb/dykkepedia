@@ -11,7 +11,9 @@ import { getPerson, getProjectPage } from "@/lib/content/archive";
 import { getPageSlugs } from "@/lib/content/load";
 import { getLiveArticles, getLiveEntries, getLivePage, talkOf } from "@/lib/content/live";
 import { resolveInNamespace } from "@/lib/content/namespaces";
+import { uploadsInBlocks } from "@/lib/doc/uploads";
 import { haversineKm } from "@/lib/geo";
+import { pictureDates } from "@/lib/page-pictures";
 import { pageVersions } from "@/lib/history";
 import { splitNamespace, wikiHref } from "@/lib/wiki-namespaces";
 
@@ -124,7 +126,7 @@ export default async function WikiPage({ params }: Props) {
             page={page}
             summary={entry}
             nearby={page.lat !== null && page.lon !== null ? await nearbyPoints(page.slug, page.lat, page.lon) : []}
-            pictures={page.kind === "dive_site" || page.kind === "wreck" ? placePictures(page) : []}
+            pictures={page.kind === "dive_site" || page.kind === "wreck" ? placePictures(page, undefined, await pictureDates(uploadsInBlocks(page.blocks))) : []}
             versions={versions}
             talk={talk}
           />

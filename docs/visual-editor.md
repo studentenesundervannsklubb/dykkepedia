@@ -46,6 +46,7 @@ New pictures go into a page's text and galleries with the check-ins' upload (`co
 - 2026-12-05. Hiding works on the page as stored: `getLivePage` leaves hidden uploads out of both the document and the built page, for readers and the editor, and hiding rebuilds the page's cache. The validation base then never holds them, so the page still saves; a save sent with one in it is refused. A page saved while a picture is hidden is stored without it, so «Vis bildet» brings it back only if nobody saved meanwhile (the text in `/moderering` says so). Older versions in the history still name it; its file is 404 there too.
 - 2026-12-05. Not on a new page (it has no slug for the upload until saved) and not in discussions. The main picture can still only be kept or removed; new pictures go into the text.
 - 2026-12-05. The «Foto» name shows under an uploaded picture («Testbilde · Foto: Kari»), and the lightbox shows the same line. The caption of an uploaded picture is plain text, edited in a field under it in the editor; archive pictures keep their captions as they are.
+- 2026-12-05. In a place's photo timeline («Bilder») an uploaded picture is dated like a check-in photo: «Tatt …» by the camera, else «Lastet opp …» (`pictureDates`, read when the page is built). The dates stay out of the page document.
 
 ## Discoveries
 
