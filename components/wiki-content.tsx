@@ -1,10 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
 import { createElement, Fragment, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/doc/model";
 import type { Block, ImageRef, Inline, ListBlock, MathNode } from "@/lib/doc/model";
+import { MediaImage } from "@/components/media-image";
 
 /** Render inline nodes. Links to other archive pages stay inside the app. */
 export function InlineContent({ nodes, footnotePrefix = "fn" }: { nodes: Inline[]; footnotePrefix?: string }) {
@@ -241,7 +241,7 @@ function Figure({ image, float, framed }: { image: ImageRef; float: "left" | "ri
       )}
     >
       <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="block overflow-hidden rounded-xl bg-muted">
-        <Image src={src} alt={image.alt ?? ""} width={image.width} height={image.height} sizes={framed ? "(min-width: 640px) 320px, 100vw" : "(min-width: 768px) 720px, 100vw"} className="h-auto w-full" />
+        <MediaImage src={src} alt={image.alt ?? ""} width={image.width} height={image.height} sizes={framed ? "(min-width: 640px) 320px, 100vw" : "(min-width: 768px) 720px, 100vw"} className="h-auto w-full" />
       </a>
       {image.caption ? (
         <figcaption className="mt-2 text-sm leading-6 text-muted-foreground [&_a]:text-link">
@@ -258,7 +258,7 @@ function GalleryItem({ image }: { image: ImageRef }) {
   return (
     <figure className="min-w-0">
       <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
-        <Image src={src} alt={image.alt ?? ""} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
+        <MediaImage src={src} alt={image.alt ?? ""} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
       </a>
       {image.caption ? (
         <figcaption className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">

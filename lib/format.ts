@@ -29,3 +29,17 @@ export function formatDate(iso: string | null | undefined) {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
 }
+
+const calendarDate = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/**
+ * A camera's local time ("2024-03-12T10:42:00") as recorded, never shifted
+ * to another zone: "12. mars 2024 kl. 10.42". A date alone gives the date.
+ */
+export function formatLocalDateTime(local: string | null | undefined) {
+  const match = local?.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+  if (!match) return null;
+  const [, year, month, day, hour, minute] = match;
+  const date = calendarDate.format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))));
+  return hour === undefined ? date : `${date} kl. ${hour}.${minute}`;
+}

@@ -217,13 +217,16 @@ for (const revision of revisions) {
   for (const picture of picturesIn(revision.text, revision.title)) addPlace(picture, place.slug, place.reason);
 }
 
-// Check: the newest old-wiki text of each page should name what the page shows.
+// Check: the newest old-wiki text of each page should name what the page shows,
+// and the other way round (pictures the page lacks; they count as "old-version").
 const scanMisses: string[] = [];
+const newestNotShown: string[] = [];
 for (const [slug, shown] of onPage) {
   const newest = newestMain.get(slug);
   if (!newest?.text) continue;
   const scanned = picturesIn(newest.text, newest.title);
   for (const picture of shown) if (!scanned.has(picture)) scanMisses.push(`${slug}: ${picture}`);
+  for (const picture of scanned) if (!shown.has(picture)) newestNotShown.push(`${slug}: ${picture}`);
 }
 
 /* File description pages ----------------------------------------------------- */
@@ -478,10 +481,11 @@ fs.writeFileSync(OUT, `{\n${lines.join(",\n")}\n}\n`);
 
 const { noUploadRevision, notVerbatim, credits, permissions, filenameMatches, unusedWithoutPlace, ...counts } = report;
 console.log(`${Object.keys(files).length} pictures written to ${path.relative(ROOT, OUT)} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB)`);
-console.log(JSON.stringify({ ...counts, unusedWithoutPlace: unusedWithoutPlace.length, scanMisses: scanMisses.length, noUploadRevision: noUploadRevision.length, notVerbatim: notVerbatim.length }, null, 2));
+console.log(JSON.stringify({ ...counts, unusedWithoutPlace: unusedWithoutPlace.length, scanMisses: scanMisses.length, newestNotShown: newestNotShown.length, noUploadRevision: noUploadRevision.length, notVerbatim: notVerbatim.length }, null, 2));
 if (REPORT) {
   const section = (title: string, list: string[]) => console.log(`\n## ${title} (${list.length})\n${list.map((line) => `  ${line}`).join("\n")}`);
   section("Shown on a page but not found in its newest old-wiki text", scanMisses);
+  section("Named by the newest old-wiki text but not shown on the page", newestNotShown);
   section("Pre-2023 revision is an edit or move, not the upload", noUploadRevision);
   section("Description differs from its source text", notVerbatim);
   section("Credits", credits);
