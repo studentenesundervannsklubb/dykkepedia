@@ -1,0 +1,10 @@
+{
+  "name": "dykkepedia-wiki-scripts",
+  "private": true,
+  "description": "Tools for bringing content from the old dykkepedia.com across (docs/old-wiki-sync.md). Not part of the site.",
+  "type": "module",
+  "dependencies": {
+    "image-size": "^2",
+    "katex": "0.19.1"
+  }
+}

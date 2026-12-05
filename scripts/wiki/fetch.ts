@@ -12,6 +12,7 @@
  *   pages.json       every page in every namespace: pageid, ns, title
  *   images.json      every file: name, sha1, url, uploader, size, camera metadata
  *   uploadlog.json   the upload log
+ *   users.json       the accounts the wiki has now: name, registration, edit count, groups
  *   files/<sha1>.<ext>  the bytes of every file whose SHA-1 is in neither the
  *                    archive database (data/dykkepedia.sqlite) nor files/
  *   runs.jsonl       one line per run: when, and what was new
@@ -159,6 +160,8 @@ async function main() {
   writeJson("images.json", images);
   const uploads = await walk<Json>({ action: "query", list: "logevents", letype: "upload", leprop: "title|user|userid|timestamp|comment|details", lelimit: "500" }, "logevents", "upload log");
   writeJson("uploadlog.json", uploads);
+  const users = await walk<Json>({ action: "query", list: "allusers", auprop: "editcount|registration|groups", aulimit: "500" }, "allusers", "accounts");
+  writeJson("users.json", users);
 
   const known = storedSha1s();
   const lacking = images.filter((image) => !known.has(image.sha1));

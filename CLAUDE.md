@@ -4,7 +4,11 @@ Map and wiki of Norwegian dive sites, wrecks, clubs and shops, continuing the ol
 
 ## Working with the owner
 
-- Ask the owner's questions up front, for a whole batch of work at once; then work through the batch independently. Anything outside the agreed batch, or a decision the answers did not settle and that is costly to undo, gets a check-in first. The agreed batch and its decisions are in `docs/roadmap-2026-12.md`.
+- Ask the owner's questions up front, for a whole batch of work at once; then work through the batch on your own. The agreed batch, its decisions and what "done" means for each item are in `docs/roadmap-2026-12.md`: that file is the task list. Tick items off there as you finish them, and add work you discover.
+- When a step doesn't need the owner's input, keep going. Put status notes in the same message as your next action; don't stop to report, offer to continue, or list choices that don't block the work.
+- Stop and ask only when you can't continue without the owner, or before anything destructive or outside the batch: deleting data (files, tables, rows, backups), force-pushing, merging, changing anything outside this repository other than the deploys and database writes the batch needs, or a decision the answers did not settle that is costly to undo.
+- Before each deploy, review your own diff and fix what you would block a merge for. Mark anything you couldn't confirm, and say where you looked.
+- End every run with three headings: **Blocked on me**, **Changed**, **Found**.
 - Deploys: within an agreed batch, deploy a finished feature once its checks pass (owner's go-ahead of 2026-12-05). The routine: `vercel deploy --prod --yes` from the working tree, then smoke-test the live site. When a deploy adds or changes tables, copy the visitor tables (`revisions`, `votes`, `comments`, and newer ones) to `data/backups/` first. Turso is on the free plan (5 GB, overages off): a full database copy costs 1.4 GB, so don't make one without asking.
 - Push commits on the working branch as you go; no merges into `develop` without asking.
 

@@ -1,17 +1,29 @@
 # Batch of work agreed on 2026-12-05
 
-From the owner's review feedback and answers. Done in this order; each item is deployed when finished.
+From the owner's review feedback and answers. This is the task list: done in this order, ticked off as each item is finished and deployed; work found on the way is added at the end. Every item is done only when the checks in CLAUDE.md pass, the live site has been smoke-tested, and the authored text is listed in `docs/authored-content.md`.
 
-1. Search in the site header, opening pages directly, "Finn i kart" (done, 5bdb1b4).
-2. Licence notice, CC BY-NC-SA 3.0 (done, 68c92be).
-3. Old wiki sync (`docs/old-wiki-sync.md`): the old wiki's later edits and new pictures come in, applied and then reported; pages edited on this site are never overwritten, only listed.
-4. What the old wiki had besides main pages:
-   - Discussion pages: shown with their page, and **editable** (wiki-style talk pages), beside the comments.
-   - User pages: a profile for every contributor (229 names in the history; 41 have a user page), with their edits and uploads. The two spam accounts are never shown. Logins and e-mails cannot be reconstructed (the old wiki lost the pre-2023 accounts in its 2023 reinstall); the site has no accounts.
-   - Project pages: only Om, Dykkepedia Team and Nyhetsbrev 1, as a «Historie» section linked from /om, and Tillatelser, linked from /om's licence section and from the pictures it covers. The other 34 stay in the archive.
-   - Category pages: not shown.
-5. Picture pages: credit, date taken («tatt», from EXIF) or uploaded («lastet opp», from the file page history), uploader, the old description verbatim, licence. Contributor names link to their profile pages. IP addresses are never shown.
-6. Changelog on every page, expandable: the old wiki's edits (no restore) and this site's.
-7. History diff: inline on the rendered page (added text green, removed red and struck through, changed facts marked in the sidebar). Documents are diffed, not HTML.
-8. Check-ins: a comment on a place with optional photos, dive date (defaults to the photo's date taken, else today), visibility (m), water temperature (°C) and depth reached (m); needs text or a photo. Photos publish at once and are hidden afterwards in /moderering (hiding stops the bytes being served). Each photo needs a «Foto» name (required; pre-filled from the check-in's name, the camera's author only as a suggestion). EXIF is kept in the stored file; when the photo has a GPS position the uploader chooses whether to keep it. Same licence as the site (`lib/licence.ts`). A photo timeline per place, old pictures included by date.
-9. Visual editor: edit on the page itself (the reading layout becomes the editor: text in place, facts edited where they stand in the sidebar), replacing the facts form. Adding new pictures into a page's text and gallery uses the same upload as check-ins. The document model, `lib/doc/validate.ts`, the save API and the round-trip check stay.
+- [x] 1. Search in the site header, opening pages directly, "Finn i kart" (5bdb1b4).
+- [x] 2. Licence notice, CC BY-NC-SA 3.0 (68c92be).
+- [ ] 3. Old wiki sync (`docs/old-wiki-sync.md`): the old wiki's later edits and new pictures come in, applied and then reported; pages edited on this site are never overwritten, only listed.
+  Done means: every main page's text equals its newest text on the old wiki (or is listed as edited here); the new pages and pictures show on the live site.
+- [ ] 4. What the old wiki had besides main pages:
+  - Discussion pages: shown with their page, and **editable** (wiki-style talk pages), beside the comments.
+  - User pages: a profile for every contributor (229 names in the history; 41 have a user page), with their edits and uploads. The two spam accounts are never shown. Logins and e-mails cannot be reconstructed (the old wiki lost the pre-2023 accounts in its 2023 reinstall); the site has no accounts.
+  - Project pages: only Om, Dykkepedia Team and Nyhetsbrev 1, as a «Historie» section linked from /om, and Tillatelser, linked from /om's licence section and from the pictures it covers. The other 34 stay in the archive.
+  - Category pages: not shown.
+  Done means: each of the 68 discussion pages opens from its page and can be edited and saved; each contributor name has a profile page; the four project pages open from /om; nothing in the archive is lost (the archive holds every page of every namespace).
+- [ ] 5. Picture pages: credit, date taken («tatt», from EXIF) or uploaded («lastet opp», from the file page history), uploader, the old description verbatim, licence. Contributor names link to their profile pages. IP addresses are never shown.
+  Done means: every picture in `content/media.json` has a page reached by clicking the picture, with whichever of these facts exist for it.
+- [ ] 6. Changelog on every page, expandable: the old wiki's edits (no restore) and this site's.
+  Done means: a page's changelog lists every revision the old wiki has for it and every revision saved here, newest first, with who and when.
+- [ ] 7. History diff: inline on the rendered page (added text green, removed red and struck through, changed facts marked in the sidebar). Documents are diffed, not HTML.
+  Done means: any two versions of a page, old wiki or this site, can be compared that way.
+- [ ] 8. Check-ins: a comment on a place with optional photos, dive date (defaults to the photo's date taken, else today), visibility (m), water temperature (°C) and depth reached (m); needs text or a photo. Photos publish at once and are hidden afterwards in /moderering (hiding stops the bytes being served). Each photo needs a «Foto» name (required; pre-filled from the check-in's name, the camera's author only as a suggestion). EXIF is kept in the stored file; when the photo has a GPS position the uploader chooses whether to keep it. Same licence as the site (`lib/licence.ts`). A photo timeline per place, old pictures included by date.
+  Done means: a phone photo can be checked in on the live site, shows upright in the timeline with its date, and disappears (bytes included) when hidden.
+- [ ] 9. Visual editor: edit on the page itself (the reading layout becomes the editor: text in place, facts edited where they stand in the sidebar), replacing the facts form. Adding new pictures into a page's text and gallery uses the same upload as check-ins. The document model, `lib/doc/validate.ts`, the save API and the round-trip check stay.
+  Done means: every page can be edited in place and saved; `bun run content:check` still passes for all pages.
+
+## Found on the way
+
+- [ ] `/_next/image` answers 400 for very large source pictures (seen with a 27 MB file).
+- [ ] Open question for the owner, not blocking: when to switch off the old wiki.

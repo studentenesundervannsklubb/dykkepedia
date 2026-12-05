@@ -7,15 +7,15 @@ Forget nothing from dykkepedia.com, and keep in step with it until it is switche
 ## Steps
 
 1. Done (2026-12-05, ddc7bd9). `bun scripts/wiki/fetch.ts` fetches every page in every namespace, every revision with its text, every file's details and the bytes of files we lack, into `data/dykkepedia-com/`. Re-running fetches only what is new. Archive: release `old-wiki-2026-12-05` (56 MB zip, SHA-256 108c474d…53e6b1).
-2. Restore the wikitext converter from `47b4830^` under `scripts/wiki/` and prove it regenerates `content/docs.json`.
-3. Bring the changed and new main pages into `content/docs.json` and the new pictures into `content/media.json` and the database.
+2. Done (2026-12-05). The wikitext converter is restored from `47b4830^` under `scripts/wiki/` (`build-content.ts`, `migrate-to-docs.ts`, `lib/`; its own `package.json` for `katex` and `image-size`). It writes only to `$WIKI_OUT`. From an unchanged copy of the database it gives `content/docs.json` exactly, except the six lake sites of e158cdd; `redirects.json` and `media.json` come out byte-identical.
+3. Done (2026-12-05). `bun scripts/wiki/sync.ts --site-edited <slugs.txt>` sets each main page to its newest old-wiki text in a scratch copy of the database, adds new pages and fetched files, converts, and takes into `content/` only the pages the old wiki changed (plus `redirects.json`, `media.json`). `bun scripts/wiki/push-media.ts` (local) and with `MEDIA_URL`/`MEDIA_TOKEN` (Turso) add the new pictures' bytes. Run after every fetch until the old wiki is switched off; the list of site-edited pages comes from production's `revisions` table.
 4. Convert the other namespaces (discussion, user, project, category, file description pages) into `content/archive/` for read-only pages.
 
 ## Checks
 
 - Step 1: a second fetch reports "0 new revisions, 0 new files".
 - Step 2: regenerating from an unchanged copy of `data/dykkepedia.sqlite` gives `content/docs.json` except the six lake sites hand-fixed in e158cdd. Every other difference is explained before going on.
-- Step 3: `bun run content:check` passes; `/wiki/Møllesteinvraket` and `/wiki/Vannledningen_i_Omsundet` render; `/wiki/Kongstind` shows its new pictures.
+- Step 3: `bun run content:check` passes (checked 2026-12-05); `/wiki/Møllesteinvraket` and `/wiki/Vannledningen_i_Omsundet` render; `/wiki/Kongstind` shows its new pictures.
 
 ## Decisions
 
@@ -27,6 +27,11 @@ Forget nothing from dykkepedia.com, and keep in step with it until it is switche
 - 2026-12-05 (owner). The raw archive is not in git: `revisions.jsonl` and `files/` are gitignored, and the whole folder goes as a zip onto a release `old-wiki-<date>`. Git LFS would keep every re-run forever. The small metadata files stay committed.
 
 ## Discoveries
+
+- 2026-12-05 sync: 2 new pages, 6 changed (Forside, Katja, Kongstind, Octopus Dykkerklubb, Radbod, Veterandykk), 15 pictures; no page renamed or deleted on the old wiki; none of them edited on this site. Kongstind and Octopus Dykkerklubb got new coordinates there.
+- The old wiki's page IDs equal the archive's `pages.id` for all 1,464 imported main pages, so pages are matched by ID.
+- Picture paths are stored decoded (`images/9/9e/Møllestein1X,_….jpg`): the media route decodes the request path before the lookup.
+- The old wiki has 137 accounts now (`users.json`), all registered in 2023 or later; 27 of the 229 names in the history still have one.
 
 - dykkepedia.no is a parked domain now; the wiki runs at dykkepedia.com (MediaWiki 1.39.2), API at `https://dykkepedia.com/mediawiki/api.php`. File URLs come as http; https works.
 - The old wiki itself kept only one version per page from before its 2023 upgrade (all 1,466 main pages have exactly one pre-2023 revision). Fuller history exists only in a pre-2023 database backup, if anyone has one.
