@@ -41,8 +41,10 @@ From the owner's review feedback and answers. This is the task list: done in thi
 - [x] 19. Discussions findable on /oversikt (owner, 2026-12-05): a «Diskusjoner» tab, newest first, searchable.
 - [ ] 20. Logo and favicon (owner, 2026-12-05): the 2008 logo redrawn as SVG is live (e2c736a). Next: a favicon designed for small sizes ("the small svg icon looks off"), the logo's arrow not wasting space in the header, an animated logo, and several variations to choose from (agent on Fable 5.2).
   Done means: the owner has picked a variation; it and the favicon are live.
-- [ ] 21. Page design (owner, 2026-12-05, with the impeccable design skill): a better design for place, article, discussion and profile pages; the main picture as a hero at the top instead of at the bottom of the side column; no visible scrollbars (strips scroll with hidden bars and an edge cue); no sideways page scroll at 360–1440 px.
+  Status 2026-12-05: merged and live: the logo rebuilt from fitted letter shapes (`docs/logo.md`, `bun scripts/logo/build.ts`), variation 2 (short arrow, word 25 px instead of 20 and centred) in the header, gliding in once (still for reduced motion), and a tab icon drawn for 16–32 px (the D with the arrow as its opening) with favicon.ico and an apple icon. Five variations side by side: `scratchpad/shots/agent-logo/variations.png`. Waiting on the owner's pick, and whether the icon reads too much like «download».
+- [x] 21. Page design (owner, 2026-12-05, with the impeccable design skill): a better design for place, article, discussion and profile pages; the main picture as a hero at the top instead of at the bottom of the side column; no visible scrollbars (strips scroll with hidden bars and an edge cue); no sideways page scroll at 360–1440 px.
   Done means: screenshots at 1280, 768 and 390 px of the pages listed in the task show the new design, in the reader and in the editor alike.
+  Status 2026-12-05: merged and live: every page opens with a pale sea-tint title band with depth contours; the main picture is a hero there (wide photos across the band, small or portrait ones framed beside the title, never upscaled), in the editor too; wide tables, formulas and the forecast scroll without scrollbars, with an edge fade; no sideways page scroll at 360–1440 px (66 checks).
 
 ## Decided 2026-12-05 (not to do now)
 
