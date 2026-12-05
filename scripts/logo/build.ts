@@ -1,8 +1,9 @@
 /**
  * Writes every logo file from the parts in scripts/logo/parts.ts (docs/logo.md says how those were made):
  *
- *   bun scripts/logo/build.ts                     public/logo/*.svg, the header's drawing and its CSS (components/site-logo-markup.ts,
- *                                                 site-logo.css), app/icon.svg, app/apple-icon.png, app/favicon.ico
+ *   bun scripts/logo/build.ts                     public/logo/*.svg (two of them are the header's pictures), the header's
+ *                                                 bubbles and their CSS (components/site-logo-markup.ts, site-logo.css),
+ *                                                 app/icon.svg, app/apple-icon.png, app/favicon.ico
  *   bun scripts/logo/build.ts --variations <dir>  also the variations shown to the owner, as SVG files in <dir>
  *
  * The PNG and ICO files are rasterised with sharp, which Next brings along (it is not a dependency of its own here).
@@ -58,11 +59,9 @@ type Logo = {
   tagline?: boolean;
   /**
    * The diver breathes out (BUBBLES below): "frozen" draws the bubbles mid-rise, "loop" has them rise for ever
-   * with CSS inside the file, "hover" leaves them invisible until the page's CSS (bubbleCss) sets them going.
+   * with CSS inside the file. The header's own bubbles are drawn into the page apart from the picture (headerBubbles).
    */
-  bubbles?: "frozen" | "loop" | "hover";
-  /** For markup that goes into a page: ids get this prefix, so they can't meet another id there. */
-  prefix?: string;
+  bubbles?: "frozen" | "loop";
   /** A colour to fill the box with, behind everything. */
   background?: string;
 };
@@ -171,20 +170,17 @@ function bubbleMarkup(frozen: boolean): string {
 function logoParts(o: Logo): { viewBox: string; inner: string } {
   const t = o.theme, dark = t === DARK;
   const [x, y, w, h] = o.box;
-  const id = (name: string) => (o.prefix ?? "") + name;
-  const defs: string[] = [gradient(t, id("g"))];
+    const defs: string[] = [gradient(t, "g")];
   // On navy the white diver would melt into the pale top of the D: cut a thin gap around him out of the letter.
-  if (dark) defs.push(`<path id="${id("d")}" d="${DIVER}"/>`, `<mask id="${id("k")}" maskUnits="userSpaceOnUse" x="100" y="0" width="90" height="80"><path fill="#fff" d="M100 0h90v80h-90z"/><use href="#${id("d")}" stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask>`);
-  const paint = `url(#${id("g")})`;
-  // In the page the word and the arrow carry a class, so the page can leave them out where only the mark fits.
-  const word = o.bubbles === "hover" ? ' class="dl-w"' : "";
-  const letters = `<g fill="${paint}" stroke="${paint}" stroke-width="${2 * CORNER}" stroke-linejoin="round" fill-rule="evenodd"><path${dark ? ` mask="url(#${id("k")})"` : ""} d="${LETTERS.D}"/>${o.mark ? "" : `<path${word} d="${YKKEPEDIA}"/>`}</g>`;
+  if (dark) defs.push(`<path id="${"d"}" d="${DIVER}"/>`, `<mask id="${"k"}" maskUnits="userSpaceOnUse" x="100" y="0" width="90" height="80"><path fill="#fff" d="M100 0h90v80h-90z"/><use href="#${"d"}" stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask>`);
+  const paint = `url(#${"g"})`;
+  const letters = `<g fill="${paint}" stroke="${paint}" stroke-width="${2 * CORNER}" stroke-linejoin="round" fill-rule="evenodd"><path${dark ? ` mask="url(#${"k"})"` : ""} d="${LETTERS.D}"/>${o.mark ? "" : `<path d="${YKKEPEDIA}"/>`}</g>`;
   let arrowPart = "";
   if (o.arrow) {
     const ticks = (o.arrow.ticks ?? []).map((ty) => `M${STEM.right} ${ty}h7v2.4h-7z`).join("");
-    arrowPart = `<path${word} fill="${hex(t.bottom)}" d="${arrow(o.arrow.tip, o.arrow.head)}${ticks}"/>\n`;
+    arrowPart = `<path fill="${hex(t.bottom)}" d="${arrow(o.arrow.tip, o.arrow.head)}${ticks}"/>\n`;
   }
-  const diver = dark ? `<use href="#${id("d")}" fill="${t.diver}"/>` : `<path fill="${t.diver}" d="${DIVER}"/>`;
+  const diver = dark ? `<use href="#${"d"}" fill="${t.diver}"/>` : `<path fill="${t.diver}" d="${DIVER}"/>`;
   const tagline = o.tagline ? `<path fill="${dark ? "#fff" : "#000"}" stroke="${dark ? "#fff" : "#000"}" stroke-width="${TAGLINE_STROKE}" d="${TAGLINE}"/>\n` : "";
   // The 2010 picture also put a small Norwegian flag on the diver's hip.
   const flag = o.tagline ? `\n${FLAG}` : "";
@@ -286,10 +282,11 @@ const SHORT_ARROW = { tip: SHORT_TIP, head: 0.8 };
  */
 const ROW: Logo["box"] = [-34.4, -25.7, 649.8, 127.4];
 
-// What the header draws into the page (components/site-logo.tsx): the logo with its bubbles waiting, as the inside
-// of an <svg>, on one line, ids with a prefix. The mark is the same drawing without what has the class dl-w.
-const inPage = logoParts({ theme: DARK, box: SHORT, arrow: SHORT_ARROW, bubbles: "hover", prefix: "dl-" });
-const oneLine = (markup: string) => markup.replace(/\n/g, "");
+// The header (components/site-logo.tsx) shows two of the files below as pictures: logo-short-on-dark from 480 px,
+// mark-on-dark below. Only the bubbles are drawn into the page, waiting for the page's CSS, in an <svg> laid over
+// the picture's left end: its viewBox is the mark's, so at the picture's height a unit is the same size in both and
+// the bubbles leave the same mouth whichever picture is under them.
+const headerBubbles = { viewBox: MARK.join(" "), inner: bubbleMarkup(false) };
 const WRITTEN = "Written by scripts/logo/build.ts (docs/logo.md). Don't edit it: change the script or its parts and run it again.";
 
 // Every drawing in both colourings: -on-light is the original (black diver), -on-dark the inverted (white diver).
@@ -317,10 +314,12 @@ Object.assign(files, {
   "components/site-logo-markup.ts": `// ${WRITTEN}
 
 /**
- * The header's logo, as the inside of an <svg> with this viewBox. Its left ${MARK[2]} units are the mark, the diver holding
- * the D; the word and the arrow have the class dl-w. The bubbles are moved by site-logo.css.
+ * The header's pictures (in public/, each with its viewBox's width and height) and, as the inside of an <svg> with
+ * BUBBLES.viewBox (the mark's), the bubbles laid over them. The bubbles are moved by site-logo.css.
  */
-export const LOGO = { viewBox: ${JSON.stringify(inPage.viewBox)}, inner: ${JSON.stringify(oneLine(inPage.inner))} };
+export const LOGO = { src: "/logo/dykkepedia-logo-short-on-dark.svg", width: ${SHORT[2]}, height: ${SHORT[3]} };
+export const MARK = { src: "/logo/dykkepedia-mark-on-dark.svg", width: ${MARK[2]}, height: ${MARK[3]} };
+export const BUBBLES = { viewBox: ${JSON.stringify(headerBubbles.viewBox)}, inner: ${JSON.stringify(headerBubbles.inner)} };
 `,
   "components/site-logo.css": `/* ${WRITTEN} */
 ${bubbleCss(true)}

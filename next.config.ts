@@ -26,7 +26,12 @@ const nextConfig: NextConfig = {
     "/bilder": ["./content/*.json", "./content/archive/*.json"],
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // The header's logo is a picture from public/logo/ (components/site-logo.tsx): let browsers keep it a day
+      // without asking, then use it while they check. The names carry no hash, so a new drawing shows within a day.
+      { source: "/logo/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    ];
   },
 };
 

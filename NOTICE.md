@@ -75,8 +75,8 @@ describes them):
 
 - `public/logo/dykkepedia-*.svg`: every drawing, in both colourings
 - `components/site-logo-markup.ts` and `components/site-logo.css`: the
-  header's drawing and its bubbles (`components/site-logo.tsx`, which puts it
-  in the page, is code)
+  header's bubbles and where its pictures are (`components/site-logo.tsx`,
+  which puts them in the page, is code)
 - `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`: the tab and
   home-screen icon
 - `logo.png`

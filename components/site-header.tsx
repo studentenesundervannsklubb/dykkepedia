@@ -18,7 +18,7 @@ const NAV = [
  * the search starts where the map does, right of the 400px panel; on narrow
  * ones it has a row of its own; the height of both is `--header-h` (app/globals.css).
  *
- * `logo` is the drawing inside the link to the map (components/site-logo.tsx). It comes from the layout, so it
+ * `logo` is the picture inside the link to the map (components/site-logo.tsx). It comes from the layout, so it
  * stays out of this file's script; it shows the link's focus ring itself.
  */
 export function SiteHeader({ logo }: { logo: ReactNode }) {
