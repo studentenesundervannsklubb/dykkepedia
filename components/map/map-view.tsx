@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LocateFixed, SlidersHorizontal, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EntrySummary } from "@/lib/content/types";
 import { activeFilterCount, filtersFromParams, matchesFilters } from "@/lib/filters";
 import { haversineKm } from "@/lib/geo";
@@ -24,7 +24,6 @@ const ExploreMap = dynamic(() => import("@/components/map/explore-map").then((mo
 });
 
 const NORWAY: View = { center: [64.6, 13.5], zoom: 5 };
-const HOVER_GRACE_MS = 250;
 
 export function MapView({ entries }: { entries: EntrySummary[] }) {
   const { filters, setFilters, setParam, params } = useUrlFilters();
@@ -50,23 +49,10 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
   const activeEntry = active && onMap.has(active) ? (bySlug.get(active) ?? null) : null;
   const pinnedEntry = !activeEntry && linked ? (bySlug.get(linked) ?? null) : null;
 
-  // The mouse may cross from a marker onto its card (to click it): the card stays a moment after the marker is left,
-  // and as long as the mouse is on the card. (The card hears the pointer arrive before the map hears it leave.)
-  const hideTimer = useRef<number | undefined>(undefined);
-  const onCard = useRef(false);
-  const hover = useCallback((slug: string | null) => {
-    window.clearTimeout(hideTimer.current);
-    if (slug) {
-      onCard.current = false;
-      setHovered(slug);
-    } else hideTimer.current = window.setTimeout(() => onCard.current || setHovered(null), HOVER_GRACE_MS);
-  }, []);
-  const unhover = useCallback(() => {
-    window.clearTimeout(hideTimer.current);
-    onCard.current = false;
-    setHovered(null);
-  }, []);
-  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+  // A hovered card goes the moment the pointer leaves its marker or list row (owner, 2026-12-05); clicking the
+  // marker opens the page, so the card needn't be reachable with the mouse.
+  const hover = useCallback((slug: string | null) => setHovered(slug), []);
+  const unhover = useCallback(() => setHovered(null), []);
 
   const [initialView] = useState<View>(() => {
     if (typeof window === "undefined") return NORWAY;
@@ -209,15 +195,9 @@ export function MapView({ entries }: { entries: EntrySummary[] }) {
                   entry={activeEntry}
                   distanceKm={distanceTo(activeEntry)}
                   onClose={hovered ? undefined : () => setTapped(null)}
-                  className="min-h-0"
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === "mouse") onCard.current = true;
-                  }}
-                  onPointerLeave={(event) => {
-                    if (event.pointerType !== "mouse") return;
-                    onCard.current = false;
-                    if (hovered) hover(null);
-                  }}
+                  // A hovered card goes when the pointer leaves, so it is never clicked: it lets the pointer through to
+                  // the map, where it may cover the hovered name (components/map/explore-map.tsx).
+                  className={cn("min-h-0", hovered && "pointer-events-none")}
                 />
               ) : null
             }

@@ -123,9 +123,12 @@ export function ExploreMap({ entries, selected, card, cardFor, onHover, onTap, o
     surface.addEventListener("pointermove", notePointer, true);
     const usesMouse = () => mouseLike(pointer.current);
 
-    // What is under the pointer: a marker, a name (not one hidden beside the selected marker) or a cluster.
-    const placeAt = (point: { x: number; y: number }) =>
-      map.queryRenderedFeatures([point.x, point.y], { layers: ["selected", "points", "labels", "clusters"] }).find((hit) => !(hit.layer.id === "labels" && hit.state.hidden));
+    // What is under the pointer: a marker, a name or a cluster. A name hidden beside the selected marker is not a
+    // target, except the hovered place's own: hovering its name hides it, and the pointer is still on it.
+    const placeAt = (point: { x: number; y: number }, keep: string | null = null) =>
+      map
+        .queryRenderedFeatures([point.x, point.y], { layers: ["selected", "points", "labels", "clusters"] })
+        .find((hit) => !(hit.layer.id === "labels" && hit.state.hidden && String(hit.properties.slug) !== keep));
 
     let hovered: string | null = null;
     const hoverTo = (slug: string | null) => {
@@ -133,13 +136,13 @@ export function ExploreMap({ entries, selected, card, cardFor, onHover, onTap, o
       hovered = slug;
       live.current.onHover(slug);
     };
-    // Markers show their card on hover. A name is a link (click opens the page): a card shown on hovering it would
-    // land on the name itself, under the pointer, as the card goes right of the marker first.
+    // Markers and names show their card on hover (owner, 2026-12-05). The hovered card lets the pointer through
+    // (components/map/map-view.tsx), so a card that lands on the hovered name doesn't take the hover from it.
     map.on("mousemove", (event) => {
       if (!usesMouse()) return;
-      const hit = placeAt(event.point);
+      const hit = placeAt(event.point, hovered);
       map.getCanvas().style.cursor = hit ? "pointer" : "";
-      hoverTo(hit && (hit.layer.id === "points" || hit.layer.id === "selected") ? String(hit.properties.slug) : null);
+      hoverTo(hit && hit.layer.id !== "clusters" ? String(hit.properties.slug) : null);
     });
     map.on("mouseout", () => {
       map.getCanvas().style.cursor = "";
@@ -155,7 +158,7 @@ export function ExploreMap({ entries, selected, card, cardFor, onHover, onTap, o
       cancelMenu();
       const { selected: open, spot: menu } = live.current;
       if (menu) setSpot(null);
-      const hit = placeAt(event.point);
+      const hit = placeAt(event.point, usesMouse() ? hovered : null);
       if (!hit) {
         // A card or the menu open: this click only closes it. Otherwise, after a moment, offer to add a place here.
         if (menu || open) {
