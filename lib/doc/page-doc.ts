@@ -282,7 +282,7 @@ export function buildFromDoc(slug: string, doc: PageDoc, updatedAt: string | nul
       case "paragraph":
         return { ...block, content: renumber(block.content)! };
       case "list":
-        return { ...block, items: block.items.map((item) => ({ content: renumber(item.content)!, children: item.children.map((child) => renumberBlock(child) as typeof child) })) };
+        return { ...block, items: block.items.map((item) => ({ ...item, content: renumber(item.content)!, children: item.children.map((child) => renumberBlock(child) as typeof child) })) };
       case "image":
         return { ...block, image: { ...block.image, caption: renumber(block.image.caption ?? null) ?? undefined } };
       case "gallery":

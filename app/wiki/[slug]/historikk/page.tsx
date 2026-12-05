@@ -4,13 +4,17 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleView } from "@/components/detail/article-view";
 import { EntryView } from "@/components/detail/entry-view";
 import { RestoreButton } from "@/components/edit/restore-button";
-import { getImportedDoc } from "@/lib/content/load";
+import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-parts";
 import { getLivePage } from "@/lib/content/live";
+import type { EntryDetail } from "@/lib/content/types";
+import { type FieldChange, diffDocs } from "@/lib/doc/diff";
 import { buildFromDoc } from "@/lib/doc/page-doc";
-import { editingAvailable, listRevisions, revisionDoc } from "@/lib/revisions";
+import { pageVersions, versionDoc } from "@/lib/history";
+import { editingAvailable } from "@/lib/revisions";
 import { cn } from "@/lib/utils";
+import { type Version, compareHref, formatWhen, wikiHref } from "@/lib/version";
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ vis?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ vis?: string; fra?: string; til?: string }> };
 
 export const dynamic = "force-dynamic";
 
@@ -19,49 +23,91 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: live && "page" in live ? `Historikk for ${live.page.title}` : "Historikk", robots: { index: false } };
 }
 
-const when = new Intl.DateTimeFormat("nb-NO", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Oslo" });
-const day = new Intl.DateTimeFormat("nb-NO", { dateStyle: "medium", timeZone: "Europe/Oslo" });
+/** "26. juli 2026, 12:26 · Magto", for the version pickers. */
+function optionLabel(version: Version) {
+  return [formatWhen(version.at) || "Første versjon", version.by?.name ?? "anonym", version.source === "wiki" ? "forrige versjon" : null, version.current ? "nå" : null]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+type Comparison =
+  | { older: Version; newer: Version; olderIndex: number; newerIndex: number; page: EntryDetail; changes: FieldChange[]; textChanged: boolean }
+  | { older: Version; newer: Version; olderIndex: number; newerIndex: number; page: null };
 
 export default async function HistoryPage({ params, searchParams }: Props) {
   const live = await getLivePage((await params).slug);
   if (!live) notFound();
-  if ("redirect" in live) permanentRedirect(`/wiki/${encodeURIComponent(live.redirect)}/historikk`);
+  if ("redirect" in live) permanentRedirect(`${wikiHref(live.redirect)}/historikk`);
   const { slug, title } = live.page;
-  const pageHref = `/wiki/${encodeURIComponent(slug)}`;
+  const pageHref = wikiHref(slug);
+  const versions = await pageVersions(slug, { imported: live.imported, saved: live.revisionId !== null });
+  const { vis, fra, til } = await searchParams;
+  const indexOf = (key: string | undefined) => (key ? versions.findIndex((version) => version.key === key) : -1);
 
-  const revisions = await listRevisions(slug);
-  const imported = live.imported ? getImportedDoc(slug) : null;
-  const shown = (await searchParams).vis;
+  // Two versions compared: `til` against `fra`, by default the version before it.
+  let comparison: Comparison | null = null;
+  if (til) {
+    let newerIndex = indexOf(til);
+    let olderIndex = fra ? indexOf(fra) : newerIndex + 1;
+    if (newerIndex >= 0 && olderIndex >= 0 && olderIndex < versions.length && olderIndex !== newerIndex) {
+      // Newest first: the older version has the higher index.
+      if (olderIndex < newerIndex) [olderIndex, newerIndex] = [newerIndex, olderIndex];
+      const older = versions[olderIndex];
+      const newer = versions[newerIndex];
+      const [olderDoc, newerDoc] = await Promise.all([versionDoc(slug, older.key), versionDoc(slug, newer.key)]);
+      if (olderDoc && newerDoc) {
+        const result = diffDocs(olderDoc, newerDoc);
+        comparison = { older, newer, olderIndex, newerIndex, page: buildFromDoc(slug, result.doc, null).detail, changes: result.fields, textChanged: result.textChanged };
+      } else {
+        comparison = { older, newer, olderIndex, newerIndex, page: null };
+      }
+    }
+  }
 
-  const rows = [
-    ...revisions.map((revision, index) => ({
-      key: String(revision.id),
-      target: revision.id as number | "import",
-      label: index === revisions.length - 1 && !imported ? "Første versjon" : `Versjon ${revision.id}`,
-      date: when.format(new Date(revision.createdAt)),
-      comment: revision.comment ?? (index === revisions.length - 1 && !imported ? "Siden ble opprettet" : null),
-      current: index === 0,
-    })),
-    ...(imported
-      ? [
-          {
-            key: "import",
-            target: "import" as const,
-            label: "Første versjon",
-            date: imported.updatedAt ? day.format(new Date(imported.updatedAt)) : "",
-            comment: "Fra den gamle Dykkepedia",
-            current: revisions.length === 0,
-          },
-        ]
-      : []),
-  ];
-
-  const shownDoc = shown === "import" ? (imported?.doc ?? null) : shown && /^\d+$/.test(shown) ? await revisionDoc(slug, Number(shown)) : null;
+  // One version on its own.
+  const shownIndex = comparison ? -1 : indexOf(vis);
+  const shownDoc = shownIndex >= 0 ? await versionDoc(slug, versions[shownIndex].key) : null;
   const shownPage = shownDoc ? buildFromDoc(slug, shownDoc, null).detail : null;
+
+  const pickFra = comparison?.older.key ?? versions[1]?.key;
+  const pickTil = comparison?.newer.key ?? versions[0]?.key;
+
+  const list = (
+    <ol className="divide-y divide-border border-y border-border">
+      {versions.map((version, index) => {
+        const highlighted = comparison ? index === comparison.olderIndex || index === comparison.newerIndex : index === shownIndex;
+        return (
+          <li key={version.key} className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3", highlighted && "-mx-3 rounded-lg bg-muted/70 px-3")}>
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <span className="font-semibold tabular text-ink">{formatWhen(version.at) || "Første versjon"}</span>
+                <Who by={version.by} />
+                {version.source === "wiki" ? <OldWikiBadge /> : null}
+                {version.current ? <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Nå</span> : null}
+                <SizeChange delta={version.delta} />
+              </p>
+              <p className="mt-0.5 break-words text-sm text-muted-foreground">{version.comment ?? "Uten kommentar"}</p>
+            </div>
+            <div className="flex items-center gap-3">
+              {index < versions.length - 1 ? (
+                <Link href={compareHref(slug, version.key)} className="text-xs font-semibold text-link underline underline-offset-2">
+                  Endringer
+                </Link>
+              ) : null}
+              <Link href={`?vis=${version.key}`} scroll={false} className="text-xs font-semibold text-link underline underline-offset-2">
+                Vis
+              </Link>
+              {version.restore === null || !editingAvailable ? null : <RestoreButton slug={slug} target={version.restore} label="Gjenopprett" />}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
 
   return (
     <main id="innhold" className="flex-1">
-      <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6">
         <nav aria-label="Brødsmulesti" className="text-sm text-muted-foreground">
           <Link href={pageHref} className="hover:text-foreground hover:underline">
             ← {title}
@@ -69,37 +115,112 @@ export default async function HistoryPage({ params, searchParams }: Props) {
         </nav>
         <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-ink">Historikk for {title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Nyeste først. <strong className="font-semibold text-ink">Gjenopprett</strong> lager en ny versjon, så ingenting slettes.
+          Nyeste først. <strong className="font-semibold text-ink">Gjenopprett</strong> lager en ny versjon, så ingenting slettes. Endringer fra forrige versjon av Dykkepedia kan
+          sammenlignes, men ikke gjenopprettes.
         </p>
 
-        <ol className="mt-6 divide-y divide-border border-y border-border">
-          {rows.map((row) => (
-            <li key={row.key} className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3", shown === row.key && "bg-muted/60")}>
-              <div className="min-w-0">
-                <p className="text-sm">
-                  <span className="font-semibold text-ink">{row.label}</span>
-                  {row.current ? <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white">Nå</span> : null}
-                  <span className="ml-2 text-muted-foreground tabular">{row.date}</span>
-                </p>
-                <p className="mt-0.5 text-sm text-muted-foreground">{row.comment ?? "Uten kommentar"}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Link href={`?vis=${row.key}`} scroll={false} className="text-xs font-semibold text-link underline underline-offset-2">
-                  Vis
-                </Link>
-                {row.current || !editingAvailable ? null : <RestoreButton slug={slug} target={row.target} label="Gjenopprett" />}
-              </div>
-            </li>
-          ))}
-        </ol>
+        {versions.length > 1 ? (
+          <form method="get" className="mt-5 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Fra
+              <select name="fra" defaultValue={pickFra} className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm text-ink">
+                {versions.map((version) => (
+                  <option key={version.key} value={version.key}>
+                    {optionLabel(version)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Til
+              <select name="til" defaultValue={pickTil} className="h-9 w-full min-w-0 rounded-lg border border-border bg-background px-2 text-sm text-ink">
+                {versions.map((version) => (
+                  <option key={version.key} value={version.key}>
+                    {optionLabel(version)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="h-9 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+              Sammenlign
+            </button>
+          </form>
+        ) : null}
+
+        {comparison ? null : <div className="mt-6 pb-10">{list}</div>}
       </div>
 
+      {comparison ? (
+        <section className="mt-6 border-t border-border bg-muted/30 pt-5" aria-labelledby="sammenligning">
+          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            <h2 id="sammenligning" className="sr-only">
+              Endringer
+            </h2>
+            <div className="grid gap-3 text-sm sm:grid-cols-2">
+              {[
+                { side: "Fra", version: comparison.older, mark: "diff-del" },
+                { side: "Til", version: comparison.newer, mark: "diff-ins" },
+              ].map(({ side, version, mark }) => (
+                <div key={side} className="min-w-0 rounded-xl border border-border bg-card p-3">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className={cn(mark, "font-semibold no-underline")}>{side}</span>
+                    <span className="font-semibold tabular text-ink">{formatWhen(version.at) || "Første versjon"}</span>
+                    <Who by={version.by} />
+                    {version.source === "wiki" ? <OldWikiBadge /> : null}
+                  </p>
+                  <p className="mt-1 break-words text-muted-foreground">{version.comment ?? "Uten kommentar"}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                <ins className="diff-ins">Lagt til</ins>
+                <del className="diff-del">Fjernet</del>
+              </span>
+              <span className="flex gap-x-5">
+                {comparison.olderIndex < versions.length - 1 ? (
+                  <Link href={compareHref(slug, comparison.older.key)} scroll={false} className="font-semibold text-link underline underline-offset-2">
+                    ← Eldre endring
+                  </Link>
+                ) : null}
+                {comparison.newerIndex > 0 ? (
+                  <Link href={compareHref(slug, versions[comparison.newerIndex - 1].key)} scroll={false} className="font-semibold text-link underline underline-offset-2">
+                    Nyere endring →
+                  </Link>
+                ) : null}
+              </span>
+            </p>
+            {comparison.page === null ? (
+              <p className="mt-4 rounded-xl border border-border bg-card p-4 text-sm">En av versjonene var bare en omdirigering til en annen side, og kan ikke sammenlignes.</p>
+            ) : !comparison.textChanged && comparison.changes.length === 0 ? (
+              <p className="mt-4 rounded-xl border border-border bg-card p-4 text-sm">Ingen forskjell i tekst eller fakta mellom disse versjonene.</p>
+            ) : !comparison.textChanged ? (
+              <p className="mt-4 text-sm text-muted-foreground">Teksten er lik; bare faktaene er endret.</p>
+            ) : null}
+          </div>
+          {comparison.page ? (
+            comparison.page.kind === "article" ? (
+              <ArticleView page={comparison.page} summary={null} preview changes={comparison.changes} />
+            ) : (
+              <EntryView page={comparison.page} summary={null} preview changes={comparison.changes} />
+            )
+          ) : (
+            <div className="pb-10" />
+          )}
+        </section>
+      ) : null}
+
+      {comparison ? (
+        <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6">
+          <h2 className="mb-3 font-display text-xl font-bold text-ink">Alle versjoner</h2>
+          {list}
+        </div>
+      ) : null}
+
       {shownPage ? (
-        <section className="mt-2 border-t border-border bg-muted/30 pt-4" aria-label={rows.find((row) => row.key === shown)?.label ?? "Versjon"}>
-          <p className="mx-auto max-w-3xl px-4 text-sm font-semibold text-ink sm:px-6">
-            {rows.find((row) => row.key === shown)?.label ?? "Versjon"}, slik den så ut
-          </p>
-          {shownPage.kind === "article" ? <ArticleView page={shownPage} summary={null} preview /> : <EntryView page={shownPage} summary={null} preview />}
+        <section className="border-t border-border bg-muted/30 pt-4" aria-label="Versjon">
+          <p className="mx-auto max-w-3xl px-4 text-sm font-semibold text-ink sm:px-6">{formatWhen(versions[shownIndex].at) || "Første versjon"}, slik siden så ut</p>
+          {shownPage.kind === "article" ? <ArticleView page={shownPage} summary={null} preview changes={[]} /> : <EntryView page={shownPage} summary={null} preview changes={[]} />}
         </section>
       ) : null}
     </main>

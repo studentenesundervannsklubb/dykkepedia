@@ -16,11 +16,13 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
-  // Generated content is read with fs at runtime by API routes.
+  // Generated content is read with fs at runtime by API routes. The old wiki's
+  // history (content/archive/) is read by the wiki pages and Siste endringer.
   outputFileTracingIncludes: {
     "/api/**": ["./content/*.json"],
-    // archive/files.json: dates and places of the old wiki's pictures, for the photo timeline (lib/content/archive-files.ts).
-    "/wiki/**": ["./content/*.json", "./content/archive/files.json"],
+    // archive/: page histories and old versions (lib/history.ts), and the old pictures' dates and places for the photo timeline (lib/content/archive-files.ts).
+    "/wiki/**": ["./content/*.json", "./content/archive/*.json"],
+    "/siste-endringer": ["./content/*.json", "./content/archive/history.json"],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

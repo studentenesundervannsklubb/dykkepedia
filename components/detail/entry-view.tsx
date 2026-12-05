@@ -19,6 +19,11 @@ import { SiteMap } from "@/components/map/site-map";
 import { Comments } from "@/components/community/comments";
 import { VoteButtons } from "@/components/community/vote-buttons";
 import type { MapPoint } from "@/components/map/gl";
+import { Changelog } from "@/components/detail/changelog";
+import { BeforeValue, ChangedFacts } from "@/components/detail/diff-parts";
+import type { FieldChange } from "@/lib/doc/diff";
+import { TAG_LABEL } from "@/lib/labels";
+import type { Version } from "@/lib/version";
 
 /** Drop the hero image from the body so it is not shown twice. */
 function withoutImage(blocks: Block[], src: string | undefined): Block[] {
@@ -48,9 +53,13 @@ type Props = {
   pictures?: TimelinePicture[];
   /** Rendering an unsaved edit: no live data, no map, no edit links. */
   preview?: boolean;
+  /** A version from the history (with `preview`): the facts that changed against the version compared with, none when shown alone. */
+  changes?: FieldChange[];
+  /** Every version of the page, newest first, for the changelog. */
+  versions?: Version[];
 };
 
-export function EntryView({ page, summary, nearby = [], pictures = [], preview = false }: Props) {
+export function EntryView({ page, summary, nearby = [], pictures = [], preview = false, changes, versions }: Props) {
   const kind = page.kind === "article" ? "dive_site" : page.kind;
   const isDive = kind === "dive_site" || kind === "wreck";
   const tab = tabForKind(kind);
@@ -62,6 +71,8 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
   const infoTags = page.tags.filter((tag) => !WARNING_TAGS.includes(tag) && !(page.gas && GAS_TAGS.includes(tag)));
   const blocks = withoutImage(page.blocks, page.image?.src);
   const editHref = `/wiki/${encodeURIComponent(page.slug)}/rediger`;
+  const changed = new Map((changes ?? []).map((change) => [change.key, change]));
+  const tagChange = changed.get("tags");
 
   return (
     <article className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6">
@@ -103,12 +114,17 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-12">
         <div className="min-w-0 space-y-8 lg:col-start-1">
           <Warnings page={page} />
-          {isDive ? <DiveFacts page={page} summary={preview ? null : summary} /> : <GasAndHours page={page} />}
-          {infoTags.length > 0 ? (
+          {isDive ? <DiveFacts page={page} summary={preview ? null : summary} changed={changed} /> : <GasAndHours page={page} />}
+          {infoTags.length > 0 || tagChange?.removed?.length ? (
             <ul className="-mt-4 flex flex-wrap gap-1.5" aria-label="Kjennetegn">
               {infoTags.map((tag) => (
-                <li key={tag}>
+                <li key={tag} className={tagChange?.added?.includes(TAG_LABEL[tag]) ? "diff-frame-ins rounded-full" : undefined}>
                   <TagBadge tag={tag} />
+                </li>
+              ))}
+              {tagChange?.removed?.map((label) => (
+                <li key={label} className="inline-flex h-7 items-center rounded-full px-1 text-sm">
+                  <del className="diff-del">{label}</del>
                 </li>
               ))}
             </ul>
@@ -116,8 +132,9 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
         </div>
 
         <aside className="space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Kart, forhold og kontakt">
+          {changes ? <ChangedFacts changes={changes} /> : null}
           {hasPosition ? (
-            <PositionBlock page={page} summary={summary} nearby={nearby} preview={preview} />
+            <PositionBlock page={page} summary={summary} nearby={nearby} preview={preview} past={changes !== undefined} moved={changed.get("position")} />
           ) : preview ? null : (
             <div className="grid aspect-[4/3] place-items-center rounded-xl border border-dashed border-border px-6 text-center text-sm text-muted-foreground">
               <p>
@@ -130,7 +147,11 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
             </div>
           )}
           {isDive && hasPosition && !preview ? <ConditionsSection slug={page.slug} coastal={!freshwater} /> : null}
-          {page.image ? <HeroImage image={page.image} caption={page.imageCaption} sizes="(min-width: 1024px) 340px, 100vw" preload={!hasPosition} /> : null}
+          {page.image ? (
+            <div className={changed.has("image") ? "diff-frame-ins rounded-xl" : undefined}>
+              <HeroImage image={page.image} caption={page.imageCaption} sizes="(min-width: 1024px) 340px, 100vw" preload={!hasPosition} />
+            </div>
+          ) : null}
           {page.contact ? <ContactBlock page={page} /> : null}
         </aside>
 
@@ -142,11 +163,11 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
             </section>
           ) : null}
 
-          <FactSections page={page} />
+          <FactSections page={page} lifeChange={changed.get("life")} />
 
           {preview ? null : <Comments slug={page.slug} checkins={isDive} pictures={pictures} />}
 
-          {preview ? null : <PageFooter page={page} />}
+          {preview ? null : <PageFooter page={page} versions={versions} />}
         </div>
       </div>
     </article>
@@ -155,12 +176,32 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
 
 /* Key facts ------------------------------------------------------------------- */
 
-function Fact({ label, children, detail, muted, className }: { label: ReactNode; children: ReactNode; detail?: ReactNode; muted?: boolean; className?: string }) {
+function Fact({
+  label,
+  children,
+  detail,
+  muted,
+  className,
+  change,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+  detail?: ReactNode;
+  muted?: boolean;
+  className?: string;
+  /** In a comparison: this fact changed. */
+  change?: FieldChange;
+}) {
   return (
-    <div className={cn("min-w-0", className)}>
+    <div className={cn("min-w-0", change && "diff-cell-ins -m-2 rounded-lg p-2", className)}>
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className={cn("mt-1 text-base font-semibold leading-6", muted ? "font-medium text-muted-foreground" : "text-ink")}>{children}</dd>
       {detail ? <dd className="mt-0.5 text-xs leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline">{detail}</dd> : null}
+      {change ? (
+        <dd>
+          <BeforeValue change={change} />
+        </dd>
+      ) : null}
     </div>
   );
 }
@@ -173,7 +214,7 @@ function depthDetail(depth: EntryDetail["depth"]): string | undefined {
   return `«${depth.raw}»`;
 }
 
-function DiveFacts({ page, summary }: { page: EntryDetail; summary: EntrySummary | null }) {
+function DiveFacts({ page, summary, changed }: { page: EntryDetail; summary: EntrySummary | null; changed: Map<string, FieldChange> }) {
   const level = page.level;
   const minLevel = level?.min ? CMAS_LEVELS[level.min] : null;
   const depth = formatDepth(page.depth);
@@ -197,6 +238,7 @@ function DiveFacts({ page, summary }: { page: EntryDetail; summary: EntrySummary
     <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-5 sm:grid-cols-3">
       <Fact
         label="Nivå"
+        change={changed.get("level")}
         muted={!minLevel}
         detail={
           minLevel ? (
@@ -208,10 +250,10 @@ function DiveFacts({ page, summary }: { page: EntryDetail; summary: EntrySummary
       >
         {level && level.levels.length > 0 ? <LevelRange levels={level.levels} /> : (level?.raw ?? "Ikke oppgitt")}
       </Fact>
-      <Fact label="Dybde" muted={!depth} detail={depth ? depthDetail(page.depth) : undefined}>
+      <Fact label="Dybde" change={changed.get("depth")} muted={!depth} detail={depth ? depthDetail(page.depth) : undefined}>
         {depth ?? (page.depth?.raw ? `«${page.depth.raw}»` : "Ikke oppgitt")}
       </Fact>
-      <Fact label="Adkomst" muted={!access}>
+      <Fact label="Adkomst" change={changed.get("access")} muted={!access}>
         {access ?? (page.access?.raw || "Ikke oppgitt")}
       </Fact>
       <Fact label="Kjøretid" muted={!travel} detail={travel ? `Fra ${travel.city} sentrum, ${formatNumber(travel.driveKm, 0)} km` : undefined}>
@@ -254,7 +296,7 @@ function Warnings({ page }: { page: EntryDetail }) {
   return items.length > 0 ? <div className="space-y-3">{items}</div> : null;
 }
 
-function FactSections({ page }: { page: EntryDetail }) {
+function FactSections({ page, lifeChange }: { page: EntryDetail; lifeChange?: FieldChange }) {
   const byKey = new Map(page.facts.map((fact) => [fact.key, fact]));
   const pick = (keys: readonly string[], skip: Set<string> = new Set()) => keys.filter((key) => byKey.has(key) && !skip.has(key)).map((key) => byKey.get(key)!);
   const isWreck = page.kind === "wreck";
@@ -282,11 +324,14 @@ function FactSections({ page }: { page: EntryDetail }) {
           <section>
             <h3 className="text-sm font-semibold text-ink">Liv</h3>
             <ul className="mt-2 flex flex-wrap gap-1.5">
-              {page.life.map((name) => (
-                <li key={name} className="inline-flex h-7 items-center rounded-full bg-muted px-3 text-sm">
-                  {name}
-                </li>
-              ))}
+              {page.life.map((name) => {
+                const mark = lifeChange?.added?.includes(name) ? "ins" : lifeChange?.removed?.includes(name) ? "del" : undefined;
+                return (
+                  <li key={name} className={cn("inline-flex h-7 items-center rounded-full bg-muted px-3 text-sm", mark && `diff-${mark}`)}>
+                    {name}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ) : null}
@@ -297,20 +342,35 @@ function FactSections({ page }: { page: EntryDetail }) {
 
 /* Map column ---------------------------------------------------------------- */
 
-function PositionBlock({ page, summary, nearby, preview }: { page: EntryDetail; summary: EntrySummary | null; nearby: MapPoint[]; preview: boolean }) {
+function PositionBlock({
+  page,
+  summary,
+  nearby,
+  preview,
+  past = false,
+  moved,
+}: {
+  page: EntryDetail;
+  summary: EntrySummary | null;
+  nearby: MapPoint[];
+  preview: boolean;
+  /** A version from the history: no map. */
+  past?: boolean;
+  moved?: FieldChange;
+}) {
   const lat = page.lat!;
   const lon = page.lon!;
   const gps = page.facts.find((fact) => fact.key === "gps");
   const isDive = page.kind === "dive_site" || page.kind === "wreck";
   const kind = page.kind === "article" ? "dive_site" : page.kind;
   return (
-    <section aria-label="Posisjon">
-      {preview ? (
+    <section aria-label="Posisjon" className={moved ? "diff-cell-ins -m-2 rounded-xl p-2" : undefined}>
+      {past ? null : preview ? (
         <div className="grid aspect-[4/3] place-items-center rounded-xl border border-dashed border-border text-sm text-muted-foreground">Kartet vises etter lagring</div>
       ) : (
         <SiteMap point={{ slug: page.slug, title: page.title, kind, level: page.level?.min ?? null, lat, lon }} nearby={nearby} />
       )}
-      <div className="mt-3 flex items-start justify-between gap-3">
+      <div className={cn("flex items-start justify-between gap-3", !past && "mt-3")}>
         <p className="text-sm font-semibold leading-5 text-ink tabular">
           {formatDegreesMinutes(lat, "lat")}
           <br />
@@ -318,6 +378,7 @@ function PositionBlock({ page, summary, nearby, preview }: { page: EntryDetail; 
           <span className="mt-1 block text-xs font-normal text-muted-foreground">
             {formatCoordinate(lat, "lat")}, {formatCoordinate(lon, "lon")}
           </span>
+          <BeforeValue change={moved} />
         </p>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <Link href={`/?sted=${encodeURIComponent(page.slug)}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-xs font-semibold text-ink no-underline hover:bg-muted">
@@ -454,12 +515,19 @@ function GasAndHours({ page }: { page: EntryDetail }) {
 
 /* Page footer ------------------------------------------------------------------ */
 
-export function PageFooter({ page }: { page: EntryDetail }) {
+export function PageFooter({ page, versions }: { page: EntryDetail; versions?: Version[] }) {
   const updated = formatDate(page.updatedAt);
+  if (versions && versions.length > 0) {
+    return (
+      <footer className="border-t border-border pt-4 text-sm">
+        <Changelog slug={page.slug} versions={versions} />
+      </footer>
+    );
+  }
   return (
     <footer className="border-t border-border pt-5 text-sm text-muted-foreground">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {updated ? <span>Sist endret {updated}</span> : null}
+        {updated ? <span>Sist oppdatert {updated}</span> : null}
         <Link href={`/wiki/${encodeURIComponent(page.slug)}/historikk`} className="inline-flex items-center gap-1.5 font-semibold text-link underline underline-offset-2">
           <History className="size-3.5" aria-hidden />
           Historikk

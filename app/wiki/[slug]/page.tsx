@@ -8,6 +8,7 @@ import { placePictures } from "@/lib/content/archive-files";
 import { getPageSlugs } from "@/lib/content/load";
 import { getLiveArticles, getLiveEntries, getLivePage } from "@/lib/content/live";
 import { haversineKm } from "@/lib/geo";
+import { pageVersions } from "@/lib/history";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -51,18 +52,20 @@ export default async function WikiPage({ params }: Props) {
   const { page, entry } = live;
   // The old wiki front page is replaced by the map and the overview.
   if (page.slug === "Forside") permanentRedirect("/oversikt");
+  const versions = await pageVersions(page.slug, { imported: live.imported, saved: live.revisionId !== null });
 
   return (
     <>
       <main id="innhold" className="flex-1">
         {page.kind === "article" ? (
-          <ArticleView page={page} summary={(await getLiveArticles()).find((article) => article.slug === page.slug) ?? null} />
+          <ArticleView page={page} summary={(await getLiveArticles()).find((article) => article.slug === page.slug) ?? null} versions={versions} />
         ) : (
           <EntryView
             page={page}
             summary={entry}
             nearby={page.lat !== null && page.lon !== null ? await nearbyPoints(page.slug, page.lat, page.lon) : []}
             pictures={page.kind === "dive_site" || page.kind === "wreck" ? placePictures(page) : []}
+            versions={versions}
           />
         )}
       </main>

@@ -4,9 +4,22 @@ import type { ArticleSummary, EntryDetail } from "@/lib/content/types";
 import { WikiContent } from "@/components/wiki-content";
 import { Breadcrumbs, HeroImage } from "@/components/detail/parts";
 import { PageFooter } from "@/components/detail/entry-view";
+import { ChangedFacts } from "@/components/detail/diff-parts";
+import type { FieldChange } from "@/lib/doc/diff";
+import type { Version } from "@/lib/version";
 
-export function ArticleView({ page, summary, preview = false }: { page: EntryDetail; summary: ArticleSummary | null; preview?: boolean }) {
-  const headings = page.blocks.flatMap((block) => (block.type === "heading" && block.level <= 3 ? [{ id: block.id, text: block.text, level: block.level }] : []));
+type Props = {
+  page: EntryDetail;
+  summary: ArticleSummary | null;
+  preview?: boolean;
+  /** A version from the history (with `preview`): the facts that changed against the version compared with. */
+  changes?: FieldChange[];
+  /** Every version of the page, newest first, for the changelog. */
+  versions?: Version[];
+};
+
+export function ArticleView({ page, summary, preview = false, changes, versions }: Props) {
+  const headings = page.blocks.flatMap((block) => (block.type === "heading" && block.level <= 3 && block.diff !== "del" ? [{ id: block.id, text: block.text, level: block.level }] : []));
   const editHref = `/wiki/${encodeURIComponent(page.slug)}/rediger`;
   const theme = summary?.theme;
   const showToc = headings.length >= 3;
@@ -39,6 +52,7 @@ export function ArticleView({ page, summary, preview = false }: { page: EntryDet
               <TocList headings={headings} />
             </details>
           ) : null}
+          {changes ? <ChangedFacts changes={changes} className="mt-6" /> : null}
           {page.image ? (
             <div className="mt-6">
               <HeroImage image={page.image} caption={page.imageCaption} />
@@ -47,7 +61,7 @@ export function ArticleView({ page, summary, preview = false }: { page: EntryDet
           <WikiContent blocks={page.blocks} className="mt-8 [&>h2:first-child]:mt-0" />
           {preview ? null : (
             <div className="mt-12">
-              <PageFooter page={page} />
+              <PageFooter page={page} versions={versions} />
             </div>
           )}
         </div>

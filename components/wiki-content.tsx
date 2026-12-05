@@ -4,17 +4,31 @@ import { createElement, Fragment, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { MATHML_ATTRS, MATHML_TAGS } from "@/lib/doc/model";
-import type { Block, ImageRef, Inline, ListBlock, MathNode } from "@/lib/doc/model";
+import type { Block, DiffMark, ImageRef, Inline, ListBlock, MathNode } from "@/lib/doc/model";
 
 /** Render inline nodes. Links to other archive pages stay inside the app. */
 export function InlineContent({ nodes, footnotePrefix = "fn" }: { nodes: Inline[]; footnotePrefix?: string }) {
   return (
     <>
       {nodes.map((node, index) => (
-        <Fragment key={index}>{renderInline(node, footnotePrefix)}</Fragment>
+        <Fragment key={index}>
+          <Marked mark={node.diff}>{renderInline(node, footnotePrefix)}</Marked>
+        </Fragment>
       ))}
     </>
   );
+}
+
+/** Text a comparison of two versions marks as added (green) or removed (red, struck through). */
+export function Marked({ mark, children }: { mark: DiffMark | undefined; children: ReactNode }) {
+  if (mark === "ins") return <ins className="diff-ins">{children}</ins>;
+  if (mark === "del") return <del className="diff-del">{children}</del>;
+  return <>{children}</>;
+}
+
+/** Classes for a whole part (a block, list item, picture or table cell) a comparison marks. */
+export function markClass(mark: DiffMark | undefined, kind: "block" | "frame" | "cell" = "block"): string | undefined {
+  return mark ? `diff-${kind}-${mark}` : undefined;
 }
 
 function renderInline(node: Inline, prefix: string): ReactNode {
@@ -97,9 +111,15 @@ function onlyFormula(content: Inline[]) {
 export function WikiContent({ blocks, className }: { blocks: Block[]; className?: string }) {
   return (
     <div className={cn("prose prose-slate max-w-none prose-headings:scroll-mt-20 prose-headings:text-ink prose-p:leading-7 prose-img:my-0", className)}>
-      {blocks.map((block, index) => (
-        <BlockView key={index} block={block} />
-      ))}
+      {blocks.map((block, index) =>
+        block.diff ? (
+          <div key={index} className={markClass(block.diff)}>
+            <BlockView block={block} />
+          </div>
+        ) : (
+          <BlockView key={index} block={block} />
+        )
+      )}
     </div>
   );
 }
@@ -108,7 +128,7 @@ function BlockView({ block }: { block: Block }) {
   switch (block.type) {
     case "heading": {
       const Tag = `h${block.level}` as "h2" | "h3" | "h4";
-      return <Tag id={block.id}>{block.text}</Tag>;
+      return <Tag id={block.id}>{block.diffText ? <InlineContent nodes={block.diffText} /> : block.text}</Tag>;
     }
     case "paragraph": {
       const formula = onlyFormula(block.content);
@@ -164,7 +184,7 @@ function BlockView({ block }: { block: Block }) {
                         colSpan={cell.colspan}
                         rowSpan={cell.rowspan}
                         scope={cell.header ? (rowIndex === 0 ? "col" : "row") : undefined}
-                        className={cn("px-3 py-2 text-left align-top", cell.header && "bg-muted/60 font-semibold text-ink")}
+                        className={cn("px-3 py-2 text-left align-top", cell.header && "bg-muted/60 font-semibold text-ink", markClass(cell.diff, "cell"))}
                       >
                         <InlineContent nodes={cell.content} />
                       </Cell>
@@ -216,7 +236,7 @@ function ListView({ list }: { list: ListBlock }) {
   return (
     <Tag>
       {list.items.map((item, index) => (
-        <li key={index}>
+        <li key={index} className={markClass(item.diff, "cell")}>
           <InlineContent nodes={item.content} />
           {item.children.map((child, childIndex) => (
             <ListView key={childIndex} list={child} />
@@ -257,7 +277,7 @@ function GalleryItem({ image }: { image: ImageRef }) {
   if (!src || !image.width || !image.height) return null;
   return (
     <figure className="min-w-0">
-      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted">
+      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className={cn("relative block aspect-[4/3] overflow-hidden rounded-lg bg-muted", markClass(image.diff, "frame"))}>
         <Image src={src} alt={image.alt ?? ""} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
       </a>
       {image.caption ? (

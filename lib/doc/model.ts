@@ -6,7 +6,16 @@
  * this model in `lib/doc/tiptap.ts`.
  */
 
-export type Inline =
+/**
+ * A mark in the comparison of two versions (`lib/doc/diff.ts`): "ins" for
+ * what only the newer version has, "del" for what only the older one had.
+ * Only comparisons carry marks; they are never stored, since
+ * `lib/doc/validate.ts` rebuilds every saved document from known fields.
+ */
+export type DiffMark = "ins" | "del";
+type Marked = { diff?: DiffMark };
+
+export type Inline = (
   | { t: "text"; v: string }
   | { t: "strong"; c: Inline[] }
   | { t: "em"; c: Inline[] }
@@ -21,7 +30,9 @@ export type Inline =
    * A formula from a <math> tag. `tree` is whitelisted MathML for the browser
    * to typeset (null if it could not be built); `text` is a plain-text version.
    */
-  | { t: "math"; tex: string; text: string; tree: MathNode | null };
+  | { t: "math"; tex: string; text: string; tree: MathNode | null }
+) &
+  Marked;
 
 /** One MathML element, as the old wiki's formulas were converted at import. */
 export type MathNode = { tag: string; attrs?: Record<string, string>; children: Array<MathNode | string> };
@@ -43,15 +54,19 @@ export type ImageRef = {
   src?: string;
   width?: number;
   height?: number;
+  /** In a comparison: the picture was added to or removed from a gallery. */
+  diff?: DiffMark;
 };
 
-export type ListItem = { content: Inline[]; children: ListBlock[] };
+export type ListItem = { content: Inline[]; children: ListBlock[]; diff?: DiffMark };
 export type ListBlock = { type: "list"; ordered: boolean; items: ListItem[] };
 
-export type TableCell = { header: boolean; content: Inline[]; colspan?: number; rowspan?: number };
+export type TableCell = { header: boolean; content: Inline[]; colspan?: number; rowspan?: number; diff?: DiffMark };
 
-export type Block =
-  | { type: "heading"; level: 2 | 3 | 4; text: string; id: string }
+/** In a comparison, a block marked as a whole was added or removed. */
+export type Block = (
+  /** `diffText`, only in a comparison: the text with the changes marked. */
+  | { type: "heading"; level: 2 | 3 | 4; text: string; id: string; diffText?: Inline[] }
   | { type: "paragraph"; content: Inline[]; indent?: number }
   | ListBlock
   | { type: "image"; image: ImageRef; float: "left" | "right" | "none"; framed: boolean }
@@ -62,7 +77,9 @@ export type Block =
   | { type: "sketchfab"; id: string }
   | { type: "pre"; text: string }
   | { type: "hr" }
-  | { type: "references"; items: Inline[][] };
+  | { type: "references"; items: Inline[][] }
+) &
+  Marked;
 
 /**
  * MathML that KaTeX may produce and the renderer may output. Anything else
