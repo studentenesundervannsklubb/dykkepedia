@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CMAS_LEVELS, LEVEL_ORDER } from "@/lib/cmas";
-import { knownContributorCount } from "@/lib/content/archive";
-import { getPageSlugs } from "@/lib/content/load";
 import { SITE_LICENCE } from "@/lib/licence";
 import { wikiHref } from "@/lib/wiki-namespaces";
 import { Footer } from "@/components/footer";
@@ -86,8 +84,6 @@ function Definition({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
-const count = new Intl.NumberFormat("nb-NO");
-
 export default function AboutPage() {
   return (
     <>
@@ -104,8 +100,8 @@ export default function AboutPage() {
           <Section id="historie" title="Historie">
             <p>
               Dykkepedia ble startet i 2008 av teamet bak DIN (Diving-In-Norway.com), dykkeportalen som var i drift fra 2003 til 2008, som en wiki der norske dykkere kunne dele
-              det de vet om dykkesteder og dykking. Forrige versjon av Dykkepedia lå på dykkepedia.com. Der bidro minst {count.format(knownContributorCount())} personer til de{" "}
-              {count.format(getPageSlugs().length)} sidene, og alle sidene er med videre her.
+              det de vet om dykkesteder og dykking. Forrige versjon av Dykkepedia lå på dykkepedia.com. Der skrev over 200 bidragsytere mer enn 1 200 sider, og sidene er med
+              videre her.
             </p>
             <ul className="divide-y divide-border border-y border-border">
               {HISTORY.map((item) => (
