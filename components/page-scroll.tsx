@@ -72,9 +72,9 @@ export function pageScroller(): Element {
 const KEY = "dykkepedia:scroll:";
 const SCROLL_KEYS = new Set([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"]);
 
+/** `[data-page]` when it is the scroller. Read from the layout's mark, which is there before any script runs, not from the CSS, which may not be applied yet when this mounts. */
 function shell(): HTMLElement | null {
-  const page = document.querySelector<HTMLElement>("[data-page]");
-  return page && getComputedStyle(page).overflowY !== "visible" ? page : null;
+  return document.documentElement.dataset.scrollbars === "classic" ? document.querySelector<HTMLElement>("[data-page]") : null;
 }
 
 function address() {
