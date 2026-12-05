@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
+import { FeedbackModeration } from "@/components/community/feedback-moderation";
 import { cn } from "@/lib/utils";
 
 type Comment = { id: number; slug: string; author: string | null; body: string; createdAt: string; hidden: boolean };
@@ -48,6 +49,8 @@ export function Moderation() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
       <h1 className="font-display text-3xl font-bold tracking-tight text-ink">Moderering</h1>
+      {comments !== null ? <FeedbackModeration /> : null}
+      {comments !== null ? <h2 className="mt-10 font-display text-2xl font-bold tracking-tight text-ink">Kommentarer</h2> : null}
       <p className="mt-2 text-sm text-muted-foreground">De nyeste kommentarene. Skjulte kommentarer vises ikke på sidene, men kan vises igjen.</p>
 
       {comments === null ? (

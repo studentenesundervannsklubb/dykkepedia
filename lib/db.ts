@@ -53,6 +53,17 @@ const TABLES: Record<string, string[]> = {
     )`,
     "create index if not exists comments_slug_idx on comments (slug, id)",
   ],
+  feedback: [
+    `create table if not exists feedback (
+      id integer primary key autoincrement,
+      body text not null,
+      email text,
+      page text,
+      voter text not null,
+      created_at text not null,
+      handled integer not null default 0
+    )`,
+  ],
 };
 
 let client: Client | null = null;

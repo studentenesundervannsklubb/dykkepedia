@@ -1,5 +1,6 @@
 import { Phone } from "lucide-react";
 import Link from "next/link";
+import { FeedbackLink } from "@/components/feedback-link";
 import { SITE_LICENCE } from "@/lib/licence";
 
 export function Footer() {
@@ -14,6 +15,9 @@ export function Footer() {
             <a href="tel:113" className="underline">
               113
             </a>
+          </p>
+          <p>
+            <FeedbackLink />
           </p>
         </div>
         <div className="max-w-sm space-y-2 leading-6 text-muted-foreground">
