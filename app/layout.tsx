@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, IBM_Plex_Sans } from "next/font/google";
 import { FeedbackButton } from "@/components/feedback-link";
 import { Lightbox } from "@/components/lightbox";
 import { SiteHeader } from "@/components/site-header";
+import { SiteLogo } from "@/components/site-logo";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="nb" className={`${display.variable} ${body.variable}`}>
       <body className="flex min-h-dvh flex-col font-sans antialiased">
-        <SiteHeader />
+        <SiteHeader logo={<SiteLogo />} />
         {children}
         <Lightbox />
         <FeedbackButton />

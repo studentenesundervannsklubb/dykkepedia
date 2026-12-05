@@ -1,33 +1,44 @@
 # The logo and the tab icon
 
-The owner's requests of 2026-12-05: the original logo, upscaled and redrawn rather than replaced; a tab icon made for small sizes; an arrow that does not waste the header's height; the logo may move; variations to choose from.
+The owner's requests of 2026-12-05: the original logo, upscaled and redrawn rather than replaced; an arrow that does not waste the header's height; movement only on hover, with bubbles from the diver; a square icon for the tab; every drawing kept in both colourings.
 
 ## Goal
 
-The 2008 logo (`scripts/logo/original/Dykkepedia_logo.png`, 577 × 122 px) as clean vector files that stay the same logo: straight stems, true curves, one corner radius, the diver as he was. In the header the word «Dykkepedia» is as large as the 56 px row allows and sits in its middle. The browser tab has an icon that reads at 16 px.
+The 2008 logo (`scripts/logo/original/Dykkepedia_logo.png`, 577 × 122 px) as clean vector files that stay the same logo: straight stems, true curves, one corner radius, the diver as he was. In the header the word «Dykkepedia» is as large as the 56 px row allows and sits in its middle; when the logo is hovered or focused the diver breathes out bubbles. The browser tab has an icon that reads at 16 px.
 
-## How the files are made
+## The files
 
-`bun scripts/logo/build.ts` writes every file from the geometry in `scripts/logo/parts.ts`:
+`bun scripts/logo/build.ts` writes all of them from the geometry in `scripts/logo/parts.ts`. Change a shape in `parts.ts` (coordinates are the original bitmap's, so a part can be laid over it), or a box, an arrow, a colour or the bubbles in `build.ts`, and run it again. `--variations <dir>` also writes the five variations the owner chose between.
 
-| File | What | Used |
-| --- | --- | --- |
-| `public/dykkepedia-logo.svg`, `-logo-on-dark.svg` | the logo as drawn in 2008, original colours and for navy | not on the site yet |
-| `public/dykkepedia-header.svg`, `-header-animated.svg` | short arrow, for navy | header from 480 px |
-| `public/dykkepedia-mark-on-dark.svg`, `-mark-on-dark-animated.svg` | the diver holding the D | header below 480 px |
-| `public/dykkepedia-logo-tagline.svg` | the 2010 picture: «…alt om dykking!» and the flag | not on the site |
-| `app/icon.svg`, `app/favicon.ico` (16 + 32 px), `app/apple-icon.png` (180 px) | the tab icon | Next's file conventions |
+In `public/logo/`, every drawing in both colourings: `-on-light` is the original (black diver, letters black to blue), `-on-dark` the inverted one (white diver, letters white to sky blue). None has movement inside except the one named so. The site's pages link to none of them: they are the copies to hand out and to use elsewhere.
 
-`--variations <dir>` also writes the variations shown to the owner. Change a shape in `parts.ts` (coordinates are the original bitmap's, so a part can be laid over it), or a box, arrow length or colour in `build.ts`, and run it again.
+| File (`public/logo/dykkepedia-…`) | What it is |
+| --- | --- |
+| `logo-on-light.svg`, `logo-on-dark.svg` | The logo as it was drawn in 2008, with the long arrow. |
+| `logo-short-on-light.svg`, `logo-short-on-dark.svg` | The same with the short arrow; `-on-dark` is the drawing in the site's header. |
+| `mark-on-light.svg`, `mark-on-dark.svg` | The diver holding the D; `-on-dark` is what the header shows below 480 px. |
+| `tagline-on-light.svg`, `tagline-on-dark.svg` | The 2010 picture: «…alt om dykking!» under the arrow and the flag on the diver. |
+| `icon-on-dark.svg`, `icon-on-light.svg` | The square icon. It brings its own ground: the navy tile with the white diver (the tab icon), and a white tile with the black diver for dark surroundings. |
+| `bubbles-on-dark.svg` | The header's row (navy included) with the hover's bubbles stopped mid-rise. |
+| `bubbles-animated-on-dark.svg` | The same with the bubbles rising for ever (CSS inside the file): for showing the hover outside the site. |
+
+What the site itself uses:
+
+| File | What it is |
+| --- | --- |
+| `components/site-logo-markup.ts` | The header's drawing as markup, written into every page by `components/site-logo.tsx`. |
+| `components/site-logo.css` | The CSS that moves the bubbles. |
+| `app/icon.svg`, `app/favicon.ico` (16 + 32 px), `app/apple-icon.png` (180 px, square) | The tab and home-screen icon (Next's file conventions). |
 
 ## Checks
 
 - Each letter outline covers its original to 99 % or better (intersection over union against the bitmap's alpha): D 0.996, y 0.995, k 0.993, e 0.991, p 0.994, d 0.996, i 0.993, a 0.991.
 - The tagline's ink in the redraw and in the 2010 bitmap: x 287–535 against 288–535, y 143–175 in both, word gaps at the same columns.
-- Chromium, the real `/om` page at 340, 360, 390, 480, 520, 560, 600, 768, 1024 and 1280 px: no sideways scroll, the menu on the logo's row, at least 16 px between logo and menu. From 560 px the word runs from 14.6 to 39.4 px of the 56 px row (middle 27.0), capitals 25 px high (20 with the original arrow); lowest ink (the diver's hands, the arrow's tip) at 52.4 px.
-- With `prefers-reduced-motion: reduce` the header loads the still files; without it the animated ones, which run once.
+- Chromium, the real `/om` page at 340, 360, 390, 430, 479, 480, 560, 768 and 1280 px, before and after the logo moved into the page: the header, the logo link, the menu, the search field and the page's width are where they were, to a tenth of a pixel. From 560 px the word runs from 14.6 to 39.4 px of the 56 px row (middle 27.0), capitals 25 px high (20 with the original arrow).
+- Hover with a mouse at 1280, 520, 390 and 340 px: ten animations start (five bubbles, rise and wobble), every visible bubble stays inside the row through the whole run (sampled every 40 ms), layout unchanged before, during and after, nothing moving 6 s after the pointer came to rest. Keyboard focus starts the same and shows the ring. With `prefers-reduced-motion: reduce`: no animation on hover or focus. Touch (no hover): a tap starts nothing.
+- The frozen bubbles file against the looping one stopped at the same moment: the same five circles to 0.04 px.
 - `/favicon.ico`, `/icon.svg` and `/apple-icon.png` answer 200 and are the three icon links in the page's head.
-- `bun run typecheck`, `bun run lint`.
+- `bun run typecheck`, `bun run lint`, `bun run test`.
 
 ## Decisions
 
@@ -35,16 +46,20 @@ The 2008 logo (`scripts/logo/original/Dykkepedia_logo.png`, 577 × 122 px) as cl
 - 2026-12-05. No font is used. Each of the 731 installed faces was scored letter by letter against the bitmap; the best reached 0.875 (Hiragino W8, Gill Sans Bold, Arial Black), none close enough to be the face.
 - 2026-12-05. The diver is traced, since he is a drawing: separated from the D by colour (he is black, the letters a known gradient), enlarged and traced smoothly. The D is whole under him. On navy a 1.5 px gap is cut out of the D around him, or the white diver melts into the pale top of the letter.
 - 2026-12-05. The gradient is measured down the «k» stem, black at the cap line to #004bbe at the foot of the «p» (it is not quite linear: six stops). The arrow is flat #004bbe, as in the original. On navy: white to #6fa8ff.
-- 2026-12-05. Header: the short arrow (variation 2 of five shown to the owner). The original arrow makes the picture twice the height of the word, so at 40 px the capitals were 20 px and the word sat in the top half of the row. Ending the arrow level with the diver's hands (head at 80 %) gives 25 px capitals in the same 40 px, and the picture is moved down 5.5 px so the word, cap line to baseline, is centred. It is still plainly the same logo. Two sizes (33 px from 480, 40 px from 560) keep it clear of the menu; below 480 px there is room only for the diver and the D.
-- 2026-12-05. Movement: on load the diver glides in and the arrow drops out of the «p», once, in under a second, with CSS inside the SVG (transform and opacity only), so it works in an `<img>` and needs no script. The still and the moving picture are separate files and a `<picture>` source picks the still one under `prefers-reduced-motion: reduce`: the media query inside the SVG did not see the preference when the file was loaded through `<img>` (Chromium, preference emulated).
-- 2026-12-05. Tab icon: the D with the arrow as its opening, white on a tile from the header's navy (#071c47) to a brighter blue (#0b5cdc), drawn on a 64 grid in steps of 4 so straight edges fall on pixel edges at 16 and 32 px. Tried and left: the D alone (clean, but any D), the «p» with its arrow (reads as P), the diver simplified (a diagonal smear at 16 px), the D with the arrow underneath (both too small), a D-shaped tile with a white arrow (a download button), the shrunken logo (unreadable). The home-screen icon is square and opaque; the phone rounds it.
+- 2026-12-05. Header: the short arrow (variation 2 of five; the owner's choice). The original arrow makes the picture twice the height of the word, so at 40 px the capitals were 20 px and the word sat in the top half of the row. Ending the arrow level with the diver's hands (head at 80 %) gives 25 px capitals in the same 40 px, and the picture is moved down 5.5 px so the word, cap line to baseline, is centred. Two sizes (33 px from 480, 40 px from 560) keep it clear of the menu. Below 480 px the header shows the mark, the diver holding the D (the owner: the mark for phones, the square only where a square is needed).
+- 2026-12-05. Movement only on hover (the owner), so the logo is drawn into the page: a picture in an `<img>` cannot be reached by the link's `:hover`. One drawing serves both sizes: the mark is its left 178 units, shown by leaving out the word and the arrow (class `dl-w`) in a span as wide as the mark. `components/site-logo.tsx` is a server component handed to the header from the layout, so the drawing is in the HTML and not in the scripts. The focus ring is drawn on the span around the drawing, inside its edge: a ring around the link, which is as high as the row, was cut off by the top of the window.
+- 2026-12-05. The hover: the diver breathes out. Five bubbles leave his mouth in 0.8 s, rise through the gap between the tank and the D, wobble, grow and fade above the cap line; a bubble takes 1.4 s, and after three breaths it stops by itself, since the pointer can rest on the logo and keyboard focus can stay on it. Under `a:hover` only where the device hovers (`@media (hover: hover)`), under `a:focus-visible` everywhere, and not at all with `prefers-reduced-motion: reduce`. Where only the mark shows, the row's upper edge is nearer (the mark is drawn larger), so the bubbles rise 70 % as far. The earlier movement on load (the diver gliding in, the arrow dropping) is gone: on hover it would first make the diver vanish, and the bubbles are enough.
+- 2026-12-05. The square icon is the diver holding the D on the navy tile (the owner's choice; a D with the arrow as its opening was made first and is gone). The mark is twice as wide as high, so whole it is small in a square and the fins are thin lines: the tile is cropped around the D, the diver's tank, body and arms fill the left and the bottom, and his legs leave by the left edge. The D is drawn again on a 64 grid in steps of 4 (9 × 8 px at 16 px, strokes of 2 px) so its edges fall on pixel edges at 16 and 32 px. The diver is the logo's own outline at half size, drawn 2 units heavier so his notches close and the tank is two whole pixels at 16 px. The home-screen icon is the same, square and opaque; the phone rounds it.
+- 2026-12-05. Every drawing is kept in both colourings in `public/logo/` (the owner), named `dykkepedia-<drawing>-on-light.svg` and `-on-dark.svg` after the ground the colouring is for. The two icons bring their ground with them, so their names follow the diver's colour like the rest.
 
 ## Discoveries
 
-- The header's navy as the browser paints it is #071c47 (sampled from a screenshot), not the #13235a first assumed; the icon's tile starts from it.
-- The 2010 picture (`scripts/logo/original/Dykkepedialogoupdate.png`) is the 2008 logo unchanged with the tagline in slanted Impact under the arrow and a small Norwegian flag on the diver's hip, its cross nearer the right edge (the hoist is on the right). The tagline file reproduces both.
-- A D with a down arrow can also be read as «download». At tab size it reads as the D; the owner may still prefer the D alone.
+- The header's navy as the browser paints it is #071c47 (sampled from a screenshot), not the #13235a first assumed.
+- The 2010 picture (`scripts/logo/original/Dykkepedialogoupdate.png`) is the 2008 logo unchanged with the tagline in slanted Impact under the arrow and a small Norwegian flag on the diver's hip, its cross nearer the right edge (the hoist is on the right). The tagline files reproduce both.
+- The drawing in the page costs about 18 KB of HTML per page, 4.9 KB gzipped (`/om` in development: 56.5 → 74.6 KB, gzipped 10.8 → 15.7): the markup is in the page twice, once as elements and once in the data Next sends for the server-rendered tree. As a picture it was fetched once and kept by the browser.
+- A media query inside an SVG shown through `<img>` did not see `prefers-reduced-motion` (Chromium, preference emulated). It no longer matters for the site, whose movement is in the page's own CSS; `bubbles-animated-on-dark.svg` may therefore move for a reader who asked for less motion, wherever it is shown as a picture.
+- The bubbles use the CSS properties `translate` and `scale` beside `transform` (Chrome 104, Firefox 72, Safari 14.1 and later). In an older browser they would appear at the mouth and fade there without rising.
 - In the header, depth marks along the arrow come out under 1 px and the tagline 5 px high: both are variations for large sizes only.
-- The fitting scripts (parametric letters, the optimiser, the font scan, the diver's separation) were throwaway and are not in the repository; `parts.ts` is the source from here on.
-- The animation was checked in Chromium only; Safari and Firefox were not available.
+- The hover and the icon were checked in Chromium only; Safari and Firefox were not available. The tab strips in the renders are drawn by a page, not a browser's own.
 - `sharp`, which the build script uses for the PNG and ICO files, comes with Next and is not a dependency of its own.
+- The fitting scripts (parametric letters, the optimiser, the font scan, the diver's separation) were throwaway and are not in the repository; `parts.ts` is the source from here on.

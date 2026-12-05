@@ -1,7 +1,8 @@
 /**
  * Writes every logo file from the parts in scripts/logo/parts.ts (docs/logo.md says how those were made):
  *
- *   bun scripts/logo/build.ts                     public/dykkepedia-*.svg, app/icon.svg, app/apple-icon.png, app/favicon.ico
+ *   bun scripts/logo/build.ts                     public/logo/*.svg, the header's drawing and its CSS (components/site-logo-markup.ts,
+ *                                                 site-logo.css), app/icon.svg, app/apple-icon.png, app/favicon.ico
  *   bun scripts/logo/build.ts --variations <dir>  also the variations shown to the owner, as SVG files in <dir>
  *
  * The PNG and ICO files are rasterised with sharp, which Next brings along (it is not a dependency of its own here).
@@ -34,8 +35,8 @@ const hex = (c: number[]) => "#" + c.map((v) => Math.round(v).toString(16).padSt
  */
 const RAMP: Array<[y: number, share: number]> = [[8, 0], [24, 0.232], [36, 0.453], [48, 0.679], [60, 0.879], [70, 1]];
 const mix = (t: Theme, share: number) => hex(t.top.map((v, i) => v + (t.bottom[i] - v) * share));
-const gradient = (t: Theme) =>
-  `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="70">${RAMP.map(([y, s]) => `<stop offset="${Math.round(((y - 8) / 62) * 1000) / 1000}" stop-color="${mix(t, s)}"/>`).join("")}</linearGradient>`;
+const gradient = (t: Theme, id: string) =>
+  `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="70">${RAMP.map(([y, s]) => `<stop offset="${Math.round(((y - 8) / 62) * 1000) / 1000}" stop-color="${mix(t, s)}"/>`).join("")}</linearGradient>`;
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 /** The arrow under the «p»: the stem from where the gradient ends, then a head `head` times the original's, down to `tip`. */
@@ -55,8 +56,15 @@ type Logo = {
   /** Only the diver and the D. */
   mark?: boolean;
   tagline?: boolean;
-  /** The diver glides in and the arrow drops, once, when the picture loads. */
-  animated?: boolean;
+  /**
+   * The diver breathes out (BUBBLES below): "frozen" draws the bubbles mid-rise, "loop" has them rise for ever
+   * with CSS inside the file, "hover" leaves them invisible until the page's CSS (bubbleCss) sets them going.
+   */
+  bubbles?: "frozen" | "loop" | "hover";
+  /** For markup that goes into a page: ids get this prefix, so they can't meet another id there. */
+  prefix?: string;
+  /** A colour to fill the box with, behind everything. */
+  background?: string;
 };
 
 /**
@@ -65,53 +73,184 @@ type Logo = {
  */
 const FLAG = `<g transform="rotate(-11 98.5 62.2)"><path fill="#ef2b2d" d="M91.6 57.2h13.75v10h-13.75z"/><path fill="#fff" d="M99.1 57.2h2.5v10h-2.5zM91.6 60.95h13.75v2.5h-13.75z"/><path fill="#002868" d="M99.73 57.2h1.25v10h-1.25zM91.6 61.58h13.75v1.25h-13.75z"/></g>`;
 
-function logo(o: Logo): string {
+// ---------------------------------------------------------------------------------------------------------------
+// Bubbles: the diver breathes out when the header's logo is hovered or focused.
+// ---------------------------------------------------------------------------------------------------------------
+/**
+ * His mouth is at about x 108, y 36, under the gap between the tank (to x 104) and the D (from x 112). The bubbles
+ * leave it small, rise through that gap, and grow, wobble and fade above the cap line. They are gone well inside
+ * the header's row at both sizes the logo is shown (the row's upper edge is 31 units above the picture's top at
+ * 40 px high, 43 at 33 px).
+ *
+ * One breath is five bubbles in 0.83 s; a bubble takes BUBBLE_SECONDS from the mouth to nothing, then leaves again.
+ */
+const BUBBLE_SECONDS = 1.4;
+/** A bubble's size at the mouth, as a share of its full size. */
+const BUBBLE_START = 0.32;
+/** Seconds from one side of the wobble to the other. */
+const WOBBLE_SECONDS = 0.35;
+/** Breaths per hover: the pointer can rest on the logo and focus can stay on it, so the bubbles stop by themselves. */
+const BREATHS = 3;
+const MOUTH_Y = 35;
+/** For each: x at the mouth, full radius, rise and sideways drift (units), wobble to each side at full size, and when it leaves (s). */
+const BUBBLES = [
+  { x: 108, r: 4.2, rise: 54, drift: -3, wobble: 1.6, at: 0 },
+  { x: 109.2, r: 3.2, rise: 49, drift: -1, wobble: -1.2, at: 0.17 },
+  { x: 107.4, r: 6, rise: 52, drift: -5, wobble: 2, at: 0.36 },
+  { x: 108.8, r: 3.8, rise: 51, drift: -2, wobble: -1.5, at: 0.58 },
+  { x: 107.8, r: 5, rise: 54, drift: -4, wobble: 1.8, at: 0.83 },
+];
+/** White rings with a little white in them. At the header's size a unit is under half a pixel, so the ring is heavy. */
+const BUBBLE_STROKE = 2.1;
+const BUBBLE_PAINT = `fill="#fff" fill-opacity=".4" stroke="#fff"`;
+/** A bubble's opacity along its way (share of the way, opacity): in quickly, out over the upper half. */
+const BUBBLE_OPACITY: Array<[way: number, opacity: number]> = [[0, 0], [0.12, 1], [0.55, 0.9], [1, 0]];
+/** The frozen picture: this long after the breath began every bubble is on its way, spread from the mouth to nearly gone. */
+const FROZEN_AT = 2.4;
+
+/**
+ * The CSS that moves the bubbles: in the page (`forPage`) under a hovered or focused link, three breaths long; in
+ * a file of its own for ever. Nothing moves for a reader who asks for less motion; phones have no hover.
+ * `translate` and `scale` carry the rise and the growth and `transform` the wobble, so each keeps its own timing
+ * (the wobble is inside the scale: it widens as the bubble grows). The page can shorten the rise with --dl-rise:
+ * where it shows only the diver and the D, larger, the row's upper edge is nearer.
+ */
+function bubbleCss(forPage: boolean): string {
+  const breaths = forPage ? String(BREATHS) : "infinite";
+  const swings = forPage ? String(Math.round((BREATHS * BUBBLE_SECONDS) / WOBBLE_SECONDS)) : "infinite";
+  const run = `animation:dl-rise ${BUBBLE_SECONDS}s linear var(--t) ${breaths},dl-wob ${WOBBLE_SECONDS}s ease-in-out var(--t) ${swings} alternate`;
+  const rules = forPage ? `a:focus-visible .dl-b circle{${run}}@media (hover:hover){a:hover .dl-b circle{${run}}}` : `.dl-b circle{${run}}`;
+  const last = BUBBLE_OPACITY.length - 1;
+  const rise = BUBBLE_OPACITY.map(([way, opacity], i) =>
+    i === 0 ? `0%{translate:0 0;scale:${BUBBLE_START};opacity:${opacity}}`
+    : i === last ? `to{translate:var(--d) calc(var(--h)*var(--dl-rise,1));scale:1;opacity:${opacity}}`
+    : `${n(way * 100)}%{opacity:${opacity}}`).join("");
+  return [
+    `.dl-b circle{opacity:0;transform-box:fill-box;transform-origin:center}`,
+    ...BUBBLES.map((b, i) => `.dl-b :nth-child(${i + 1}){--h:${-b.rise}px;--d:${b.drift}px;--w:${b.wobble}px;--t:${b.at}s}`),
+    `@media (prefers-reduced-motion:no-preference){${rules}}`,
+    `@keyframes dl-rise{${rise}}`,
+    `@keyframes dl-wob{from{transform:translateX(calc(var(--w)*-1))}to{transform:translateX(var(--w))}}`,
+  ].join("\n");
+}
+
+/** CSS's ease-in-out, cubic-bezier(.42, 0, .58, 1). */
+function easeInOut(x: number): number {
+  let u = x; // the curve's parameter at this x, by Newton's method
+  for (let i = 0; i < 8; i++) {
+    const at = 3 * (1 - u) ** 2 * u * 0.42 + 3 * (1 - u) * u * u * 0.58 + u ** 3;
+    const slope = 3 * (1 - u) ** 2 * 0.42 + 6 * (1 - u) * u * 0.16 + 3 * u * u * 0.42;
+    u -= (at - x) / slope;
+  }
+  return 3 * (1 - u) * u * u + u ** 3;
+}
+/** Where a bubble is `seconds` after the breath began: what the keyframes above come to. */
+function bubbleAt(b: (typeof BUBBLES)[number], seconds: number) {
+  const since = seconds - b.at;
+  const way = (since % BUBBLE_SECONDS) / BUBBLE_SECONDS;
+  const size = BUBBLE_START + (1 - BUBBLE_START) * way;
+  const swing = Math.floor(since / WOBBLE_SECONDS), part = easeInOut(since / WOBBLE_SECONDS - swing);
+  const side = (swing % 2 === 0 ? 2 * part - 1 : 1 - 2 * part) * b.wobble;
+  let opacity = 0;
+  for (let i = 1; i < BUBBLE_OPACITY.length; i++) {
+    const [from, o0] = BUBBLE_OPACITY[i - 1], [to, o1] = BUBBLE_OPACITY[i];
+    if (way >= from && way <= to) opacity = o0 + ((o1 - o0) * (way - from)) / (to - from);
+  }
+  return { x: b.x + b.drift * way + side * size, y: MOUTH_Y - b.rise * way, size, opacity };
+}
+function bubbleMarkup(frozen: boolean): string {
+  const circles = BUBBLES.map((b) => {
+    if (!frozen) return `<circle cx="${b.x}" cy="${MOUTH_Y}" r="${b.r}"/>`;
+    const at = bubbleAt(b, FROZEN_AT);
+    return `<circle cx="${n(at.x)}" cy="${n(at.y)}" r="${n(b.r * at.size)}" stroke-width="${n(BUBBLE_STROKE * at.size)}" opacity="${n(at.opacity)}"/>`;
+  });
+  return `<g${frozen ? "" : ' class="dl-b"'} ${BUBBLE_PAINT} stroke-width="${BUBBLE_STROKE}">${circles.join("")}</g>`;
+}
+
+/** The inside of the logo's <svg>, and the viewBox that goes with it. */
+function logoParts(o: Logo): { viewBox: string; inner: string } {
   const t = o.theme, dark = t === DARK;
   const [x, y, w, h] = o.box;
-  const defs: string[] = [gradient(t)];
-  const anim = (cls: string) => (o.animated ? ` class="${cls}"` : "");
+  const id = (name: string) => (o.prefix ?? "") + name;
+  const defs: string[] = [gradient(t, id("g"))];
   // On navy the white diver would melt into the pale top of the D: cut a thin gap around him out of the letter.
-  if (dark) defs.push(`<path id="d" d="${DIVER}"/>`, `<mask id="k" maskUnits="userSpaceOnUse" x="100" y="0" width="90" height="80"><path fill="#fff" d="M100 0h90v80h-90z"/><use href="#d"${anim("dv")} stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask>`);
-  const tip = o.arrow?.tip ?? 0;
-  if (o.animated && o.arrow) defs.push(`<clipPath id="c"><path d="M350 ${STEM.arrowFrom}h56v${n(tip - STEM.arrowFrom + 2)}h-56z"/></clipPath>`);
-  const style = o.animated
-    ? `<style>@media (prefers-reduced-motion:no-preference){.dv{animation:dv .8s cubic-bezier(.2,.8,.3,1) both}.ar{animation:ar .65s .3s cubic-bezier(.3,.9,.4,1) both}}@keyframes dv{from{transform:translate(-22px,-7px);opacity:0}45%{opacity:1}}@keyframes ar{from{transform:translateY(${n(STEM.arrowFrom - tip - 1)}px)}}</style>\n`
-    : "";
-  const letters = `<g fill="url(#g)" stroke="url(#g)" stroke-width="${2 * CORNER}" stroke-linejoin="round" fill-rule="evenodd"><path${dark ? ' mask="url(#k)"' : ""} d="${LETTERS.D}"/>${o.mark ? "" : `<path d="${YKKEPEDIA}"/>`}</g>`;
-  const arrowFill = hex(t.bottom);
+  if (dark) defs.push(`<path id="${id("d")}" d="${DIVER}"/>`, `<mask id="${id("k")}" maskUnits="userSpaceOnUse" x="100" y="0" width="90" height="80"><path fill="#fff" d="M100 0h90v80h-90z"/><use href="#${id("d")}" stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask>`);
+  const paint = `url(#${id("g")})`;
+  // In the page the word and the arrow carry a class, so the page can leave them out where only the mark fits.
+  const word = o.bubbles === "hover" ? ' class="dl-w"' : "";
+  const letters = `<g fill="${paint}" stroke="${paint}" stroke-width="${2 * CORNER}" stroke-linejoin="round" fill-rule="evenodd"><path${dark ? ` mask="url(#${id("k")})"` : ""} d="${LETTERS.D}"/>${o.mark ? "" : `<path${word} d="${YKKEPEDIA}"/>`}</g>`;
   let arrowPart = "";
   if (o.arrow) {
     const ticks = (o.arrow.ticks ?? []).map((ty) => `M${STEM.right} ${ty}h7v2.4h-7z`).join("");
-    const shape = `<path${anim("ar")} fill="${arrowFill}" d="${arrow(tip, o.arrow.head)}${ticks}"/>`;
-    arrowPart = o.animated ? `<g clip-path="url(#c)">${shape}</g>\n` : `${shape}\n`;
+    arrowPart = `<path${word} fill="${hex(t.bottom)}" d="${arrow(o.arrow.tip, o.arrow.head)}${ticks}"/>\n`;
   }
-  const diver = dark ? `<use href="#d"${anim("dv")} fill="${t.diver}"/>` : `<path${anim("dv")} fill="${t.diver}" d="${DIVER}"/>`;
+  const diver = dark ? `<use href="#${id("d")}" fill="${t.diver}"/>` : `<path fill="${t.diver}" d="${DIVER}"/>`;
   const tagline = o.tagline ? `<path fill="${dark ? "#fff" : "#000"}" stroke="${dark ? "#fff" : "#000"}" stroke-width="${TAGLINE_STROKE}" d="${TAGLINE}"/>\n` : "";
   // The 2010 picture also put a small Norwegian flag on the diver's hip.
   const flag = o.tagline ? `\n${FLAG}` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" role="img" aria-label="Dykkepedia">
-<defs>${defs.join("")}</defs>
-${style}${letters}
-${arrowPart}${tagline}${diver}${flag}
+  const background = o.background ? `<path fill="${o.background}" d="M${x} ${y}h${w}v${h}h${-w}z"/>\n` : "";
+  const style = o.bubbles === "loop" ? `<style>${bubbleCss(false)}</style>\n` : "";
+  const bubbles = o.bubbles ? `\n${bubbleMarkup(o.bubbles === "frozen")}` : "";
+  return {
+    viewBox: `${x} ${y} ${w} ${h}`,
+    inner: `<defs>${defs.join("")}</defs>
+${style}${background}${letters}
+${arrowPart}${tagline}${diver}${flag}${bubbles}`,
+  };
+}
+/** A logo file. */
+function logo(o: Logo): string {
+  const { viewBox, inner } = logoParts(o);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Dykkepedia">
+${inner}
 </svg>
 `;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// The tab icon: the D with the arrow as its opening, white on a tile that runs from the header's navy (as the
-// browser paints it) to a brighter cut of the logo's blue. Drawn on a 64 grid in steps of 4, so every straight
-// edge falls on a pixel edge at 16 and at 32 px.
+// The square icon (the browser tab, the home screen): the diver holding the D, on a tile.
+//
+// The mark is twice as wide as it is high, so whole it is small in a square and the fins are thin lines. Here the
+// tile is cropped around the D: the diver's tank, body and arms fill the left and the bottom, and his legs leave
+// by the left edge. The D is drawn again on the 64 grid in steps of 4 (9 x 8 px at 16 px, strokes of 2), so its
+// edges fall on pixel edges at 16 and 32 px; the diver is the logo's own, at half size, drawn 2 units heavier so
+// his notches close and the tank is two whole pixels at 16 px, and a gap of 2 units is cut out of the D around him.
 // ---------------------------------------------------------------------------------------------------------------
-const ICON_D = "M15 12H30C42.15 12 52 20.95 52 32C52 43.05 42.15 52 30 52H15a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3Z";
-const ICON_ARROW = "M28 20h8v12h4L32 44 24 32h4Z";
-const TILE_TOP = "#071c47", TILE_BOTTOM = "#0b5cdc";
-/** `corner`: 14 for the browser tab; 0 for the home-screen icon, which the phone rounds itself. */
-const icon = (corner: number) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TILE_TOP}"/><stop offset="1" stop-color="${TILE_BOTTOM}"/></linearGradient></defs>
-<rect width="64" height="64"${corner ? ` rx="${corner}"` : ""} fill="url(#t)"/>
-<path fill="#fff" fill-rule="evenodd" d="${ICON_D}${ICON_ARROW}"/>
+/** The header's navy as the browser paints it (oklch(0.24 0.085 262), app/globals.css). */
+const NAVY = "#071c47";
+/** The D on the grid: left, top, width, height, and the thickness of its stem, its bars and its bowl. */
+const ICON_D = { x: 24, y: 8, w: 36, h: 32, stem: 8, bar: 8, bowl: 8, corner: 2 };
+/**
+ * The diver in the tile: the logo's diver at this scale, placed as the logo has him against the D's lower left
+ * corner (114.25, 64 there), then moved by dx, dy so the tank begins on a pixel edge at 16 px.
+ */
+const ICON_DIVER = { scale: 0.5, heavier: 2, gap: 2, dx: -0.875, dy: 1.2 };
+function iconD(): string {
+  const { x, y, w, h, stem, bar, bowl, corner: r } = ICON_D;
+  const outer = h / 2, inner = (h - 2 * bar) / 2, innerX = x + w - bowl - inner;
+  return (
+    `M${x + r} ${y}H${x + w - outer}A${outer} ${outer} 0 0 1 ${x + w - outer} ${y + h}H${x + r}a${r} ${r} 0 0 1-${r}-${r}V${y + r}a${r} ${r} 0 0 1 ${r}-${r}Z` +
+    `M${x + stem} ${y + bar}V${y + h - bar}H${innerX}A${inner} ${inner} 0 0 0 ${innerX} ${y + bar}Z`
+  );
+}
+/**
+ * `corner`: 14 for the browser tab; 0 for the home-screen icon, which the phone rounds itself.
+ * `theme`: DARK is the white diver on the navy tile (the one the site uses); LIGHT the black diver on a white tile.
+ */
+function icon(corner: number, theme: Theme = DARK): string {
+  const { x, y, h } = ICON_D, { scale, heavier, gap, dx, dy } = ICON_DIVER;
+  const tile = theme === DARK ? NAVY : "#fff";
+  const place = `transform="translate(${n(x - 114.25 * scale + dx)} ${n(y + h - 64 * scale + dy)}) scale(${scale})"`;
+  // The logo's gradient over the D's height (the logo's runs from y 8 to 70; the stops keep their shares).
+  const stops = RAMP.map(([at, share]) => `<stop offset="${n((at - 8) / 62)}" stop-color="${mix(theme, share)}"/>`).join("");
+  const shape = corner ? `<rect width="64" height="64" rx="${corner}"` : `<path d="M0 0h64v64H0z"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="${y}" x2="0" y2="${y + h}">${stops}</linearGradient><clipPath id="c">${shape}/></clipPath><path id="d" d="${DIVER}"/><mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><use href="#d" ${place} stroke="#000" stroke-width="${n((heavier + 2 * gap) / scale)}" stroke-linejoin="round"/></mask></defs>
+${shape} fill="${tile}"/>
+<g clip-path="url(#c)"><path mask="url(#k)" fill="url(#g)" fill-rule="evenodd" d="${iconD()}"/><use href="#d" ${place} fill="${theme.diver}" stroke="${theme.diver}" stroke-width="${n(heavier / scale)}" stroke-linejoin="round"/></g>
 </svg>
 `;
+}
 const png = (svg: string, size: number) => sharp(Buffer.from(svg), { density: (72 * size) / 64 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
 /** An .ico file holding PNG pictures (every browser that still asks for /favicon.ico reads those). */
 function ico(pictures: Array<{ size: number; data: Buffer }>): Buffer {
@@ -139,29 +278,61 @@ const SHORT_TIP = 93.6;
 const SHORT: Logo["box"] = [2, 5, 577, 91];
 const MARK: Logo["box"] = [2, 5, 178, 91];
 
-const files: Record<string, string> = {
-  // The logo as it was, for light backgrounds, and the same on dark.
-  "public/dykkepedia-logo.svg": logo({ theme: LIGHT, box: FULL, arrow: { tip: ARROW.tip } }),
-  "public/dykkepedia-logo-on-dark.svg": logo({ theme: DARK, box: FULL, arrow: { tip: ARROW.tip } }),
-  // With the tagline of 2010 under the arrow.
-  "public/dykkepedia-logo-tagline.svg": logo({ theme: LIGHT, box: [0, 4, 577, 147], arrow: { tip: ARROW.tip }, tagline: true }),
-  // The site header's: the arrow ends level with the diver's hands, so the word can be larger in the same height.
-  // Each header picture comes still and animated. The page picks (components/site-header.tsx), because a browser
-  // need not tell a picture in an <img> that the reader wants less motion (in Chromium, emulated, it did not).
-  "public/dykkepedia-header.svg": logo({ theme: DARK, box: SHORT, arrow: { tip: SHORT_TIP, head: 0.8 } }),
-  "public/dykkepedia-header-animated.svg": logo({ theme: DARK, box: SHORT, arrow: { tip: SHORT_TIP, head: 0.8 }, animated: true }),
-  // The diver holding the D: the header's logo where the whole word doesn't fit.
-  "public/dykkepedia-mark-on-dark.svg": logo({ theme: DARK, box: MARK, mark: true }),
-  "public/dykkepedia-mark-on-dark-animated.svg": logo({ theme: DARK, box: MARK, mark: true, animated: true }),
+/** The short arrow ends level with the diver's hands, so the word can be larger in the same height: the header's logo. */
+const SHORT_ARROW = { tip: SHORT_TIP, head: 0.8 };
+/**
+ * The header's row around that logo at its larger size (40 px for the 91 units, 13.5 px of the row above it, 16 px
+ * to its left): a picture in this box on the header's navy shows what the header shows.
+ */
+const ROW: Logo["box"] = [-34.4, -25.7, 649.8, 127.4];
+
+// What the header draws into the page (components/site-logo.tsx): the logo with its bubbles waiting, as the inside
+// of an <svg>, on one line, ids with a prefix. The mark is the same drawing without what has the class dl-w.
+const inPage = logoParts({ theme: DARK, box: SHORT, arrow: SHORT_ARROW, bubbles: "hover", prefix: "dl-" });
+const oneLine = (markup: string) => markup.replace(/\n/g, "");
+const WRITTEN = "Written by scripts/logo/build.ts (docs/logo.md). Don't edit it: change the script or its parts and run it again.";
+
+// Every drawing in both colourings: -on-light is the original (black diver), -on-dark the inverted (white diver).
+// docs/logo.md says what each file is for.
+const files: Record<string, string> = {};
+for (const [ground, theme] of [["on-light", LIGHT], ["on-dark", DARK]] as const) {
+  Object.assign(files, {
+    // The logo as it was drawn in 2008.
+    [`public/logo/dykkepedia-logo-${ground}.svg`]: logo({ theme, box: FULL, arrow: { tip: ARROW.tip } }),
+    // With the short arrow.
+    [`public/logo/dykkepedia-logo-short-${ground}.svg`]: logo({ theme, box: SHORT, arrow: SHORT_ARROW }),
+    // The diver holding the D.
+    [`public/logo/dykkepedia-mark-${ground}.svg`]: logo({ theme, box: MARK, mark: true }),
+    // With the tagline and the flag of 2010.
+    [`public/logo/dykkepedia-tagline-${ground}.svg`]: logo({ theme, box: [0, 4, 577, 147], arrow: { tip: ARROW.tip }, tagline: true }),
+    // The square icon; it brings its own ground, the tile.
+    [`public/logo/dykkepedia-icon-${ground}.svg`]: icon(14, theme),
+  });
+}
+Object.assign(files, {
+  // For showing the header's hover outside the site: the bubbles stopped mid-rise, and rising for ever.
+  "public/logo/dykkepedia-bubbles-on-dark.svg": logo({ theme: DARK, box: ROW, arrow: SHORT_ARROW, background: NAVY, bubbles: "frozen" }),
+  "public/logo/dykkepedia-bubbles-animated-on-dark.svg": logo({ theme: DARK, box: ROW, arrow: SHORT_ARROW, background: NAVY, bubbles: "loop" }),
   "app/icon.svg": icon(14),
-};
+  "components/site-logo-markup.ts": `// ${WRITTEN}
+
+/**
+ * The header's logo, as the inside of an <svg> with this viewBox. Its left ${MARK[2]} units are the mark, the diver holding
+ * the D; the word and the arrow have the class dl-w. The bubbles are moved by site-logo.css.
+ */
+export const LOGO = { viewBox: ${JSON.stringify(inPage.viewBox)}, inner: ${JSON.stringify(oneLine(inPage.inner))} };
+`,
+  "components/site-logo.css": `/* ${WRITTEN} */
+${bubbleCss(true)}
+`,
+});
 
 // The variations the owner chose between on 2026-12-05 (docs/logo.md); number 2 is the header's.
 const variations: Record<string, string> = {};
 for (const [name, theme] of [["dark", DARK], ["light", LIGHT]] as const) {
   Object.assign(variations, {
     [`1-original-${name}.svg`]: logo({ theme, box: FULL, arrow: { tip: ARROW.tip } }),
-    [`2-short-arrow-${name}.svg`]: logo({ theme, box: SHORT, arrow: { tip: SHORT_TIP, head: 0.8 } }),
+    [`2-short-arrow-${name}.svg`]: logo({ theme, box: SHORT, arrow: SHORT_ARROW }),
     // At the header's size (40 px for 91 units, the word in the middle of the 56 px row) y 101.8 is the row's lower edge.
     [`3-arrow-to-the-edge-${name}.svg`]: logo({ theme, box: [2, 5, 577, 96.8], arrow: { tip: 101.8 } }),
     // The whole length of the original arrow, a smaller head, and depth marks along the stem.
@@ -170,13 +341,13 @@ for (const [name, theme] of [["dark", DARK], ["light", LIGHT]] as const) {
     [`mark-${name}.svg`]: logo({ theme, box: MARK, mark: true }),
   });
 }
-variations["icon.svg"] = icon(14);
 
+fs.mkdirSync(path.join(ROOT, "public/logo"), { recursive: true });
 for (const [file, svg] of Object.entries(files)) {
   fs.writeFileSync(path.join(ROOT, file), svg);
   console.log(file.padEnd(40), `${svg.length} bytes`);
 }
-const appleIcon = await sharp(await png(icon(0), 180)).flatten({ background: TILE_TOP }).png({ compressionLevel: 9 }).toBuffer();
+const appleIcon = await sharp(await png(icon(0), 180)).flatten({ background: NAVY }).png({ compressionLevel: 9 }).toBuffer();
 fs.writeFileSync(path.join(ROOT, "app/apple-icon.png"), appleIcon);
 const favicon = ico([{ size: 16, data: await png(icon(14), 16) }, { size: 32, data: await png(icon(14), 32) }]);
 fs.writeFileSync(path.join(ROOT, "app/favicon.ico"), favicon);
