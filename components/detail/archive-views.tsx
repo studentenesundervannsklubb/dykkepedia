@@ -3,8 +3,10 @@
  * contributor's profile (/wiki/Bruker:Name) and the project pages shown
  * (/wiki/Dykkepedia:Om and three more). Server components.
  */
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { ImageInfo } from "@/lib/content/types";
 import { type ArchivedPage, type PersonRecord, SHOW_USER_PAGE_TEXT, editedPage } from "@/lib/content/archive";
 import { getMediaIndex } from "@/lib/content/load";
 import { oldPageSlug } from "@/lib/content/namespaces";
@@ -52,13 +54,20 @@ export function ProjectView({ slug, page }: { slug: string; page: ArchivedPage }
         <h1 className="text-balance font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">{detail.title}</h1>
         <FromEarlierVersion>Sist endret {formatDate(page.updatedAt)}.</FromEarlierVersion>
       </header>
-      {detail.image ? (
-        <div className="mt-6">
-          <HeroImage image={detail.image} caption={detail.imageCaption} />
-        </div>
-      ) : null}
+      {detail.image ? <WholeImage image={detail.image} /> : null}
       <WikiContent blocks={detail.blocks} className="mt-8 [&>h2:first-child]:mt-0" />
     </article>
+  );
+}
+
+/** The project pages lead with Dykkepedia's logo: shown whole, at most its own size, not cropped to a photo frame. */
+function WholeImage({ image }: { image: ImageInfo }) {
+  const src = mediaUrl(image.src);
+  if (!src) return null;
+  return (
+    <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="mt-6 block w-fit max-w-full">
+      <Image src={src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 448px, 100vw" className="h-auto w-full max-w-md" />
+    </a>
   );
 }
 
