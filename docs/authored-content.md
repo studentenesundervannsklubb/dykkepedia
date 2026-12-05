@@ -128,7 +128,7 @@ Last reviewed: 2026-12-03 (after the release).
 
 - `components/detail/talk-view.tsx`:
   - On every place and article page: the «Diskusjon» button beside Rediger, marked when a discussion exists; its tooltip "Les diskusjonen om siden" or "Ingen diskusjon ennå".
-  - On every place and article page (since 2026-12-05): the «Historikk» button after Rediger, with the number of versions (read out as "{n} versjoner" / "1 versjon"), to `/wiki/{side}/historikk`; its tooltip "Alle versjoner av siden, hvem som endret og når".
+  - On every place and article page (since 2026-12-05): the «Historikk» button after Rediger, with the number of versions (read out as "{n} versjoner" / "1 versjon"), to `/wiki/{side}/historikk`. It had the tooltip "Alle versjoner av siden, hvem som endret og når" until 2026-12-05, removed after the owner saw it flash on hover.
   - The discussion page: the title "Diskusjon: {side}", "Til siden", and one line under the title: "Her diskuteres hva som skal stå på siden. Erfaringer fra dykk på stedet hører hjemme i kommentarene på siden." (places), "Her diskuteres hva som skal stå i artikkelen." (articles), or "Fra forrige versjon av Dykkepedia. Siden den handler om, er ikke med i denne versjonen."
   - Empty: "Ingen har skrevet her ennå. Trykk Rediger for å starte en diskusjon." Below the text: "Skriv nye innlegg nederst, med navnet ditt og datoen under." and "Sist oppdatert {dato}".
 - Editing a discussion (`app/wiki/[slug]/rediger/page.tsx`, `components/edit/page-editor.tsx`): the tab title "Rediger diskusjon: {side}", the discussion heading as on the page, "Skriv nye innlegg nederst, med navnet ditt og datoen under." under the text, and the placeholder "Skriv det første innlegget her."

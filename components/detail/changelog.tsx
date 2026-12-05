@@ -12,7 +12,7 @@ export function HistoryLink({ slug, count }: { slug: string; count: number }) {
     <Link
       href={`${wikiHref(slug)}/historikk`}
       className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted"
-      title="Alle versjoner av siden, hvem som endret og når"
+     
     >
       <History className="size-4" aria-hidden />
       Historikk
