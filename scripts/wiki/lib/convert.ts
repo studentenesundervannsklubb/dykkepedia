@@ -47,7 +47,7 @@ export function archiveDbContext(dbPath = process.env.ARCHIVE_DB ?? path.join(pr
   const rows = db
     .query("select id, title, slug, raw_text as raw, redirect_title as redirect, updated_at as updated from pages where namespace = 0 order by title")
     .all() as PageRow[];
-  const mediaRows = db.query("select filename_norm as norm, path from media_files order by path").all() as Array<{ norm: string; path: string }>;
+  const mediaRows = db.query("select filename_norm as norm, path from media_files where path like 'images/%' order by path").all() as Array<{ norm: string; path: string }>;
 
   const titleKey = (title: string) => title.replaceAll("_", " ").replace(/\s+/g, " ").trim();
   const exact = new Map<string, PageRow>();
