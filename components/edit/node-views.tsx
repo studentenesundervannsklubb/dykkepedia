@@ -3,7 +3,7 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { GripVertical, ImagePlus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import type { Block, Inline } from "@/lib/doc/model";
+import type { Block, ImageRef, Inline } from "@/lib/doc/model";
 import { inlineText } from "@/lib/doc/model";
 import type { LockedBlock } from "@/lib/doc/tiptap";
 import { cn } from "@/lib/utils";
@@ -168,23 +168,36 @@ export function LockedView({ node, deleteNode, updateAttributes, selected, edito
         {video ? <p className="text-sm text-muted-foreground">{address}</p> : <WikiContent blocks={[block as Block]} className="prose-sm" />}
       </div>
       {editor.isEditable && block.type === "image" && block.image.upload ? (
-        <label contentEditable={false} className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs font-semibold text-ink">
-          Bildetekst
-          <input
-            value={inlineText(block.image.caption ?? [])}
-            onChange={(event) => {
-              const text = event.target.value.replace(/\s+/g, " ");
-              const image = { ...block.image };
-              if (text.trim()) image.caption = [{ t: "text", v: text }];
-              else delete image.caption;
-              updateAttributes({ block: { ...block, image } });
-            }}
-            maxLength={300}
-            placeholder="Hva viser bildet?"
-            className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm font-normal text-foreground focus:border-ring focus:outline-none"
-          />
-        </label>
+        <UploadCaption block={block} onChange={(image) => updateAttributes({ block: { ...block, image } })} />
       ) : null}
     </NodeViewWrapper>
+  );
+}
+
+/**
+ * The caption of a picture uploaded in the editor, as plain text. The field
+ * keeps what is typed (spaces and caret included); the picture gets it
+ * tidied, with no caption when left empty.
+ */
+function UploadCaption({ block, onChange }: { block: Extract<LockedBlock, { type: "image" }>; onChange: (image: ImageRef) => void }) {
+  const [text, setText] = useState(() => inlineText(block.image.caption ?? []));
+  return (
+    <label contentEditable={false} className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs font-semibold text-ink">
+      Bildetekst
+      <input
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          const tidy = event.target.value.replace(/\s+/g, " ").trim();
+          const image = { ...block.image };
+          if (tidy) image.caption = [{ t: "text", v: tidy }];
+          else delete image.caption;
+          onChange(image);
+        }}
+        maxLength={300}
+        placeholder="Hva viser bildet?"
+        className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm font-normal text-foreground focus:border-ring focus:outline-none"
+      />
+    </label>
   );
 }
