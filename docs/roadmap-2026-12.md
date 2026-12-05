@@ -43,6 +43,6 @@ From the owner's review feedback and answers. This is the task list: done in thi
 ## Found on the way
 
 - [x] `scripts/wiki/sync.ts` reads the pages edited on this site from production itself instead of from a hand-made list.
-- [ ] Take `data/dykkepedia.sqlite` out of git and free the LFS storage (owner: rewrite history, delete and recreate both GitHub repositories, 2026-12-05). Done: history rewritten (5d35060), `kluvin/scuba` recreated with its branches, releases `old-wiki-2026-12-05` and `archive-db-2026-12-05` (database + pre-rewrite history bundle). Left: confirm the database upload, recreate `studentenesundervannsklubb/scuba` (develop = 58ff228, the rewritten f5bac35) and re-invite benaaro (admin); every old clone must be cloned fresh.
+- [x] Take `data/dykkepedia.sqlite` out of git and free the LFS storage (owner: rewrite history, delete and recreate both GitHub repositories, 2026-12-05). Done: history rewritten (5d35060), `kluvin/scuba` recreated with its branches, releases `old-wiki-2026-12-05` and `archive-db-2026-12-05` (database + pre-rewrite history bundle). Database upload checked by SHA-256; `studentenesundervannsklubb/scuba` recreated with develop = 58ff228 (the rewritten f5bac35) and benaaro as admin. Every old clone must be cloned fresh.
 - [ ] `/_next/image` answers 400 for very large source pictures (seen with a 27 MB file).
 - [ ] Open question for the owner, not blocking: when to switch off the old wiki.
