@@ -166,6 +166,18 @@ html {
   }
 }
 
+/* /oversikt opened at a filtered address: until scripts show that view, the unfiltered
+   list in the HTML is hidden behind a note (WAIT_SCRIPT in components/overview/overview-view.tsx). */
+[data-overview-wait-note] {
+  display: none;
+}
+[data-overview-default][data-overview-wait] [data-overview-wait-note] {
+  display: block;
+}
+[data-overview-default][data-overview-wait] > div > :not(header, [data-overview-wait-note]) {
+  display: none;
+}
+
 /* Scroll boxes ------------------------------------------------------------------ */
 /* Wide tables and the like scroll sideways inside the page, without a scrollbar:
    the edge that has more fades out. Where scroll-driven animations are missing

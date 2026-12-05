@@ -80,8 +80,26 @@ const DEFAULT_URL: Url = { filters: filtersFromParams(NO_PARAMS), setFilters: ()
  * interactive view replaces it on load.
  */
 export function OverviewDefault(props: Props) {
-  return <Overview {...props} url={DEFAULT_URL} />;
+  return (
+    <div data-overview-default>
+      <script dangerouslySetInnerHTML={{ __html: WAIT_SCRIPT }} />
+      <Overview {...props} url={DEFAULT_URL} />
+    </div>
+  );
 }
+
+/** Parameters that change what the list shows: the filters (lib/filters.ts), the tab and the order. */
+const VIEW_PARAMS = ["q", "type", "niva", "adkomst", "fylke", "merke", "kategori", "vis", "sort"];
+
+/**
+ * Runs as the HTML is read, before the list is painted. A filtered address
+ * would otherwise show the unfiltered list until scripts take over; with one,
+ * the list is hidden behind «Henter utvalget …» (app/globals.css), for at most
+ * 8 s in case scripts never start. It marks the fallback's own wrapper, not
+ * <html>, which React hydrates; the fallback is never hydrated (the client
+ * renders the view in its place), so React never sees the script or the mark.
+ */
+const WAIT_SCRIPT = `if(/[?&](${VIEW_PARAMS.join("|")})=[^&]/.test(location.search)){var d=document.currentScript.parentElement;d.setAttribute("data-overview-wait","");setTimeout(function(){d.removeAttribute("data-overview-wait")},8000)}`;
 
 function Overview({ entries, articles, discussions, url }: Props & { url: Url }) {
   const { filters, setFilters, setParam, params } = url;
@@ -177,6 +195,11 @@ function Overview({ entries, articles, discussions, url }: Props & { url: Url })
       <header>
         <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">Oversikt</h1>
       </header>
+      {url === DEFAULT_URL ? (
+        <p data-overview-wait-note className="mt-6 text-muted-foreground" role="status">
+          Henter utvalget …
+        </p>
+      ) : null}
 
       <nav ref={tabRow} aria-label="Visning" className="no-scrollbar -mx-4 mt-6 flex gap-0.5 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:gap-1 sm:px-0">
         {OVERVIEW_TABS.map((item) => (
