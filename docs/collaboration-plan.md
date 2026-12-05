@@ -134,7 +134,7 @@ Not shortlisted:
   - Merge on fixtures: different sections, the same section, fact rows reordered, footnotes on both sides.
   - Extend `content:check`: every page merged with itself as all three versions gives 0 differences.
   - A two-tab save on a preview deploy.
-- **Routine:** back up the visitor tables before adding `editing_now` (CLAUDE.md), and write a feature note in `docs/`.
+- **Routine:** back up the visitor tables before adding `editing_now` (AGENTS.md), and write a feature note in `docs/`.
 
 **Phase 2: «Del planen».** About 2 days, no new service.
 

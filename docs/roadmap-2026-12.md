@@ -1,6 +1,6 @@
 # Batch of work agreed on 2026-12-05
 
-From the owner's review feedback and answers. This is the task list: done in this order, ticked off as each item is finished and deployed; work found on the way is added at the end. Every item is done only when the checks in CLAUDE.md pass, the live site has been smoke-tested, and the authored text is listed in `docs/authored-content.md`.
+From the owner's review feedback and answers. This is the task list: done in this order, ticked off as each item is finished and deployed; work found on the way is added at the end. Every item is done only when the checks in AGENTS.md pass, the live site has been smoke-tested, and the authored text is listed in `docs/authored-content.md`.
 
 - [x] 1. Search in the site header, opening pages directly, "Finn i kart" (5bdb1b4).
 - [x] 2. Licence notice, CC BY-NC-SA 3.0 (68c92be).
