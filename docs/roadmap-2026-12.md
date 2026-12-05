@@ -24,6 +24,19 @@ From the owner's review feedback and answers. This is the task list: done in thi
   Done means: every page can be edited in place and saved; `bun run content:check` still passes for all pages.
 - [ ] 10. Feedback form (owner's yes, 2026-12-05): «Gi tilbakemelding» in the footer of every page; message, optional e-mail for a reply, the page it came from; stored in a `feedback` table and read in /moderering; same spam guards as comments; the site sends no e-mail.
   Done means: feedback sent from any page on the live site shows up in /moderering and can be marked handled.
+- [ ] 11. «Siste endringer» (owner, 2026-12-05): a public page of every change across the site, newest first, this site's saves and then the old wiki's edits, each linked to its diff.
+  Done means: an edit saved on the live site appears at the top within a minute, and the old wiki's edits can be paged through.
+- [ ] 12. Recover text the converter dropped from imported pages (owner: "lose nothing"). About 130 pages kept under 90% of their old text and 18 under 70%; some dropped headings carried photo credits.
+  Done means: every dropped fragment is either recovered into the page or listed as markup with no content; `bun run content:check` passes.
+- [ ] 13. A home for every picture (229 of 2,094 are used on no page): shown on the page an older version used it on, on the place its description or filename names (in the photo timeline, «Fra arkivet»), on user/discussion/project pages that use it, on the uploader's profile, and in a «Bildearkiv» of all pictures.
+  Done means: every picture in `content/media.json` can be reached from the site.
+
+## Decided 2026-12-05 (not to do now)
+
+- Edits stay open without review in /moderering for now; every version is kept and can be restored.
+- Syncing with the old wiki stays manual (`fetch.ts`, `sync.ts`, `push-media.ts`) until it is switched off.
+- Project Baseline and the Dykketreff app were inspiration (photo dates, conditions); no link to or export to them.
+- Category pages and the namespaces not shown stay in the archive release only.
 
 ## Found on the way
 
