@@ -17,7 +17,7 @@ Roadmap item 10 (owner, 2026-12-05): readers can tell the people who run the sit
 - 2026-12-05. The page is stored only when it is a path on this site (one leading `/`, no `//`, no spaces or control characters, at most 300 characters); anything else is stored as no page rather than refusing the message, because the value becomes a link in `/moderering`. The form itself and `/_not-found` count as no page.
 - 2026-12-05. The e-mail check is loose (something@something.something) but refuses `?`, `&`, `#`, `/` and quotes, since the address becomes a `mailto:` link. It is only ever returned by the moderation API.
 - 2026-12-05. A new table `feedback` (id, body, email, page, voter, created_at, handled), created when missing like the others; nothing existing is altered. The site sends no e-mail.
-- 2026-12-05. The moderation key check is in `lib/moderation-key.ts` for the new `app/api/moderering/tilbakemelding` route; the comment route `app/api/moderering/route.ts` still has its own copy (same limit kind, `moderation-wrong-key`) and can switch to the shared one.
+- 2026-12-05. All moderation routes share one key check, `moderatorRefusal` in `lib/moderation.ts` (merged with the check-ins work, which had moved the same check there).
 
 ## Discoveries
 

@@ -8,16 +8,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { recentFeedback, setFeedbackHandled } from "@/lib/feedback";
 import { fail, readJson, sameOrigin } from "@/lib/guards";
-import { moderationRefused } from "@/lib/moderation-key";
+import { moderatorRefusal } from "@/lib/moderation";
 
 export async function GET(request: NextRequest) {
-  const refused = moderationRefused(request);
+  const refused = moderatorRefusal(request);
   if (refused) return refused;
   return NextResponse.json({ feedback: await recentFeedback() }, { headers: { "cache-control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest) {
-  const refused = sameOrigin(request) ?? moderationRefused(request);
+  const refused = sameOrigin(request) ?? moderatorRefusal(request);
   if (refused) return refused;
   const body = await readJson<{ id?: unknown; handled?: unknown }>(request, 1000);
   const id = Number(body?.id);

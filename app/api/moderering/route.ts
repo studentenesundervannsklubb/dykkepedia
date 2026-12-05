@@ -1,42 +1,35 @@
 /**
- * For the owner: the newest comments, and hiding or showing one.
- * Needs the `MODERATION_TOKEN` environment variable, sent as `x-moderation-token`.
+ * For the owner: the newest comments with their check-ins, and hiding or
+ * showing a comment or a single photo. Needs the owner's key
+ * (lib/moderation.ts).
  *
- *   GET  /api/moderering                 → { comments }
- *   POST /api/moderering { id, hidden }  → { ok }
+ *   GET  /api/moderering                    → { comments }
+ *   POST /api/moderering { id, hidden }     → { ok }   a comment (its photos go with it)
+ *   POST /api/moderering { photo, hidden }  → { ok }   one photo
  */
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { recentComments, setCommentHidden } from "@/lib/community";
-import { clientAddress, fail, rateLimited, readJson, recentHits, sameOrigin } from "@/lib/guards";
-
-const WRONG_KEY_LIMIT = 10;
-const WRONG_KEY_WINDOW = 10 * 60 * 1000;
-
-function allowed(request: NextRequest): NextResponse | null {
-  const token = process.env.MODERATION_TOKEN;
-  if (!token || token.length < 16) return fail(503, "Moderering er ikke satt opp (MODERATION_TOKEN mangler).");
-  // Only wrong keys count, so the owner is never locked out while hiding a wave of spam.
-  const address = clientAddress(request);
-  if (recentHits("moderation-wrong-key", address, WRONG_KEY_WINDOW) >= WRONG_KEY_LIMIT) return fail(429, "For mange feil forsøk. Vent litt.");
-  const given = Buffer.from(request.headers.get("x-moderation-token") ?? "");
-  const wanted = Buffer.from(token);
-  if (given.length === wanted.length && timingSafeEqual(given, wanted)) return null;
-  rateLimited("moderation-wrong-key", address, WRONG_KEY_LIMIT, WRONG_KEY_WINDOW);
-  return fail(401, "Feil nøkkel.");
-}
+import { setPhotoHidden } from "@/lib/checkins/store";
+import { fail, readJson, sameOrigin } from "@/lib/guards";
+import { moderatorRefusal } from "@/lib/moderation";
 
 export async function GET(request: NextRequest) {
-  const refused = allowed(request);
+  const refused = moderatorRefusal(request);
   if (refused) return refused;
   return NextResponse.json({ comments: await recentComments() }, { headers: { "cache-control": "private, no-store" } });
 }
 
 export async function POST(request: NextRequest) {
-  const refused = sameOrigin(request) ?? allowed(request);
+  const refused = sameOrigin(request) ?? moderatorRefusal(request);
   if (refused) return refused;
-  const body = await readJson<{ id?: unknown; hidden?: unknown }>(request, 1000);
-  const id = Number(body?.id);
-  if (!Number.isInteger(id) || typeof body?.hidden !== "boolean") return fail(400, "Ugyldig forespørsel.");
+  const body = await readJson<{ id?: unknown; photo?: unknown; hidden?: unknown }>(request, 1000);
+  if (typeof body?.hidden !== "boolean") return fail(400, "Ugyldig forespørsel.");
+  if (body.photo !== undefined) {
+    const photo = Number(body.photo);
+    if (!Number.isInteger(photo)) return fail(400, "Ugyldig forespørsel.");
+    return (await setPhotoHidden(photo, body.hidden)) ? NextResponse.json({ ok: true }) : fail(404, "Fant ikke bildet.");
+  }
+  const id = Number(body.id);
+  if (!Number.isInteger(id)) return fail(400, "Ugyldig forespørsel.");
   return (await setCommentHidden(id, body.hidden)) ? NextResponse.json({ ok: true }) : fail(404, "Fant ikke kommentaren.");
 }

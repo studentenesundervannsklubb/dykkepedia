@@ -95,11 +95,20 @@ Last reviewed: 2026-12-03 (after the release).
 - `components/community/feedback-moderation.tsx` (in `/moderering`): "Tilbakemeldinger", "Fra «Gi tilbakemelding». Bare du ser dem.", "Henter tilbakemeldinger …", "Ingen tilbakemeldinger ennå.", "Uten side", "Uten e-post", "Behandlet", "Merk som behandlet" and "Merk som ubehandlet"; `components/community/moderation.tsx` got the heading "Kommentarer" above the comments.
 - The API errors are in `lib/feedback.ts`, `app/api/tilbakemelding` and `app/api/moderering/tilbakemelding`.
 
+### Check-ins and photos (added 2026-12-05, `docs/checkins.md`)
+
+- `components/community/comments.tsx` (dive sites and wrecks): "Legg til dykkeinfo", the name label "Navn (også som fotograf)" once a photo is added, "Laster opp …", and the errors "Vent til bildene er klare.", "Fjern bildene som ikke kunne åpnes.", "Skriv hvem som tok hvert bilde (Foto).", "Ikke alle bildene ble lastet opp. Se over dem og prøv igjen."
+- `components/community/checkin-fields.tsx`: the box "Dykket" with Dato, Sikt (m), Vanntemp. (°C), Maks dybde (m) and "Fjern dykkeinfo"; the line on a check-in "Dykket {dato} · Sikt n m · n °C i vannet · n m dybde".
+- `components/community/photo-timeline.tsx`: "Bilder", the year headings and "Uten dato", "Vis alle n bildene" / "Vis færre"; under each picture "Tatt {dato}" (with "kl. hh.mm" when the camera recorded a time), "Lastet opp {dato}", "Dykket {dato}", "Lagt ut {dato}", "Foto: {navn}" and "Fra arkivet". The captions of page pictures are the page's own.
+- `components/upload/photo-picker.tsx` (the upload, also for the visual editor later): "Legg til bilder", "Gjør klar …", "Foto" with the placeholder "Hvem tok bildet?", "Kameraet sier «…». Bruk det", "Behold GPS-posisjonen i bildefilen" with the coordinates, "Fjern bildet", "Lastes opp", and the licence line "Bildene publiseres med fotografens navn under CC BY-NC-SA 3.0, som resten av Dykkepedia." (licence from `lib/licence.ts`).
+- Upload errors: `components/upload/use-photo-drafts.ts` ("Høyst n bilder.", "Fikk ikke kontakt med serveren. Prøv igjen." …), `lib/upload/prepare.ts` (file too large, cannot be opened, still too large after resizing), `lib/upload/sanitize.ts` (the server's refusals), `lib/checkins/rules.ts` (dive date and measurements), and the API errors in `app/api/pages/[slug]/bilder` and `app/api/pages/[slug]/kommentarer`.
+- `components/community/moderation.tsx`: the intro now says "Skjulte kommentarer og bilder vises ikke på sidene, men kan vises igjen."; per photo "Foto: {navn}", "Med GPS-posisjon", "Skjult", "Skjul bildet" / "Vis bildet".
+
 ### Other
 
 - `components/site-header.tsx`: the brand and the nav (Kart, Oversikt, Om).
 - `app/not-found.tsx`: "Siden finnes ikke" and one sentence.
-- `components/lightbox.tsx` (a picture clicked on any page opens enlarged over it): "2 av 7", "Vis originalfilen", and the button names Lukk, Forrige bilde, Neste bilde. The caption is the picture's own.
+- `components/lightbox.tsx` (a picture clicked on any page opens enlarged over it): "2 av 7", "Vis originalfilen", and the button names Lukk, Forrige bilde, Neste bilde. The caption is the picture's own (for the photo timeline: its date and credit line).
 - Page titles and descriptions for search engines: `app/layout.tsx`, `/om`, `/oversikt`. Place pages use their own excerpt.
 - Data, not prose:
   - `lib/towns.ts` holds the 48 towns that drive times start from.

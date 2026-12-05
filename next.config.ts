@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
   // Generated content is read with fs at runtime by API routes.
   outputFileTracingIncludes: {
     "/api/**": ["./content/*.json"],
-    "/wiki/**": ["./content/*.json"],
+    // archive/files.json: dates and places of the old wiki's pictures, for the photo timeline (lib/content/archive-files.ts).
+    "/wiki/**": ["./content/*.json", "./content/archive/files.json"],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
