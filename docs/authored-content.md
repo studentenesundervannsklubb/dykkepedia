@@ -52,7 +52,7 @@ Last reviewed: 2026-12-03 (after the release).
 - `map-view.tsx` (big map): Filtre og treff, Filtre, I kartutsnittet, "Ingen treff her. Zoom ut eller endre filtrene.", "Laster kart …", Vis min posisjon.
 - `add-here-menu.tsx` (big map, a click or tap on an empty spot, since 2026-12-05): "Legg til dykkested", "Legg til vrak", "Legg til dykkeklubb", "Legg til dykkebutikk" ("Legg til" and the kind names of `/ny`, from `lib/labels.ts`), named "Legg til her" for screen readers. Each opens `/ny` with the kind and the spot's position filled in.
 - Place names beside the markers on the big map and the place pages' maps (since 2026-12-05) are the pages' own titles, not authored text.
-- `components/site-search.tsx` (the search in the site header, on every page): "Søk etter sted, by eller dykkested …", Forslag, Tøm søk, and "Finn i kart" on each place in the list (Alt+Enter does the same). The kind names come from `lib/labels.ts`; place names come from Kartverket.
+- `components/site-search.tsx` (the search in the site header, on every page): "Søk etter sted, by eller dykkested …", Forslag, Tøm søk, and "Finn i kart" on each place in the list (Alt+Enter does the same). The kind names come from `lib/labels.ts`; place names come from Kartverket. Since 2026-12-05 the list's last row is "Søk etter «…» i all tekst", which opens `/sok`.
 - Place pages (`components/detail/entry-view.tsx`): "Finn i kart" above "Google Maps", which opens the big map at the place.
 - `site-map.tsx` (map on each place): Planlegg, and the planning toolbar (Lukk, Flytt, Tegn, the colour names, Angre, Slett alt).
 - The drawing note "Lagres bare i denne nettleseren." and the hint "Dra for å tegne.".
@@ -75,6 +75,7 @@ Last reviewed: 2026-12-03 (after the release).
 - `components/filter-controls.tsx`: "{nivå} og lettere. Steder uten nivå er skjult."
 - Search placeholders and empty states in `components/overview/overview-view.tsx`, and the row line "Sist oppdatert {dato}".
 - Short tab names on phones: Steder, Vrak, Klubber, Kunnskap (`lib/filters.ts`).
+- `/sok` (`app/sok/page.tsx`, full-text search, added 2026-12-05, `docs/full-text-search.md`): the heading "Søk i all tekst", the field "Ord fra teksten på sidene …" (named "Søk i all tekst" for screen readers) and the button "Søk"; without a query "Finn sider der ordene står i tittelen eller teksten, også i fakta og bildetekster.", with one too short "Skriv minst to bokstaver."; "{n} treff for «…»", and ". Viser de 50 beste." when there are more; the empty states "Ingen sider inneholder «…». Sjekk stavemåten, eller prøv en kortere form av ordet." and, for several words, "Ingen sider inneholder alle ordene i «…». Prøv færre ord.". Each hit shows its kind (`lib/labels.ts`) and, for places, the municipality or county, or "Ukjent sted", as `/oversikt` does. The snippets are page text. The tab title is "Søk etter «…»".
 
 ### Editing
 

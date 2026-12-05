@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Map as MapIcon, Search, X } from "lucide-react";
+import { MapPin, Map as MapIcon, Search, TextSearch, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -12,7 +12,10 @@ import { showOnMap } from "@/components/map/layers";
 import type { PageHit } from "@/app/api/sok/route";
 import type { PlaceName } from "@/app/api/steder/route";
 
-type Item = { type: "page"; page: PageHit } | { type: "place"; place: PlaceName };
+/** "text" is the last row: the query in all the pages' text (/sok). */
+type Item = { type: "page"; page: PageHit } | { type: "place"; place: PlaceName } | { type: "text" };
+
+const itemKey = (item: Item) => (item.type === "page" ? `p:${item.page.slug}` : item.type === "place" ? `s:${item.place.name}:${item.place.lat}` : "t");
 
 function normalize(value: string) {
   return value.toLocaleLowerCase("nb-NO").normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -42,6 +45,7 @@ function useFetched<T>(url: string | null): { url: string | null; items: T[] } {
  * places by Kartverket's place names. Choosing a page opens it; "Finn i kart"
  * shows it on the map instead; choosing a place name moves the map there.
  * On the map, the text also filters the markers, as the old map search did.
+ * The last row searches all the pages' text instead (/sok).
  */
 export function SiteSearch({ className }: { className?: string }) {
   const pathname = usePathname();
@@ -54,12 +58,17 @@ export function SiteSearch({ className }: { className?: string }) {
 
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
+  // The highlighted row, by key: rows can arrive above it while it is highlighted.
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const query = value.trim();
   const long = query.length >= 2;
-  const pages = useFetched<PageHit>(long ? `/api/sok?q=${encodeURIComponent(query)}` : null);
-  const places = useFetched<PlaceName>(long ? `/api/steder?q=${encodeURIComponent(query)}` : null);
+  const pagesUrl = long ? `/api/sok?q=${encodeURIComponent(query)}` : null;
+  const placesUrl = long ? `/api/steder?q=${encodeURIComponent(query)}` : null;
+  const pages = useFetched<PageHit>(pagesUrl);
+  const places = useFetched<PlaceName>(placesUrl);
+  /** Both searches have answered for what is typed now. */
+  const settled = long && pages.url === pagesUrl && places.url === placesUrl;
 
   // A new page starts with an empty search.
   useEffect(() => {
@@ -79,8 +88,11 @@ export function SiteSearch({ className }: { className?: string }) {
     const exact = towns.filter((place) => normalize(place.name) === wanted).map((place): Item => ({ type: "place", place }));
     const rest = towns.filter((place) => normalize(place.name) !== wanted).map((place): Item => ({ type: "place", place }));
     const pageFirst = found.some((page) => normalize(page.title).startsWith(wanted));
-    return pageFirst ? [...exact, ...pageItems, ...rest] : [...exact, ...rest, ...pageItems];
+    return [...(pageFirst ? [...exact, ...pageItems, ...rest] : [...exact, ...rest, ...pageItems]), { type: "text" }];
   }, [long, query, pages, places]);
+
+  const active = activeKey === null ? -1 : items.findIndex((item) => itemKey(item) === activeKey);
+  const setActive = (index: number) => setActiveKey(items[index] ? itemKey(items[index]) : null);
 
   useEffect(() => {
     if (!open) return;
@@ -116,9 +128,15 @@ export function SiteSearch({ className }: { className?: string }) {
     }
   };
 
+  const searchText = () => {
+    finish();
+    router.push(`/sok?q=${encodeURIComponent(query)}`);
+  };
+
   const choose = (item: Item | undefined, onTheMap = false) => {
     if (!item) return;
-    if (item.type === "place") goToPlace(item.place);
+    if (item.type === "text") searchText();
+    else if (item.type === "place") goToPlace(item.place);
     else if (onTheMap) findOnMap(item.page);
     else openPage(item.page);
   };
@@ -149,15 +167,18 @@ export function SiteSearch({ className }: { className?: string }) {
             if (event.key === "ArrowDown") {
               event.preventDefault();
               setOpen(true);
-              setActive((index) => Math.min(items.length - 1, index + 1));
+              setActive(Math.min(items.length - 1, active + 1));
             } else if (event.key === "ArrowUp") {
               event.preventDefault();
-              setActive((index) => Math.max(-1, index - 1));
+              setActive(Math.max(-1, active - 1));
             } else if (event.key === "Enter") {
               if (!showList) return;
+              // With no row highlighted: the first page or place; the text search once both searches have found none.
+              const item = active >= 0 ? items[active] : (items.find((candidate) => candidate.type !== "text") ?? (settled ? items[items.length - 1] : undefined));
+              if (!item) return;
               event.preventDefault();
               // Alt+Enter shows a page on the map instead of opening it.
-              choose(items[active >= 0 ? active : 0], event.altKey);
+              choose(item, event.altKey);
             } else if (event.key === "Escape") {
               setOpen(false);
             }
@@ -178,7 +199,29 @@ export function SiteSearch({ className }: { className?: string }) {
           className="absolute inset-x-0 top-full z-[1100] mt-1 max-h-[min(70vh,32rem)] overflow-y-auto rounded-xl border border-border bg-card py-1 text-foreground shadow-float"
         >
           {items.map((item, index) =>
-            item.type === "page" ? (
+            item.type === "text" ? (
+              <li
+                key="t"
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === active}
+                onPointerEnter={() => setActive(index)}
+                className={cn("flex items-center", index > 0 && "border-t border-border", index === active && "bg-muted")}
+              >
+                <Link
+                  href={`/sok?q=${encodeURIComponent(query)}`}
+                  tabIndex={-1}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={finish}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm text-foreground no-underline"
+                >
+                  <TextSearch className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="min-w-0 truncate">
+                    Søk etter «<span className="font-semibold text-ink">{query}</span>» i all tekst
+                  </span>
+                </Link>
+              </li>
+            ) : item.type === "page" ? (
               <li
                 key={`p:${item.page.slug}`}
                 id={`${listId}-${index}`}
