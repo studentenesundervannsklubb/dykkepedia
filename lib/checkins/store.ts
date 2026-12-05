@@ -53,15 +53,26 @@ export async function storePendingPhoto(photo: NewPhoto): Promise<number> {
   return Number(result.lastInsertRowid);
 }
 
-/** Photos a visitor has uploaded since `since` (ISO), attached or not. */
+/**
+ * Photos a visitor has uploaded since `since` (ISO), attached or not:
+ * check-in photos and pictures uploaded into pages share the limits.
+ */
 export async function photosUploadedSince(voter: string, since: string): Promise<number> {
-  const result = await (await db()).execute({ sql: "select count(*) as n from checkin_photos where voter = ? and created_at >= ?", args: [voter, since] });
+  const result = await (await db()).execute({
+    sql: `select (select count(*) from checkin_photos where voter = ? and created_at >= ?)
+               + (select count(*) from page_pictures where voter = ? and created_at >= ?) as n`,
+    args: [voter, since, voter, since],
+  });
   return Number(result.rows[0]?.n ?? 0);
 }
 
-/** Bytes of all photos uploaded since `since` (ISO). */
+/** Bytes of all photos uploaded since `since` (ISO), check-ins and pages together. */
 export async function photoBytesSince(since: string): Promise<number> {
-  const result = await (await db()).execute({ sql: "select coalesce(sum(size), 0) as n from checkin_photos where created_at >= ?", args: [since] });
+  const result = await (await db()).execute({
+    sql: `select (select coalesce(sum(size), 0) from checkin_photos where created_at >= ?)
+               + (select coalesce(sum(size), 0) from page_pictures where created_at >= ?) as n`,
+    args: [since, since],
+  });
   return Number(result.rows[0]?.n ?? 0);
 }
 

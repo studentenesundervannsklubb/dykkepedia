@@ -16,6 +16,7 @@ import { enrichEntry, getArticles, getEntries, getEntry, getImportedDoc, getMedi
 import { NO_TALK, resolveInNamespace } from "@/lib/content/namespaces";
 import type { ArticleSummary, DiscussionSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
 import { type PageDoc, buildFromDoc, newDoc } from "@/lib/doc/page-doc";
+import { withoutHiddenPictures } from "@/lib/page-pictures";
 import { createdSlug, editedSummaries, latestRevision, savedDiscussions } from "@/lib/revisions";
 import { mainOfTalk, nameKey, splitNamespace, talkSlug } from "@/lib/wiki-namespaces";
 
@@ -45,8 +46,17 @@ function decode(value: string) {
   }
 }
 
-/** A page by requested slug, edits included; `redirect` for other spellings; null when missing. */
+/**
+ * A page by requested slug, edits included; `redirect` for other spellings;
+ * null when missing. Pictures uploaded into it and hidden in /moderering
+ * are left out, for visitors and for the editor alike.
+ */
 export const getLivePage = cache(async (requested: string): Promise<LivePage | { redirect: string } | null> => {
+  const found = await findLivePage(requested);
+  return found && "page" in found ? withoutHiddenPictures(found) : found;
+});
+
+async function findLivePage(requested: string): Promise<LivePage | { redirect: string } | null> {
   const namespaced = splitNamespace(requested);
   // Profiles and project pages are read-only views, not pages (lib/content/archive.ts).
   if (namespaced) return namespaced.ns === "talk" ? getLiveTalk(requested, namespaced.rest) : null;
@@ -63,7 +73,7 @@ export const getLivePage = cache(async (requested: string): Promise<LivePage | {
   if (slug !== decode(requested)) return { redirect: slug };
   const revision = (await latestRevision(slug))!;
   return { page: revision.detail, entry: revision.entry ? enrichEntry(revision.entry) : null, doc: revision.doc, revisionId: revision.id, imported: false };
-});
+}
 
 /** The main page a discussion belongs to, redirects followed; null when there is none (or it is not shown). */
 async function discussedPage(name: string): Promise<LivePage | null> {

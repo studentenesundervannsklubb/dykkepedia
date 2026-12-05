@@ -26,6 +26,7 @@ A check-in is a comment on a dive site or wreck with optional photos (up to 6) a
 - 2026-12-05. Abuse: same origin, honeypot, 6 photos per check-in, 20 per visitor (cookie) per hour, 30 per address per hour, and 300 MB for the whole site per 24 hours so a flood cannot fill Turso's 5 GB free plan. Check-ins only on dive sites and wrecks, checked on the server too.
 - 2026-12-05. Timeline: newest first by year, undated last («Uten dato»). A check-in photo is dated by the camera, else the dive, else the day posted. Old pictures by `taken`, else `uploaded`. Archive pictures come from `content/archive/files.json` (below); without it the page's pictures show undated.
 - 2026-12-05. The upload module is storage-agnostic so the visual editor (item 9) can use it: `lib/upload/` (prepare, send, sanitize) and `components/upload/` (`usePhotoDrafts`, `AddPhotosButton`, `PhotoDraftList`); the caller passes where each photo goes.
+- 2026-12-05. The visual editor now uses it for pictures in a page's text (`docs/visual-editor.md`). The server side of an upload moved to `lib/upload/receive.ts`, shared by both routes, and the hourly and daily limits count check-in photos and page pictures together.
 
 ## How content/archive/files.json is read
 

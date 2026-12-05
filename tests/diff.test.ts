@@ -140,7 +140,7 @@ describe("diffDocs", () => {
     const newer = page([para(text("Sand og stein ned til 35 meter."))]);
     const merged = diffDocs(base, newer).doc;
     expect(marks(merged)).toBeGreaterThan(0);
-    const saved = validateDoc(JSON.parse(JSON.stringify(merged)), { base: newer, resolvePage: () => null, mediaPaths: new Set() });
+    const saved = validateDoc(JSON.parse(JSON.stringify(merged)), { base: newer, resolvePage: () => null, mediaPaths: new Set(), uploads: new Map() });
     expect(JSON.stringify(saved)).not.toMatch(/"diff/);
   });
 });

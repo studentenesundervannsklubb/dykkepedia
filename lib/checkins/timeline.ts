@@ -7,7 +7,7 @@
  */
 import type { ImageInfo } from "@/lib/content/types";
 import { inlineText, type Block, type Inline } from "@/lib/doc/model";
-import { mediaUrl } from "@/lib/media-url";
+import { mediaUrl, pagePictureUrl } from "@/lib/media-url";
 import { osloDay, photoUrl, type PublicComment } from "@/lib/checkins/rules";
 
 export type PictureDateKind = "taken" | "uploaded" | "dived" | "posted";
@@ -78,12 +78,17 @@ function dated(dates: ArchiveDates | null): Pick<TimelinePicture, "date" | "date
   return { date: null, dateKind: null };
 }
 
-type ImageLike = { src?: string; width?: number; height?: number; alt?: string; caption?: Inline[] | null };
+type ImageLike = { src?: string; width?: number; height?: number; alt?: string; caption?: Inline[] | null; upload?: number; credit?: string };
 
-/** The pictures on a page (its main picture first, then the text's), each once, with dates when known. */
+/**
+ * The pictures on a page (its main picture first, then the text's), each
+ * once, with dates when known: an archive picture's by its media path, one
+ * uploaded in the editor by its id (taken, else uploaded).
+ */
 export function pagePictures(
   page: { image: ImageInfo | null; imageCaption: Inline[] | null; blocks: Block[] },
-  datesOf: (path: string) => ArchiveDates | null = () => null
+  datesOf: (path: string) => ArchiveDates | null = () => null,
+  uploadDatesOf: (id: number) => ArchiveDates | null = () => null
 ): TimelinePicture[] {
   const found: ImageLike[] = [];
   if (page.image) found.push({ ...page.image, caption: page.imageCaption });
@@ -94,6 +99,27 @@ export function pagePictures(
   const seen = new Set<string>();
   const pictures: TimelinePicture[] = [];
   for (const image of found) {
+    if (image.upload) {
+      // Uploaded in the editor: our own small copy, shown as it is (as check-in photos).
+      const key = `page:upload:${image.upload}`;
+      if (!image.width || !image.height || seen.has(key)) continue;
+      seen.add(key);
+      const caption = image.caption ? inlineText(image.caption) || null : null;
+      pictures.push({
+        key,
+        src: pagePictureUrl(image.upload, "stor"),
+        thumb: pagePictureUrl(image.upload, "liten"),
+        width: image.width,
+        height: image.height,
+        alt: image.alt || caption || "",
+        caption,
+        credit: image.credit ?? null,
+        ...dated(uploadDatesOf(image.upload)),
+        origin: "page",
+        commentId: null,
+      });
+      continue;
+    }
     const src = mediaUrl(image.src);
     if (!image.src || !src || !image.width || !image.height || seen.has(image.src)) continue;
     seen.add(image.src);

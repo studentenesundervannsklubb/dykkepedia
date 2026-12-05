@@ -1,5 +1,6 @@
 import { ArrowLeft, History, MessageSquarePlus, MessagesSquare, Pencil } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { EntryDetail } from "@/lib/content/types";
 import type { TalkOf } from "@/lib/content/live";
 import { formatDate } from "@/lib/format";
@@ -21,16 +22,16 @@ export function TalkLink({ talk }: { talk: { slug: string; exists: boolean } }) 
   );
 }
 
-/** A discussion: the page discussed, what is written, and the way to add to it. */
-export function TalkView({ page, talk }: { page: EntryDetail; talk: TalkOf }) {
-  const main = talk.main;
-  const title = main?.title ?? page.title.replace(/^Diskusjon:\s*/, "");
-  const href = wikiHref(page.slug);
-  const updated = formatDate(page.updatedAt);
-  const empty = page.blocks.length === 0;
+/** The title of a discussion. */
+export function talkTitle(pageTitle: string, talk: TalkOf) {
+  return talk.main?.title ?? pageTitle.replace(/^Diskusjon:\s*/, "");
+}
 
+/** A discussion's breadcrumb, title and the line on what it is for; shared with the editor. */
+export function TalkHeading({ title, talk, children }: { title: string; talk: TalkOf; children?: ReactNode }) {
+  const main = talk.main;
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
+    <>
       <Breadcrumbs items={main ? [{ href: wikiHref(main.slug), label: main.title }] : [{ href: "/oversikt", label: "Oversikt" }]} />
       <header className="mt-4">
         <h1 className="text-balance font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
@@ -43,6 +44,23 @@ export function TalkView({ page, talk }: { page: EntryDetail; talk: TalkOf }) {
               : "Her diskuteres hva som skal stå i artikkelen."
             : "Fra forrige versjon av Dykkepedia. Siden den handler om, er ikke med i denne versjonen."}
         </p>
+        {children}
+      </header>
+    </>
+  );
+}
+
+/** A discussion: the page discussed, what is written, and the way to add to it. */
+export function TalkView({ page, talk }: { page: EntryDetail; talk: TalkOf }) {
+  const main = talk.main;
+  const title = talkTitle(page.title, talk);
+  const href = wikiHref(page.slug);
+  const updated = formatDate(page.updatedAt);
+  const empty = page.blocks.length === 0;
+
+  return (
+    <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 sm:px-6">
+      <TalkHeading title={title} talk={talk}>
         <p className="mt-4 flex flex-wrap gap-2">
           {main ? (
             <Link href={wikiHref(main.slug)} className={button}>
@@ -59,7 +77,7 @@ export function TalkView({ page, talk }: { page: EntryDetail; talk: TalkOf }) {
             Historikk
           </Link>
         </p>
-      </header>
+      </TalkHeading>
 
       {empty ? (
         <p className="mt-10 rounded-xl border border-dashed border-border px-5 py-6 text-sm leading-6 text-muted-foreground">

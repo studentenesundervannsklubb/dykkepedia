@@ -54,6 +54,14 @@ export type ImageRef = {
   src?: string;
   width?: number;
   height?: number;
+  /**
+   * A picture uploaded in the editor (`page_pictures`, lib/page-pictures.ts),
+   * served from /bilder/side/<id>/…; it has no `src`. Its size and «Foto»
+   * name are filled in from the stored picture when the page is saved.
+   */
+  upload?: number;
+  /** The «Foto» name of an uploaded picture. */
+  credit?: string;
   /** In a comparison: the picture was added to or removed from a gallery. */
   diff?: DiffMark;
 };

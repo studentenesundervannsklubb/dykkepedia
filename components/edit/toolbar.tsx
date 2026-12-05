@@ -2,7 +2,7 @@
 
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { Bold, Film, Heading2, Heading3, Italic, Link2, List, ListOrdered, Quote, Redo2, Undo2 } from "lucide-react";
+import { Bold, Film, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Quote, Redo2, Undo2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import type { PageKind } from "@/lib/content/types";
 import type { LinkKind } from "@/lib/doc/model";
@@ -50,7 +50,8 @@ function readTarget(text: string, titles: Map<string, PageTitle>): { kind: LinkK
   return { kind: "page", href: value, hint: `Ingen side heter «${value}». Lenken blir vanlig tekst når du lagrer.` };
 }
 
-export function Toolbar({ editor, kind, line, titles }: { editor: Editor | null; kind: PageKind; line: boolean; titles: PageTitle[] }) {
+/** `onPicture`: where pictures can be uploaded into the text, opens the upload for the text being written in. */
+export function Toolbar({ editor, kind, line, titles, onPicture, className }: { editor: Editor | null; kind: PageKind; line: boolean; titles: PageTitle[]; onPicture?: () => void; className?: string }) {
   const ids = { input: useId(), list: useId() };
   const [panel, setPanel] = useState<Panel>(null);
   const [value, setValue] = useState("");
@@ -120,8 +121,8 @@ export function Toolbar({ editor, kind, line, titles }: { editor: Editor | null;
   const off = !editor;
 
   return (
-    <div className="sticky top-[var(--header-h)] z-20 -mx-1 rounded-xl border border-border bg-card/95 shadow-sm backdrop-blur">
-      <div className="flex flex-wrap items-center gap-0.5 px-1 py-1" role="toolbar" aria-label="Formatering">
+    <div className={className}>
+      <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto py-1 sm:flex-wrap" role="toolbar" aria-label="Formatering">
         <ToolButton label="Fet (⌘B)" active={state?.bold} disabled={off} onClick={run((e) => e.chain().focus().toggleBold().run())}>
           <Bold className="size-4" aria-hidden />
         </ToolButton>
@@ -153,6 +154,11 @@ export function Toolbar({ editor, kind, line, titles }: { editor: Editor | null;
         <ToolButton label="Video fra YouTube eller Vimeo" active={panel === "video"} disabled={off || line} onClick={() => open("video")}>
           <Film className="size-4" aria-hidden />
         </ToolButton>
+        {onPicture ? (
+          <ToolButton label="Bilde" disabled={off || line} onClick={onPicture}>
+            <ImagePlus className="size-4" aria-hidden />
+          </ToolButton>
+        ) : null}
         <span className="mx-1 h-6 w-px bg-border" aria-hidden />
         <ToolButton label="Angre (⌘Z)" disabled={!state?.undo} onClick={run((e) => e.chain().focus().undo().run())}>
           <Undo2 className="size-4" aria-hidden />
@@ -160,7 +166,7 @@ export function Toolbar({ editor, kind, line, titles }: { editor: Editor | null;
         <ToolButton label="Gjør om (⇧⌘Z)" disabled={!state?.redo} onClick={run((e) => e.chain().focus().redo().run())}>
           <Redo2 className="size-4" aria-hidden />
         </ToolButton>
-        {off ? <span className="ml-2 text-xs text-muted-foreground">Klikk i en tekst for å formatere</span> : null}
+        {off ? <span className="ml-2 whitespace-nowrap text-xs text-muted-foreground">Klikk i en tekst for å formatere</span> : null}
       </div>
 
       {panel ? (
