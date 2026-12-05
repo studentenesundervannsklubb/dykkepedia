@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Navigation, X } from "lucide-react";
 import type { EntrySummary } from "@/lib/content/types";
@@ -7,6 +6,7 @@ import { formatDistanceKm } from "@/lib/geo";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
+import { MediaImage } from "@/components/media-image";
 import { KindBadge, TagBadge } from "@/components/ui";
 
 const WARNING_TAGS = ["diving_banned", "not_diveable", "not_found", "closed"] as const;
@@ -38,7 +38,7 @@ export function EntryPreview({
       <div className="flex gap-3 p-3 sm:block sm:p-0">
         {image ? (
           <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] sm:size-auto sm:w-full sm:rounded-none sm:rounded-t-2xl">
-            <Image src={image} alt={entry.image!.alt || entry.title} fill sizes="(min-width: 640px) 360px, 96px" className="object-cover" />
+            <MediaImage src={image} alt={entry.image!.alt || entry.title} fill sizes="(min-width: 640px) 360px, 96px" className="object-cover" />
           </div>
         ) : null}
         <div className="min-w-0 flex-1 sm:p-4">
