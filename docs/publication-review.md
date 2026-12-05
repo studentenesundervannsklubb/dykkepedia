@@ -8,14 +8,14 @@ separately.
 
 ## Scope and method
 
-- Tree: `feat/structured-editing` at 907e556 and this review's branch on top
-  of it (LICENSE, NOTICE.md, README.md, CONTRIBUTING.md, SECURITY.md,
-  `.env.example`, the tests in finding 2, and this file).
+- Tree: this review's branch (LICENSE, NOTICE.md, README.md,
+  CONTRIBUTING.md, SECURITY.md, `.env.example`, the tests in finding 2, and
+  this file) with `feat/structured-editing` at 4613f35 merged in.
 - History: every ref in the local clone (`develop`, `feat/dive-guide`,
   `feat/structured-editing`, the agents' working branches, and their
-  `origin` and `sus` counterparts). At the last scan these held 174 commits,
-  15 of them merges, and 911 distinct files' contents (63 MB uncompressed).
-- gitleaks 8.30.1: `gitleaks git --redact --log-opts="--all" .` (159
+  `origin` and `sus` counterparts). At the last scan these held 176 commits,
+  16 of them merges, and 912 distinct files' contents (63 MB uncompressed).
+- gitleaks 8.30.1: `gitleaks git --redact --log-opts="--all" .` (160
   commits scanned, every non-merge commit) and `gitleaks dir --redact .`.
 - Scripts over every tracked file and every file content in the history: IPv4
   and IPv6 addresses; e-mail addresses, also written as «[@]» or «(at)»;
@@ -124,11 +124,12 @@ the same files belongs to an organisation: keep.
 ### 4. After the rewrite
 
 - GitHub keeps commits reachable by their ids after a force-push (pull
-  request refs, cached views), and forks keep their own copies. Push the
-  rewritten history into a fresh repository rather than over one that held the
-  old history, or ask GitHub Support to remove cached views and collect
-  garbage, before anything is made public. Check that the old repositories
-  have no forks.
+  request refs, cached views), and forks keep their own copies. Item 22
+  already pushes into a new repository instead of transferring the old one.
+  For that to help, the history pushed there first must already have findings
+  1–3 rewritten along with the authors; rewriting it a second time later would
+  mean a force-push into the repository that is to go public. Check that the
+  old repositories have no forks.
 - Run gitleaks and these scans again on exactly the refs to be pushed. Other
   branches gained commits while this review ran.
 - Every existing clone must be cloned anew, as after the rewrite of

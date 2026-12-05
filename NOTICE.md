@@ -70,10 +70,15 @@ same licence.
 
 The name «Dykkepedia» and the Dykkepedia logo are not covered by the code
 licence or by the content licence. The logo comes from the first version of
-Dykkepedia (2008). These files hold it or are drawn from it:
+Dykkepedia (2008). These files hold it or are drawn from it (`docs/logo.md`
+describes them):
 
-- `public/dykkepedia-*.svg`
-- `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`
+- `public/logo/dykkepedia-*.svg`: every drawing, in both colourings
+- `components/site-logo-markup.ts` and `components/site-logo.css`: the
+  header's drawing and its bubbles (`components/site-logo.tsx`, which puts it
+  in the page, is code)
+- `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`: the tab and
+  home-screen icon
 - `logo.png`
 - `scripts/logo/original/*.png`, and the logo's shapes in `scripts/logo/parts.ts`
   (the build code in `scripts/logo/build.ts` is under the code licence)
