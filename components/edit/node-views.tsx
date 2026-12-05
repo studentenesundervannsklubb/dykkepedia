@@ -132,7 +132,7 @@ export function LockedView({ node, deleteNode, selected, editor }: ReactNodeView
   const address =
     block.type === "youtube" ? `youtu.be/${block.id}` : block.type === "vimeo" ? `vimeo.com/${block.id}` : block.type === "sketchfab" ? `sketchfab.com/models/${block.id}` : null;
   return (
-    <NodeViewWrapper className={cn("not-prose group relative my-5 rounded-xl border border-border bg-card", selected && "ring-2 ring-accent")}>
+    <NodeViewWrapper className={cn("not-prose group relative my-5 rounded-xl border border-border bg-card", selected && editor.isFocused && "ring-2 ring-accent")}>
       <div contentEditable={false} className="flex items-center gap-2 border-b border-border px-2 py-1.5 text-xs text-muted-foreground">
         {editor.isEditable ? (
           <span data-drag-handle draggable className="grid size-7 cursor-grab place-items-center rounded hover:bg-muted active:cursor-grabbing" title="Dra for å flytte" aria-label="Dra for å flytte">
