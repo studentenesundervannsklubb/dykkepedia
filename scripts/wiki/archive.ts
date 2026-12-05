@@ -314,7 +314,7 @@ for (const [slug, person] of [...people.entries()].sort(([a], [b]) => a.localeCo
   const record: PersonRecord = {
     name: person.name,
     edits: person.edits
-      .sort((a, b) => b.revid - a.revid)
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp) || b.revid - a.revid)
       .map((edit): EditRow => {
         const comment = cleanComment(edit.comment);
         return comment ? [pageRef(edit.page, edit.ns), day(edit.timestamp), comment] : [pageRef(edit.page, edit.ns), day(edit.timestamp)];
