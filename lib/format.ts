@@ -29,3 +29,16 @@ export function formatDate(iso: string | null | undefined) {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
 }
+
+/** What to call a path on this site: a wiki page by its name, the front page "Kartet", anything else by its path. */
+export function formatPagePath(path: string): string {
+  let decoded = path;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    // Keep it as given.
+  }
+  if (decoded === "/") return "Kartet";
+  const wiki = /^\/wiki\/([^/?#]+)$/.exec(decoded);
+  return wiki ? wiki[1].replaceAll("_", " ") : decoded;
+}
