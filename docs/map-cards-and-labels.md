@@ -23,7 +23,7 @@ Owner, 2026-12-05: "map tooltip hover should appear near hovered point. names sh
 
 ## Discoveries
 
-- A name with a character outside the hosted ranges, drawn anyway, costs only that name: MapLibre asks for the missing range (404 for `/glyphs/noto-sans-bold/1024-1279.pbf`, logged as a console error) and draws the rest of the map. Hence `mapLabel`.
+- A name with a character outside the hosted ranges, drawn anyway (tried with «Мурманск»), does not break the map: MapLibre 6 asks for the missing range (404 for `/glyphs/noto-sans-bold/1024-1279.pbf`, a console error), warns "Unable to load glyph range 4, 1024-1279. Rendering codepoint U+041C locally instead", and draws those letters in a system font. `mapLabel` leaves such a name out instead, to keep the console clean and the names in one font; if names in other scripts appear, host their ranges or drop that filter.
 - A pointer moving from the canvas onto the card sends the card its pointer events before the map hears its mouse leave, so the card's keep-alive is a flag the hide timer checks, not a cancelled timer.
 - In development the map is on `window.__dykkepediaMap`, for checks in a headless browser (`queryRenderedFeatures`); production builds leave it out.
 
