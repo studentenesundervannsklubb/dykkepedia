@@ -17,6 +17,8 @@
   --border: 0.9 0.012 235;
   --ring: 0.56 0.1 205;
   --link: 0.45 0.12 245;
+  /* The title band at the top of a page: a pale sea tint, under the navy header. */
+  --band: 0.95 0.018 225;
 
   --warn: 0.72 0.15 75;
   --warn-soft: 0.97 0.04 85;
@@ -121,11 +123,126 @@ html {
 }
 
 /* Hide scrollbars on horizontal chip rows while keeping them scrollable. */
-.no-scrollbar {
+.no-scrollbar,
+.scroll-x,
+.scroll-y {
   scrollbar-width: none;
 }
-.no-scrollbar::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar,
+.scroll-x::-webkit-scrollbar,
+.scroll-y::-webkit-scrollbar {
   display: none;
+}
+
+/* Title band ------------------------------------------------------------------ */
+/* The top of every page: the title on a pale sea tint, with depth contours (public/dybdekurver.svg) fading in from the right. */
+
+.title-band {
+  position: relative;
+  isolation: isolate;
+  background-color: oklch(var(--band));
+  border-bottom: 1px solid oklch(var(--border));
+}
+.title-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/dybdekurver.svg") right -4rem center / auto 135% no-repeat;
+  opacity: 0.2;
+  -webkit-mask-image: linear-gradient(to right, transparent 15%, #000 75%);
+  mask-image: linear-gradient(to right, transparent 15%, #000 75%);
+}
+@media (max-width: 639px) {
+  .title-band::before {
+    background-size: auto 115%;
+    background-position: right -9rem top -2rem;
+    opacity: 0.14;
+  }
+  /* Long compound names («Kompressibilitetsfaktor») break with a hyphen rather than widen the page. */
+  .title-band h1 {
+    hyphens: auto;
+  }
+}
+
+/* Scroll boxes ------------------------------------------------------------------ */
+/* Wide tables and the like scroll sideways inside the page, without a scrollbar:
+   the edge that has more fades out. Where scroll-driven animations are missing
+   (Firefox), shadows on the edge say the same. */
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes fade-start {
+  0% {
+    --fade-start: 0px;
+  }
+  10%,
+  100% {
+    --fade-start: 2.5rem;
+  }
+}
+@keyframes fade-end {
+  0%,
+  90% {
+    --fade-end: 2.5rem;
+  }
+  100% {
+    --fade-end: 0px;
+  }
+}
+
+.scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.scroll-y {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.scroll-x:focus-visible,
+.scroll-y:focus-visible {
+  outline-offset: -2px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-x {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: fade-start linear both, fade-end linear both;
+    animation-timeline: scroll(self inline);
+  }
+  .scroll-y {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: fade-start linear both, fade-end linear both;
+    animation-timeline: scroll(self block);
+  }
+  /* The mask would also hide the focus ring. */
+  .scroll-x:focus-visible,
+  .scroll-y:focus-visible {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .scroll-x {
+    background:
+      linear-gradient(to right, oklch(var(--card)) 30%, oklch(var(--card) / 0)) left center / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, oklch(var(--card)) 30%, oklch(var(--card) / 0)) right center / 2.5rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, oklch(var(--ink) / 0.16), transparent) left center / 0.875rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, oklch(var(--ink) / 0.16), transparent) right center / 0.875rem 100% no-repeat scroll,
+      oklch(var(--card));
+  }
 }
 
 /* Formulas from the archive are MathML, typeset by the browser. */

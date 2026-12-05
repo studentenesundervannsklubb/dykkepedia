@@ -19,6 +19,7 @@ const config: Config = {
         accent: { DEFAULT: token("accent"), foreground: token("accent-foreground") },
         card: { DEFAULT: token("card"), foreground: token("foreground") },
         link: token("link"),
+        band: token("band"),
         warn: { DEFAULT: token("warn"), soft: token("warn-soft"), ink: token("warn-ink") },
         danger: { DEFAULT: token("danger"), soft: token("danger-soft"), ink: token("danger-ink") },
         kind: {
