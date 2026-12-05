@@ -34,7 +34,7 @@ import { SiteMap } from "@/components/map/site-map";
 import { Comments } from "@/components/community/comments";
 import { VoteButtons } from "@/components/community/vote-buttons";
 import type { MapPoint } from "@/components/map/gl";
-import { Changelog } from "@/components/detail/changelog";
+import { Changelog, HistoryLink } from "@/components/detail/changelog";
 import { BeforeValue, ChangedFacts } from "@/components/detail/diff-parts";
 import type { FieldChange } from "@/lib/doc/diff";
 import { TAG_LABEL } from "@/lib/labels";
@@ -98,6 +98,7 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
               <Pencil className="size-4" aria-hidden />
               Rediger
             </Link>
+            {versions && versions.length > 0 ? <HistoryLink slug={page.slug} count={versions.length} /> : null}
           </>
         )
       }

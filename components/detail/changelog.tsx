@@ -4,6 +4,27 @@ import { OldWikiBadge, SizeChange, Who } from "@/components/history/version-part
 import { type Version, formatWhen, versionHref, wikiHref } from "@/lib/version";
 
 /**
+ * At the top of a page, beside Diskusjon and Rediger: the way to its history, with how many versions there are
+ * (owner, 2026-12-05: pages should show their history; the changelog below sits at the foot of the page, folded).
+ */
+export function HistoryLink({ slug, count }: { slug: string; count: number }) {
+  return (
+    <Link
+      href={`${wikiHref(slug)}/historikk`}
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-ink no-underline hover:bg-muted"
+      title="Alle versjoner av siden, hvem som endret og når"
+    >
+      <History className="size-4" aria-hidden />
+      Historikk
+      <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold tabular text-muted-foreground">
+        {count}
+        <span className="sr-only"> {count === 1 ? "versjon" : "versjoner"}</span>
+      </span>
+    </Link>
+  );
+}
+
+/**
  * A page's changes, newest first, folded: the closed line says how many and
  * the latest; open, every version on this site and the old wiki, each
  * linking to what it changed.

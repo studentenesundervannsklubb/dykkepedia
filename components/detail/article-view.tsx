@@ -9,6 +9,7 @@ import { ChangedFacts } from "@/components/detail/diff-parts";
 import type { FieldChange } from "@/lib/doc/diff";
 import type { Version } from "@/lib/version";
 import { TalkLink } from "@/components/detail/talk-view";
+import { HistoryLink } from "@/components/detail/changelog";
 
 type Props = {
   page: EntryDetail;
@@ -45,6 +46,7 @@ export function ArticleView({ page, summary, preview = false, changes, versions,
               <Pencil className="size-4" aria-hidden />
               Rediger
             </Link>
+            {versions && versions.length > 0 ? <HistoryLink slug={page.slug} count={versions.length} /> : null}
           </>
         )
       }
