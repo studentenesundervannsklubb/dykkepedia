@@ -72,11 +72,16 @@ const PICTURE = /\.(jpe?g|png|gif|webp)$/i;
 
 /**
  * A place's pictures for its timeline: those on the page (dated from the
- * file records), then the old wiki's pictures that belong to the place for
- * another reason and are not on the page.
+ * file records, or for pictures uploaded in the editor from `uploadDates`),
+ * then the old wiki's pictures that belong to the place for another reason
+ * and are not on the page.
  */
-export function placePictures(page: Pick<EntryDetail, "slug" | "image" | "imageCaption" | "blocks">, files: Map<string, ArchiveFile> = getArchiveFiles()): TimelinePicture[] {
-  const own = pagePictures(page, (mediaPath) => files.get(mediaPath) ?? null);
+export function placePictures(
+  page: Pick<EntryDetail, "slug" | "image" | "imageCaption" | "blocks">,
+  files: Map<string, ArchiveFile> = getArchiveFiles(),
+  uploadDates: ReadonlyMap<number, ArchiveDates> = new Map()
+): TimelinePicture[] {
+  const own = pagePictures(page, (mediaPath) => files.get(mediaPath) ?? null, (id) => uploadDates.get(id) ?? null);
   const onPage = new Set(own.map((picture) => picture.key.slice("page:".length)));
   const extra: ArchivePicture[] = [];
   for (const [mediaPath, file] of files) {

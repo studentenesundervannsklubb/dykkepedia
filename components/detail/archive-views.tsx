@@ -3,7 +3,6 @@
  * contributor's profile (/wiki/Bruker:Name) and the project pages shown
  * (/wiki/Dykkepedia:Om and three more). Server components.
  */
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ImageInfo } from "@/lib/content/types";
@@ -17,6 +16,7 @@ import { mediaKey } from "@/lib/utils";
 import { wikiHref } from "@/lib/wiki-namespaces";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
 import { Breadcrumbs, HeroImage } from "@/components/detail/parts";
+import { MediaImage } from "@/components/media-image";
 
 const day = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const formatDay = (value: string) => day.format(new Date(`${value}T12:00:00Z`));
@@ -70,7 +70,7 @@ function WholeImage({ image }: { image: ImageInfo }) {
   if (!src) return null;
   return (
     <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="mt-6 block w-fit max-w-full">
-      <Image src={src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 448px, 100vw" className="h-auto w-full max-w-md" />
+      <MediaImage src={src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 448px, 100vw" className="h-auto w-full max-w-md" />
     </a>
   );
 }

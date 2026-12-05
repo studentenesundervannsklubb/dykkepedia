@@ -9,9 +9,9 @@
  *   section:<key>   a section's text
  *   imageCaption    the picture's caption
  *   parking, notes  formatted facts
- *   fact:<id>       the value of a row under "Andre fakta"
+ *   fact:<id>       the value of a fact row ("k:<key>" for a stored row, "n:…" for a new one)
  *
- * A fact the form does not show for a kind keeps its stored value, because
+ * A fact the editor does not show for a kind keeps its stored value, because
  * `json` falls back to the value the page was opened with.
  */
 import type { JSONContent } from "@tiptap/core";
@@ -26,7 +26,7 @@ export type FactRow = { id: string; key: string; label: string };
 export type Draft = {
   lat: number | null;
   lon: number | null;
-  /** The picture can be kept or removed; there is no upload. */
+  /** The main picture can be kept or removed, not swapped. */
   keepImage: boolean;
   level: LevelInfo | null;
   depth: DepthRange | null;
@@ -46,8 +46,9 @@ export function startEditing(doc: PageDoc): { draft: Draft; initial: Map<string,
   const initial = new Map<string, JSONContent>();
   for (const section of doc.sections) initial.set(`section:${section.key}`, blocksToTiptap(section.blocks, doc.notes));
   for (const key of ["imageCaption", "parking", "notes"] as const) initial.set(key, inlineDoc(f[key], doc.notes));
-  const facts = f.facts.map((fact, index): FactRow => {
-    const id = `f${index}`;
+  const seen = new Map<string, number>();
+  const facts = f.facts.map((fact): FactRow => {
+    const id = factRowId(fact.key, seen);
     initial.set(`fact:${id}`, inlineDoc(fact.value, doc.notes));
     return { id, key: fact.key, label: fact.label };
   });
@@ -105,6 +106,25 @@ export function finishEditing(base: PageDoc, draft: Draft, json: (key: string) =
     return { key: def.key, blocks: content ? tiptapToBlocks(content, notes) : [] };
   });
   return { v: DOC_VERSION, kind: base.kind, title: base.title, fields, sections, notes: notes.notes };
+}
+
+/**
+ * A stored fact row's id: its key, plus a count when a key repeats. The
+ * same document gives the same ids on the server and in every browser, and
+ * an id does not change when rows before it are added or removed, so a
+ * shared editing session (docs/collaboration-plan.md, Phase 3) can address
+ * a row by it. Rows added while editing get `newFactRowId()`.
+ */
+function factRowId(key: string, seen: Map<string, number>): string {
+  const count = seen.get(key) ?? 0;
+  seen.set(key, count + 1);
+  return count === 0 ? `k:${key}` : `k:${key}#${count + 1}`;
+}
+
+/** An id for a row added while editing, unlike any stored row's. */
+export function newFactRowId(): string {
+  const random = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+  return `n:${random}`;
 }
 
 /*

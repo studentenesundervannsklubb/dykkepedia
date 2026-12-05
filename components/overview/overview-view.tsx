@@ -1,18 +1,19 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { SlidersHorizontal, ThumbsUp } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";
-import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
+import { MessagesSquare, SlidersHorizontal, ThumbsUp } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ArticleSummary, DiscussionSummary, EntryKind, EntrySummary, PageKind } from "@/lib/content/types";
+import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, filtersFromParams, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
 import { formatDate } from "@/lib/format";
 import { formatDistanceKm, haversineKm } from "@/lib/geo";
 import { mediaUrl } from "@/lib/media-url";
 import { ARTICLE_THEMES, COUNTY_ORDER, TAG_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { wikiHref } from "@/lib/wiki-namespaces";
 import { EntryMeta } from "@/components/entry-meta";
 import { DetailedFilters, KindChips, SearchField } from "@/components/filter-controls";
+import { MediaImage } from "@/components/media-image";
 import { KindBadge, KindIcon, TagBadge } from "@/components/ui";
 import { useUrlFilters } from "@/components/use-url-filters";
 
@@ -56,8 +57,34 @@ function matchesArticle(article: ArticleSummary, filters: Filters) {
   return true;
 }
 
-export function OverviewView({ entries, articles }: { entries: EntrySummary[]; articles: ArticleSummary[] }) {
-  const { filters, setFilters, setParam, params } = useUrlFilters();
+type Url = Omit<ReturnType<typeof useUrlFilters>, "params"> & { params: Pick<URLSearchParams, "get"> };
+type Props = { entries: EntrySummary[]; articles: ArticleSummary[]; discussions: DiscussionSummary[] };
+
+function matchesDiscussion(discussion: DiscussionSummary, q: string) {
+  if (!q) return true;
+  const haystack = normalize(`${discussion.title} ${discussion.excerpt ?? ""}`);
+  return normalize(q).split(/\s+/).every((word) => haystack.includes(word));
+}
+
+export function OverviewView(props: Props) {
+  return <Overview {...props} url={useUrlFilters()} />;
+}
+
+const NO_PARAMS = new URLSearchParams();
+const DEFAULT_URL: Url = { filters: filtersFromParams(NO_PARAMS), setFilters: () => undefined, setParam: () => undefined, params: NO_PARAMS };
+
+/**
+ * The list as it is without parameters, rendered into the page's HTML so it
+ * shows before scripts have run. The page has to wait for scripts to read the
+ * address (useSearchParams), so this is the Suspense fallback; the
+ * interactive view replaces it on load.
+ */
+export function OverviewDefault(props: Props) {
+  return <Overview {...props} url={DEFAULT_URL} />;
+}
+
+function Overview({ entries, articles, discussions, url }: Props & { url: Url }) {
+  const { filters, setFilters, setParam, params } = url;
   const sortParam = params.get("sort");
   const sort: SortKey = SORTS.some((item) => item.value === sortParam) ? (sortParam as SortKey) : "fylke";
   const [position, setPosition] = useState<[number, number] | null>(null);
@@ -80,10 +107,15 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
   const counts = useMemo(() => {
     const result = {} as Record<OverviewTab, number>;
     for (const tab of OVERVIEW_TABS) {
-      result[tab.id] = tab.id === "kunnskap" ? articles.filter((article) => matchesArticle(article, filters)).length : entries.filter((entry) => matchesFilters(entry, tabFilters(filters, tab.kinds))).length;
+      result[tab.id] =
+        tab.id === "kunnskap"
+          ? articles.filter((article) => matchesArticle(article, filters)).length
+          : tab.id === "diskusjoner"
+            ? discussions.filter((discussion) => matchesDiscussion(discussion, filters.q)).length
+            : entries.filter((entry) => matchesFilters(entry, tabFilters(filters, tab.kinds))).length;
     }
     return result;
-  }, [entries, articles, filters]);
+  }, [entries, articles, discussions, filters]);
 
   // Without ?vis=, open the tab the link was most likely about.
   const visParam = params.get("vis");
@@ -93,6 +125,12 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
       ? tabForKind(filters.kinds[0])
       : (OVERVIEW_TABS.find((item) => counts[item.id] > 0)?.id ?? "steder");
   const tabDef = OVERVIEW_TABS.find((item) => item.id === tab)!;
+
+  // On narrow phones the tab row scrolls; keep the open tab in view.
+  const tabRow = useRef<HTMLElement>(null);
+  useEffect(() => {
+    tabRow.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab]);
 
   useEffect(() => {
     if (sort !== "avstand" || position) return;
@@ -140,7 +178,7 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
         <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">Oversikt</h1>
       </header>
 
-      <nav aria-label="Visning" className="no-scrollbar -mx-4 mt-6 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
+      <nav ref={tabRow} aria-label="Visning" className="no-scrollbar -mx-4 mt-6 flex gap-0.5 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:gap-1 sm:px-0">
         {OVERVIEW_TABS.map((item) => (
           <button
             key={item.id}
@@ -148,7 +186,7 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
             aria-current={item.id === tab ? "page" : undefined}
             onClick={() => setParam("vis", item.id)}
             className={cn(
-              "-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition-colors",
+              "-mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-2.5 text-sm font-semibold transition-colors sm:px-3",
               item.id === tab ? "border-accent text-ink" : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
@@ -161,6 +199,8 @@ export function OverviewView({ entries, articles }: { entries: EntrySummary[]; a
 
       {tab === "kunnskap" ? (
         <Articles articles={articles} filters={filters} onChange={setFilters} />
+      ) : tab === "diskusjoner" ? (
+        <Discussions discussions={discussions} filters={filters} onChange={setFilters} />
       ) : (
         <div className="mt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
           <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
@@ -240,7 +280,7 @@ function EntryRow({ entry, position, recommended }: { entry: EntrySummary; posit
     <li className="border-b border-border/70">
       <Link href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
         <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-          {src ? <Image src={src} alt="" fill sizes="64px" className="object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
+          {src ? <MediaImage src={src} alt="" width={64} height={64} className="size-full object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-3">
@@ -325,7 +365,7 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
                   <Link href={`/wiki/${encodeURIComponent(article.slug)}`} className="group flex h-full gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30">
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
                       {article.image ? (
-                        <Image src={mediaUrl(article.image.src)!} alt="" fill sizes="56px" className="object-cover" />
+                        <MediaImage src={mediaUrl(article.image.src)!} alt="" width={56} height={56} className="size-full object-cover" />
                       ) : (
                         <KindIcon kind="article" className="absolute inset-0 m-auto" />
                       )}
@@ -341,6 +381,49 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
           </section>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** «Diskusjon om …»: the discussed page, by what it is. */
+const DISCUSSION_ABOUT: Record<PageKind, string> = {
+  dive_site: "Diskusjon om dykkestedet",
+  wreck: "Diskusjon om vraket",
+  club: "Diskusjon om klubben",
+  shop: "Diskusjon om butikken",
+  article: "Diskusjon om artikkelen",
+};
+
+/** Discussion pages, newest first (getLiveDiscussions), searchable by title and opening text. */
+function Discussions({ discussions, filters, onChange }: { discussions: DiscussionSummary[]; filters: Filters; onChange: (filters: Filters) => void }) {
+  const matching = discussions.filter((discussion) => matchesDiscussion(discussion, filters.q));
+  return (
+    <div className="mt-6 max-w-3xl">
+      <SearchField value={filters.q} onChange={(q) => onChange({ ...filters, q })} placeholder="Søk i diskusjoner …" className="w-full sm:max-w-sm" />
+      {matching.length === 0 ? (
+        <p className="mt-6 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Ingen diskusjoner passer søket.</p>
+      ) : (
+        <ul className="mt-4">
+          {matching.map((discussion) => {
+            const updated = formatDate(discussion.updatedAt);
+            return (
+              <li key={discussion.slug} className="border-b border-border/70">
+                <Link href={wikiHref(discussion.slug)} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                    <MessagesSquare className="size-5" aria-hidden />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-ink group-hover:underline">{discussion.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{discussion.about ? DISCUSSION_ABOUT[discussion.about] : "Diskusjon"}</p>
+                    {discussion.excerpt ? <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-foreground/85">{discussion.excerpt}</p> : null}
+                    {updated ? <p className="mt-1 text-xs text-muted-foreground">Sist oppdatert {updated}</p> : null}
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

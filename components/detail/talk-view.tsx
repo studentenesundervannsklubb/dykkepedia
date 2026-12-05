@@ -1,5 +1,6 @@
 import { ArrowLeft, History, MessageSquarePlus, MessagesSquare, Pencil } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { EntryDetail } from "@/lib/content/types";
 import type { TalkOf } from "@/lib/content/live";
 import { formatDate } from "@/lib/format";
@@ -21,47 +22,62 @@ export function TalkLink({ talk }: { talk: { slug: string; exists: boolean } }) 
   );
 }
 
+/** The title of a discussion. */
+export function talkTitle(pageTitle: string, talk: TalkOf) {
+  return talk.main?.title ?? pageTitle.replace(/^Diskusjon:\s*/, "");
+}
+
+/** A discussion's title band: breadcrumb, title and the line on what it is for; shared with the editor. Full width, so its caller is too. */
+export function TalkHeading({ title, talk, children }: { title: string; talk: TalkOf; children?: ReactNode }) {
+  const main = talk.main;
+  return (
+    <header className="title-band">
+      <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+        <Breadcrumbs items={main ? [{ href: wikiHref(main.slug), label: main.title }] : [{ href: "/oversikt", label: "Oversikt" }]} />
+        <h1 className="mt-4 text-balance break-words font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          <span className="text-muted-foreground">Diskusjon:</span> {title}
+        </h1>
+        <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">
+          {main
+            ? main.place
+              ? "Her diskuteres hva som skal stå på siden. Erfaringer fra dykk på stedet hører hjemme i kommentarene på siden."
+              : "Her diskuteres hva som skal stå i artikkelen."
+            : "Fra forrige versjon av Dykkepedia. Siden den handler om, er ikke med i denne versjonen."}
+        </p>
+        {children}
+      </div>
+    </header>
+  );
+}
+
 /** A discussion: the page discussed, what is written, and the way to add to it. */
 export function TalkView({ page, talk }: { page: EntryDetail; talk: TalkOf }) {
   const main = talk.main;
-  const title = main?.title ?? page.title.replace(/^Diskusjon:\s*/, "");
+  const title = talkTitle(page.title, talk);
   const href = wikiHref(page.slug);
   const updated = formatDate(page.updatedAt);
   const empty = page.blocks.length === 0;
 
   return (
     <article className="w-full pb-16">
-      <header className="title-band">
-        <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
-          <Breadcrumbs items={main ? [{ href: wikiHref(main.slug), label: main.title }] : [{ href: "/oversikt", label: "Oversikt" }]} />
-          <h1 className="mt-4 text-balance break-words font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            <span className="text-muted-foreground">Diskusjon:</span> {title}
-          </h1>
-          <p className="mt-2 max-w-prose text-sm leading-6 text-muted-foreground">
-            {main
-              ? main.place
-                ? "Her diskuteres hva som skal stå på siden. Erfaringer fra dykk på stedet hører hjemme i kommentarene på siden."
-                : "Her diskuteres hva som skal stå i artikkelen."
-              : "Fra forrige versjon av Dykkepedia. Siden den handler om, er ikke med i denne versjonen."}
-          </p>
-          <p className="mt-5 flex flex-wrap gap-2">
-            {main ? (
-              <Link href={wikiHref(main.slug)} className={button}>
-                <ArrowLeft className="size-4" aria-hidden />
-                Til siden
-              </Link>
-            ) : null}
-            <Link href={`${href}/rediger`} className={button}>
-              <Pencil className="size-4" aria-hidden />
-              Rediger
+      <TalkHeading title={title} talk={talk}>
+        <p className="mt-5 flex flex-wrap gap-2">
+          {main ? (
+            <Link href={wikiHref(main.slug)} className={button}>
+              <ArrowLeft className="size-4" aria-hidden />
+              Til siden
             </Link>
-            <Link href={`${href}/historikk`} className={button}>
-              <History className="size-4" aria-hidden />
-              Historikk
-            </Link>
-          </p>
-        </div>
-      </header>
+          ) : null}
+          <Link href={`${href}/rediger`} className={button}>
+            <Pencil className="size-4" aria-hidden />
+            Rediger
+          </Link>
+          <Link href={`${href}/historikk`} className={button}>
+            <History className="size-4" aria-hidden />
+            Historikk
+          </Link>
+        </p>
+      </TalkHeading>
 
       <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
         {empty ? (

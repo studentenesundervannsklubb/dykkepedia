@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Sans } from "next/font/google";
+import { FeedbackButton } from "@/components/feedback-link";
 import { Lightbox } from "@/components/lightbox";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         {children}
         <Lightbox />
+        <FeedbackButton />
       </body>
     </html>
   );

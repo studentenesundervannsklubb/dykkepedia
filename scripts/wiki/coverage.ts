@@ -588,7 +588,7 @@ if (import.meta.main) {
     }
   }
   const missingFiles = new Set<string>();
-  const mediaNames = new Set((db.query("select filename_norm as norm from media_files").all() as Array<{ norm: string }>).map((row) => row.norm));
+  const mediaNames = new Set((db.query("select filename_norm as norm from media_files where path like 'images/%'").all() as Array<{ norm: string }>).map((row) => row.norm));
   // What each infobox template showed: the parameters its own wikitext uses.
   const infoboxParams: InfoboxParams = new Map();
   for (const row of db.query("select title, raw_text as raw from pages where namespace = 10 and lower(title) like 'mal:info%'").all() as Array<{ title: string; raw: string }>) {

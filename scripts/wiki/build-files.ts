@@ -57,7 +57,7 @@ const docs = readJson<Record<string, DocRecord>>(path.join(ROOT, "content", "doc
 const redirects = readJson<Record<string, string>>(path.join(ROOT, "content", "redirects.json"));
 const images = readJson<ImageInfo[]>(path.join(WIKI, "images.json"));
 const db = new Database(DB_PATH, { readonly: true });
-const stored = db.query("select path from media_files order by path").all() as Array<{ path: string }>;
+const stored = db.query("select path from media_files where path like 'images/%' order by path").all() as Array<{ path: string }>;
 
 const revisions: Revision[] = [];
 for (const line of fs.readFileSync(path.join(WIKI, "revisions.jsonl"), "utf8").split("\n")) if (line.trim()) revisions.push(JSON.parse(line) as Revision);

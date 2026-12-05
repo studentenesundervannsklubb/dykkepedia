@@ -24,12 +24,14 @@ export type Registry = {
   /** An editor got focus: the toolbar works on it. */
   focus: (id: string, editor: Editor) => void;
   /** Something changed in an editor. */
-  change: () => void;
+  change: (id: string) => void;
 };
 
 /**
- * One rich-text box: a section of the page ("section"), or one formatted
- * fact such as Parkering ("line": one paragraph, no lists or headings).
+ * One rich-text box, styled as the text it edits so the page keeps its
+ * look: a section of the page ("section"), or one formatted fact such as
+ * Parkering ("line": one paragraph, no lists or headings). The caller draws
+ * the frame that marks it as editable.
  */
 export function TextEditor({
   id,
@@ -65,7 +67,7 @@ export function TextEditor({
       attributes: {
         class: cn(
           "tiptap prose prose-slate max-w-none focus:outline-none prose-headings:text-ink prose-p:leading-7",
-          variant === "section" ? "min-h-[5.5rem] px-4 py-3" : "px-3 py-2 prose-p:my-0 [&_p]:leading-6",
+          variant === "section" ? "min-h-[3.25rem] px-3 py-2" : "px-2 py-1 prose-p:my-0 [&_p]:leading-6",
           className
         ),
         "aria-label": label,
@@ -76,7 +78,7 @@ export function TextEditor({
     onCreate: ({ editor: created }) => callbacks.current.register(id, created),
     onDestroy: () => callbacks.current.register(id, null),
     onFocus: ({ editor: focused }) => callbacks.current.focus(id, focused),
-    onUpdate: () => callbacks.current.change(),
+    onUpdate: () => callbacks.current.change(id),
   });
 
   return <EditorContent editor={editor} />;

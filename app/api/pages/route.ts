@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   let doc;
   try {
-    doc = validateDoc(body.doc, { base: newDoc(kind, title), resolvePage: await pageResolver(body.doc), mediaPaths: getMediaPaths() });
+    doc = validateDoc(body.doc, { base: newDoc(kind, title), resolvePage: await pageResolver(body.doc), mediaPaths: getMediaPaths(), uploads: new Map() });
   } catch (error) {
     if (error instanceof InvalidDoc) return fail(400, error.message);
     throw error;

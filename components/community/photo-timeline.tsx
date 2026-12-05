@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { MediaImage } from "@/components/media-image";
 import { describeDate, timelineGroups, type TimelinePicture } from "@/lib/checkins/timeline";
 
 const FIRST = 9;
@@ -68,7 +69,7 @@ function TimelineItem({ picture }: { picture: TimelinePicture }) {
         {own ? (
           <Image src={picture.thumb!} alt={picture.alt} fill unoptimized className="object-cover" />
         ) : (
-          <Image src={picture.src} alt={picture.alt} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover" />
+          <MediaImage src={picture.src} alt={picture.alt} fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover" />
         )}
       </a>
       <figcaption className="mt-1.5 text-xs leading-5 text-muted-foreground">

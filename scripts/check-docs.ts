@@ -247,7 +247,7 @@ for (const slug of slugs) {
   const fromForm = finishEditing(stored, draft, (key) => initial.get(key));
   if (!same(fromForm, sent)) note(slug, "the editor's form changes the page when nothing was edited");
   try {
-    const saved = validateDoc(JSON.parse(JSON.stringify(sent)), { base: stored, resolvePage, mediaPaths });
+    const saved = validateDoc(JSON.parse(JSON.stringify(sent)), { base: stored, resolvePage, mediaPaths, uploads: new Map() });
     if (same(saved, sent)) unchangedSaves += 1;
     else {
       const parts = (["fields", "sections", "notes", "title", "kind"] as const).filter((key) => !same(saved[key], sent[key]));

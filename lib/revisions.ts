@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { lookupKey } from "@/lib/content/load";
 import type { ArticleSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
 import { type BuiltPage, type PageDoc, buildFromDoc, docFromDetail, isPageDoc } from "@/lib/doc/page-doc";
+import { claimPictures } from "@/lib/page-pictures";
 import { PREFIX, isTalkSlug } from "@/lib/wiki-namespaces";
 
 export { writingAvailable as editingAvailable } from "@/lib/db";
@@ -74,7 +75,7 @@ export async function latestRevision(slug: string): Promise<LatestRevision | nul
   };
 }
 
-/** Discussions are saved as pages too (`Diskusjon:<slug>`); they are never listed, searched or mapped. */
+/** Discussions are saved as pages too (`Diskusjon:<slug>`); they are kept off the map, the place and article lists and the search (their own tab on /oversikt reads `savedDiscussions`). */
 const NOT_TALK = `slug not like '${PREFIX.talk}%'`;
 
 /** The newest summary of every page saved here, for the map and the lists. Discussions are left out. */
@@ -89,6 +90,14 @@ export async function editedSummaries(): Promise<Map<string, { entry: EntrySumma
       },
     ])
   );
+}
+
+/** The newest version of every discussion saved here, as a document. Discussions store no summary, so the list builds one from this. */
+export async function savedDiscussions(): Promise<Array<{ slug: string; doc: PageDoc; createdAt: string }>> {
+  const result = await (await db()).execute(
+    `select slug, raw_text, detail_json, created_at from revisions where id in (select max(id) from revisions where slug like '${PREFIX.talk}%' group by slug)`
+  );
+  return result.rows.map((row) => ({ slug: String(row.slug), doc: rowDoc(String(row.raw_text), String(row.detail_json)), createdAt: String(row.created_at) }));
 }
 
 export async function listRevisions(slug: string): Promise<Revision[]> {
@@ -177,8 +186,11 @@ export async function saveRevision(input: {
         createdAt,
       ],
     });
+    const id = Number(inserted.lastInsertRowid);
+    // Pictures uploaded into the page are kept from now on (PicturesNotFound if one is gone).
+    await claimPictures(tx, id, input.slug, input.doc);
     await tx.commit();
-    return { id: Number(inserted.lastInsertRowid), built };
+    return { id, built };
   } catch (error) {
     await tx.rollback().catch(() => undefined);
     throw error;

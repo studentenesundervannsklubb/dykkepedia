@@ -10,18 +10,9 @@ import { InlineContent } from "@/components/wiki-content";
 import { inlineText } from "@/lib/doc/model";
 import { formatDate, formatLocalDateTime } from "@/lib/format";
 import { SITE_LICENCE } from "@/lib/licence";
+import { mediaPathOf } from "@/lib/media-url";
 
 type Item = { src: string; width: number; height: number; alt: string; caption: string; thumb: string; unoptimized: boolean };
-
-/** The stored path of a picture served from /media ("images/a/a2/Kongstind.jpg"), or null. */
-function mediaPath(src: string): string | null {
-  if (!src.startsWith("/media/images/")) return null;
-  try {
-    return src.slice("/media/".length).split("/").map(decodeURIComponent).join("/");
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Pictures in a page, in reading order: links marked `data-lightbox` around
@@ -68,7 +59,7 @@ export function Lightbox() {
 
   /** A picture's facts, asked for once per picture and kept while the page is open. */
   const loadFacts = useCallback((src: string) => {
-    const path = mediaPath(src);
+    const path = mediaPathOf(src);
     if (!path) return Promise.resolve(null);
     let pending = factsCache.current.get(path);
     if (!pending) {
@@ -205,7 +196,7 @@ export function Lightbox() {
               sizes="100vw"
               unoptimized={item.unoptimized}
               data-backdrop
-              fallbackToOriginal
+              fallbackToFile
               onLoad={() => setLoaded(true)}
               className={`object-contain transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
             />

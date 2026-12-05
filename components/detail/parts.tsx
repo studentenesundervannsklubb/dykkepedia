@@ -28,6 +28,41 @@ export function Breadcrumbs({ items }: { items: Array<{ href: string; label: str
   );
 }
 
+/**
+ * The title band at the top of a page (`.title-band`, app/globals.css): the
+ * breadcrumbs, the page's picture and the title. A wide picture goes across
+ * the band above the title; a framed one stands beside the title on wide
+ * screens and above it on phones (`heroFit`). Shared by place pages and
+ * articles, read and edited (entry-layout.tsx, article-layout.tsx).
+ */
+export function TitleBand({
+  breadcrumbs,
+  hero,
+  heroFit,
+  children,
+}: {
+  breadcrumbs?: Array<{ href: string; label: string }> | null;
+  hero?: ReactNode;
+  heroFit?: HeroFit | null;
+  children: ReactNode;
+}) {
+  const framed = Boolean(hero) && heroFit === "framed";
+  return (
+    <header className="title-band">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-5 sm:px-6 sm:pt-6">
+        {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
+        <div className={cn("flex flex-col gap-x-12 gap-y-6", breadcrumbs && "mt-4", framed && "lg:flex-row lg:items-end lg:justify-between")}>
+          {hero ? <div className={cn("min-w-0", framed && "lg:order-last")}>{hero}</div> : null}
+          <div className="min-w-0 max-w-3xl">{children}</div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** A page title in the title band; long compound names hyphenate on phones (app/globals.css). */
+export const PAGE_TITLE_CLASS = "text-balance break-words font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl";
+
 export function HeroImage({
   image,
   caption,
@@ -69,14 +104,60 @@ const HERO_RATIO = { base: 3 / 2, sm: 2, lg: 21 / 9 };
 /** A framed picture beside the title is at most this wide and tall (CSS px), and never larger than its own size. */
 const FRAMED_MAX = { width: 440, height: 352 };
 
+export type HeroFit = "wide" | "framed";
+
 /**
  * How a page's lead picture sits in the title band. A landscape photo big
  * enough to fill the band without being enlarged goes across it ("wide");
  * anything smaller, square or upright (most of the archive's pictures,
  * logos, maps) is shown whole beside the title ("framed").
  */
-export function heroFit(image: ImageInfo): "wide" | "framed" {
+export function heroFit(image: Pick<ImageInfo, "width" | "height">): HeroFit {
   return image.width >= 1000 && image.width / image.height >= 1.25 ? "wide" : "framed";
+}
+
+/**
+ * The box a hero picture is drawn in, shared with the editor
+ * (components/edit/page-parts.tsx): a wide one is cropped to the band's
+ * shape and never stretched past its own width; a framed one is shown whole
+ * on a white mount like a print, at no more than its own size. `sizes` is
+ * for the image resizer.
+ */
+export function heroFrame(image: Pick<ImageInfo, "width" | "height">): {
+  fit: HeroFit;
+  figureClass: string;
+  figureStyle?: CSSProperties;
+  boxClass: string;
+  boxStyle?: CSSProperties;
+  imageClass: string;
+  sizes: string;
+} {
+  const ratio = image.width / image.height;
+  if (heroFit(image) === "wide") {
+    return {
+      fit: "wide",
+      figureClass: "min-w-0",
+      boxClass:
+        "relative -mx-4 block aspect-[var(--hero-base)] overflow-hidden bg-muted sm:mx-0 sm:aspect-[var(--hero-sm)] sm:rounded-2xl lg:aspect-[var(--hero-lg)] lg:max-h-[min(30rem,60vh)]",
+      boxStyle: {
+        "--hero-base": Math.max(ratio, HERO_RATIO.base),
+        "--hero-sm": Math.max(ratio, HERO_RATIO.sm),
+        "--hero-lg": Math.max(ratio, HERO_RATIO.lg),
+        maxWidth: image.width,
+      } as CSSProperties,
+      imageClass: "object-cover",
+      sizes: "(min-width: 1152px) 1104px, 100vw",
+    };
+  }
+  const width = Math.round(Math.min(image.width, FRAMED_MAX.width, FRAMED_MAX.height * ratio));
+  return {
+    fit: "framed",
+    figureClass: "max-w-full shrink-0",
+    figureStyle: { width },
+    boxClass: "relative block rounded-xl bg-card p-1.5 shadow-panel ring-1 ring-ink/5",
+    imageClass: "block h-auto w-full rounded-lg bg-muted",
+    sizes: `${width}px`,
+  };
 }
 
 /**
@@ -86,46 +167,21 @@ export function heroFit(image: ImageInfo): "wide" | "framed" {
 export function PageHero({ image, caption, className }: { image: ImageInfo; caption: Inline[] | null; className?: string }) {
   const src = mediaUrl(image.src);
   if (!src) return null;
-  const ratio = image.width / image.height;
-  const captionNode =
-    caption && caption.length > 0 ? (
-      <figcaption className="mt-2 text-sm leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline">
-        <InlineContent nodes={caption} />
-      </figcaption>
-    ) : null;
-
-  if (heroFit(image) === "wide") {
-    const crop = {
-      "--hero-base": Math.max(ratio, HERO_RATIO.base),
-      "--hero-sm": Math.max(ratio, HERO_RATIO.sm),
-      "--hero-lg": Math.max(ratio, HERO_RATIO.lg),
-      maxWidth: image.width,
-    } as CSSProperties;
-    return (
-      <figure className={cn("min-w-0", className)}>
-        <a
-          href={src}
-          data-lightbox
-          data-width={image.width}
-          data-height={image.height}
-          style={crop}
-          className="relative -mx-4 block aspect-[var(--hero-base)] overflow-hidden bg-muted sm:mx-0 sm:aspect-[var(--hero-sm)] sm:rounded-2xl lg:aspect-[var(--hero-lg)] lg:max-h-[min(30rem,60vh)]"
-        >
-          <MediaImage src={src} alt={image.alt} fill preload sizes="(min-width: 1152px) 1104px, 100vw" className="object-cover" />
-        </a>
-        {captionNode}
-      </figure>
-    );
-  }
-
-  // Shown whole at no more than its own size, on a white mount like a print.
-  const width = Math.round(Math.min(image.width, FRAMED_MAX.width, FRAMED_MAX.height * ratio));
+  const frame = heroFrame(image);
   return (
-    <figure className={cn("max-w-full shrink-0", className)} style={{ width }}>
-      <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="block rounded-xl bg-card p-1.5 shadow-panel ring-1 ring-ink/5">
-        <MediaImage src={src} alt={image.alt} width={image.width} height={image.height} preload sizes={`${width}px`} className="block h-auto w-full rounded-lg bg-muted" />
+    <figure className={cn(frame.figureClass, className)} style={frame.figureStyle}>
+      <a href={src} data-lightbox data-width={image.width} data-height={image.height} style={frame.boxStyle} className={frame.boxClass}>
+        {frame.fit === "wide" ? (
+          <MediaImage src={src} alt={image.alt} fill preload sizes={frame.sizes} className={frame.imageClass} />
+        ) : (
+          <MediaImage src={src} alt={image.alt} width={image.width} height={image.height} preload sizes={frame.sizes} className={frame.imageClass} />
+        )}
       </a>
-      {captionNode}
+      {caption && caption.length > 0 ? (
+        <figcaption className="mt-2 text-sm leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline">
+          <InlineContent nodes={caption} />
+        </figcaption>
+      ) : null}
     </figure>
   );
 }

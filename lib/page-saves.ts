@@ -4,15 +4,14 @@ import { CHECKIN_KINDS } from "@/lib/checkins/rules";
 import { findLiveSlug, getLivePage } from "@/lib/content/live";
 import { mainOfTalk, wikiHref } from "@/lib/wiki-namespaces";
 
-/** Refresh the cached page and the lists that show it. A discussion refreshes its page instead, which says whether there is one. */
+/** Refresh the cached page and the lists that show it. A discussion also refreshes its page, which says whether there is one, and is not on the map. */
 export function revalidatePage(slug: string) {
   const main = mainOfTalk(slug);
   for (const page of main === null ? [slug] : [slug, main]) {
     for (const path of new Set([`/wiki/${page}`, `/wiki/${encodeURIComponent(page)}`, wikiHref(page)])) revalidatePath(path);
   }
-  if (main !== null) return;
-  revalidatePath("/");
   revalidatePath("/oversikt");
+  if (main === null) revalidatePath("/");
 }
 
 /**
