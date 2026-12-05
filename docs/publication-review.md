@@ -296,7 +296,8 @@ originals as uploaded, with the camera metadata of finding 1 (names, work
 e-mail addresses, a phone number, positions, serial numbers). Display copies
 and new uploads are stripped (`lib/upload/`). Owner decision, later and
 outside this review: strip personal fields from the originals served, or keep
-them as uploaded.
+them as uploaded. The public data dump (2026-12-05) has them stripped
+(`scripts/data/strip-metadata.ts`); the site still serves the originals.
 
 ### 12. Large files
 

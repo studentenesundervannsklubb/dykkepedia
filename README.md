@@ -63,8 +63,15 @@ variables, all optional locally, are listed with their meaning in
 [`.env.example`](.env.example); copy it to `.env.local` to set them. To use
 `/moderering` locally, set `MODERATION_TOKEN` to at least 16 characters.
 
-Picture bytes are not in the repository (see "Data"), so without the archive
-database the pages, map, search, history and editor work, but pictures don't
+Picture bytes are not in the repository (see "Data"). To have them, download
+the public data dump and put it where the site looks for pictures:
+
+```sh
+gh release download data-2026-12-05 -R studentenesundervannsklubb/dykkepedia
+zstd -d dykkepedia-data-2026-12-05.sqlite.zst -o data/dykkepedia.sqlite
+```
+
+Without it the pages, map, search, history and editor work, but pictures don't
 load: the `/media/...` route has no `media_files` table to read from.
 
 ## Data
@@ -85,11 +92,21 @@ load: the `/media/...` route has no `media_files` table to read from.
   production; locally `data/dykkepedia.sqlite`).
 - `lib/db.ts` creates the tables for what visitors write on first use.
 
-The archive database (about 1.4 GB, with every picture) and the raw archive
-of the earlier version (every revision's text, as fetched by
-`scripts/wiki/fetch.ts`) are not in this repository: they hold IP addresses
-and details of the earlier version's accounts that the site never shows. They
-are kept in a private repository and are available to maintainers on request
+The public data dump (releases `data-<date>`, about 1.6 GB as one SQLite
+file) holds what the site keeps in its database and shows to anyone: every
+picture of the earlier version, with its camera metadata removed, and the
+versions, votes, comments, check-ins and pictures saved on the site, without
+visitor ids, feedback to the maintainers or anything hidden. Its `about`
+table says when and from what it was made; `scripts/data/public-dump.ts`
+makes it and lists what is left out. Licence: as the content (NOTICE.md).
+
+The archive database as imported (the pictures with their original camera
+metadata, and the earlier version's wikitext) and the raw archive of the
+earlier version (every revision's text, as fetched by
+`scripts/wiki/fetch.ts`) are not public: they hold IP addresses, details of
+the earlier version's accounts and photographers' contact details that the
+site never shows. They are kept in a private repository and are available to
+maintainers on request
 (maintainers with access: `gh release download old-wiki-2026-12-05 -R
 studentenesundervannsklubb/dykkepedia-arkiv`, unpacked into
 `data/dykkepedia-com/`, which git ignores). The same goes for that archive's

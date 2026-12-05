@@ -14,10 +14,10 @@ stored in the database, not in git.
 ## Getting started
 
 See [README.md](README.md) for running the site locally. No secrets are
-needed. The archive database with the pictures, and the raw archive of the
-earlier version of Dykkepedia (with its metadata, `data/dykkepedia-com/`, which
-git ignores), are not public; maintainers can share what a change needs on
-request. Maintainers with access to the archive repository get it with
+needed. The pictures are in the public data dump (README.md, "Data"). The
+archive database as imported, and the raw archive of the earlier version of
+Dykkepedia (with its metadata, `data/dykkepedia-com/`, which git ignores), are
+not public; maintainers can share what a change needs on request. Maintainers with access to the archive repository get it with
 `gh release download old-wiki-2026-12-05 -R studentenesundervannsklubb/dykkepedia-arkiv`.
 
 ## Branches and pull requests
