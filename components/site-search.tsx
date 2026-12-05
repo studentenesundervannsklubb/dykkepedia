@@ -208,8 +208,10 @@ export function SiteSearch({ className }: { className?: string }) {
                 onPointerEnter={() => setActive(index)}
                 className={cn("flex items-center", index > 0 && "border-t border-border", index === active && "bg-muted")}
               >
+                {/* Not prefetched: the address changes with every key, and each prefetch of /sok would run the search. */}
                 <Link
                   href={`/sok?q=${encodeURIComponent(query)}`}
+                  prefetch={false}
                   tabIndex={-1}
                   onPointerDown={(event) => event.preventDefault()}
                   onClick={finish}

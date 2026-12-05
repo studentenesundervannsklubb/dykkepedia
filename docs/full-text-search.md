@@ -45,13 +45,17 @@ The owner asked (2026-12-05): "Possible to add full text search?" The header sea
   - With no row highlighted, Enter keeps its old meaning (the first title or place hit).
   - It opens `/sok` only once both searches have answered without a hit. Opening `/sok` earlier would take a fast typist to a list instead of the page they named.
   - The highlighted row is kept by key rather than by position. Otherwise the last row, highlighted while the answers are on the way, would turn into a page when they arrive.
+  - On the map, where the text also filters the markers, this works the same way. A word with no title or place hit used to leave Enter doing nothing; now Enter leaves the map for `/sok`, which is the only place such a word can be found.
+- 2026-12-05: **The last row is not prefetched** (`prefetch={false}`). Its address changes with every key, and every prefetch of `/sok` would run a search on the server. The page rows keep Next's default.
 
 ## Measured cost (2026-12-05)
 
 Measured in the Next server (Node, `next dev --webpack`) with `SEARCH_TIMING=1 NODE_OPTIONS=--expose-gc`. This logs the index's size and each search's wall and CPU time.
 
 - **Index:** 1,233 pages, 2.93 M characters (title, headings, the body as written and folded). It added 3.7 MiB of heap and took 34 ms to build, once per instance.
-- **One search, warm** (the search function alone, the first call excluded):
+  - Whether `--expose-gc` reached the server process was not confirmed.
+  - The strings alone come to 3.45 MiB, counting one byte a character for Latin-1 strings and two for the 231 that are not, as V8 stores them. The two figures agree.
+- **One search, warm** (the search function alone, the first call excluded, before the local test page below added a 45th «kompressor»):
 
   | Query | Hits | Time |
   | --- | --- | --- |
@@ -64,7 +68,7 @@ Measured in the Next server (Node, `next dev --webpack`) with `SEARCH_TIMING=1 N
   | «dykk vrak torsk bunn meter» | 7 | 1.4 ms |
 
   The first search on a fresh instance took 1 to 3 ms.
-- **Whole request:** the database poll is one small query per search. The whole `/sok` request took 45–75 ms in dev mode, mostly React rendering in development; production rendering was not measured.
+- **Whole request:** the database poll is one small query per search. The whole `/sok` request took 45–75 ms in dev mode, mostly React rendering in development. Production rendering, and Next's prefetching in production, were not observed.
 - **Monthly cost:** at 5,000 searches a month, the search itself is under 10 s of the 4 hours of Active CPU.
 
 ## Discoveries
