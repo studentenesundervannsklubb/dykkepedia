@@ -24,9 +24,10 @@ This site is Dykkepedia: the next version of the wiki at dykkepedia.com, not a c
 ## Data
 
 - Imported pages: `content/docs.json` (structured documents, `lib/doc/page-doc.ts`). Edits made on the site: the `revisions` table, laid on top at render time (`lib/content/live.ts`).
-- Pictures: bytes in the `media_files` table (production Turso `dykkepedia`; locally `data/dykkepedia.sqlite`, which is not in git: get it from the private GitHub release `archive-db-<date>` and unpack with `zstd -d --long=27`), index in `content/media.json`. Never commit a database or other large file; history was rewritten on 2026-12-05 to take the database out of Git LFS.
+- The repository is `studentenesundervannsklubb/dykkepedia` (`kluvin/dykkepedia` is a fork). The archive releases, which hold contributor names and IP addresses, are in the private `studentenesundervannsklubb/dykkepedia-arkiv`, for maintainers only; documents for outside readers (README, CONTRIBUTING) say the archive is available to maintainers on request.
+- Pictures: bytes in the `media_files` table (production Turso `dykkepedia`; locally `data/dykkepedia.sqlite`, which is not in git: get it from the release `archive-db-<date>` in the archive repository, `gh release download archive-db-2026-12-05 -R studentenesundervannsklubb/dykkepedia-arkiv`, and unpack with `zstd -d --long=27`), index in `content/media.json`. Never commit a database or other large file; history was rewritten on 2026-12-05 to take the database out of Git LFS.
 - `data/` and `scripts/` are not deployed (`.vercelignore`); whatever the site reads at run time lives in `content/` or the database.
-- The old wiki is still online at dykkepedia.com. `bun scripts/wiki/fetch.ts` fetches what it has into `data/dykkepedia-com/`; the full archive is a zip on the private GitHub release `old-wiki-<date>` (`gh release download old-wiki-2026-12-05`).
+- The old wiki is still online at dykkepedia.com. `bun scripts/wiki/fetch.ts` fetches what it has into `data/dykkepedia-com/`; the full archive is a zip on the release `old-wiki-<date>` in the archive repository (`gh release download old-wiki-2026-12-05 -R studentenesundervannsklubb/dykkepedia-arkiv`).
 
 ## Notes per feature
 

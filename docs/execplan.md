@@ -2,6 +2,8 @@
 
 This ExecPlan is a living document. The sections `Progress`, `Surprises & Discoveries`, `Decision Log`, and `Outcomes & Retrospective` must be kept up to date as work proceeds. This plan follows the repository instructions in `PLANS.MD`.
 
+Note, 2026-12-05: this is a record of finished work. Since then the database has been taken out of git (and out of the history), and the repository has moved to `studentenesundervannsklubb/dykkepedia`; the repository addresses below are as they were at the time.
+
 ## Purpose / Big Picture
 
 This work replaces the existing MediaWiki presentation of Dykkepedia with a mobile-first read-only website for finding scuba diving places in Norway. A visitor should be able to open the front page, use the map as the primary interface, allow or deny location access, select nearby dive sites, and open preserved `/wiki/...` pages with structured facts, article content, images, and weather where coordinates exist. Admin views, edit mode, and MediaWiki-compatible editing are not part of this plan.
@@ -96,7 +98,7 @@ The first delivery must not include edit mode, admin views, or in-app copy that 
 
 ## Concrete Steps
 
-From `/Users/kluvin/dev/kluvin/scuba`, run:
+From the repository root, run:
 
     bun install
     bun run import:wiki

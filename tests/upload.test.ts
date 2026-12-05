@@ -12,7 +12,8 @@ import { UploadRejected, sanitizeJpeg } from "@/lib/upload/sanitize";
  * segments of three photos in the old wiki's store: an iPhone 11 Pro photo
  * (big-endian EXIF, Orientation 6, GPS, XMP), a Canon IXUS (little-endian,
  * Orientation 8, MakerNote) and one with an Artist field. Each has junk
- * after its end marker.
+ * after its end marker. In artist.jpg the phone number its camera-owner
+ * field carried is replaced by zeros of the same length.
  */
 const fixture = (name: string) => new Uint8Array(fs.readFileSync(path.join(__dirname, "fixtures", name)));
 const contains = (bytes: Uint8Array, text: string) => Buffer.from(bytes).includes(Buffer.from(text, "latin1"));
