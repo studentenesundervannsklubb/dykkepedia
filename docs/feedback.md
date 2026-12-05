@@ -23,4 +23,4 @@ Roadmap item 10 (owner, 2026-12-05): readers can tell the people who run the sit
 
 - The footer is rendered only on place and article pages, `/om`, `/oversikt`, the 404 page and now `/tilbakemelding`. The map front page, `/ny`, the editor, history and `/moderering` have no footer, so no feedback link.
 - `usePathname()` gives the path percent-encoded (`/wiki/M%C3%B8llesteinvraket`); it is stored that way, a valid link, and shown decoded.
-- In `next dev`, a 404 thrown by `notFound()` in `/wiki/[slug]` has its footer only in the RSC payload, so the link appears once the page has loaded; `/om`, `/oversikt`, place pages and a plain unknown path have it in the HTML.
+- In `next dev`, a 404 thrown by `notFound()` in `/wiki/[slug]` has its footer only in the RSC payload, not the HTML; once loaded, the link is there with its path (checked in a browser for `/wiki/Finnes_ikke_side`). `/om`, `/oversikt`, place pages and a plain unknown path have it in the HTML. Not yet checked in a production build, where an unknown path may render as `/_not-found` (then sent as no page).
