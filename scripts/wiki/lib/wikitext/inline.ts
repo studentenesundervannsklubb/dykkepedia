@@ -216,6 +216,12 @@ function parseWikiLink(inner: string, trail: string, ctx: InlineContext): LinkRe
     return { nodes: [{ t: "link", kind: "external", href, c: stripLinks(label) }], consumedTrail: Boolean(trail) };
   }
 
+  const namespaced = ctx.resolveNamespaced?.(cleanTitle(target.split("#")[0] ?? ""));
+  if (typeof namespaced === "string") {
+    const labelNodes = parseInline((labelSource || cleanTitle(target)) + trail, ctx);
+    return { nodes: [{ t: "link", kind: "page", href: namespaced, c: stripLinks(labelNodes) }], consumedTrail: Boolean(trail) };
+  }
+
   if (HIDDEN_NS.test(target)) {
     const fallback = labelSource ?? target.replace(HIDDEN_NS, "");
     return { nodes: parseInline(fallback, ctx), consumedTrail: false };

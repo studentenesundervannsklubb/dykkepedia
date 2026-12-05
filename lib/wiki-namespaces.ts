@@ -1,0 +1,60 @@
+/**
+ * The old wiki's namespaces this site shows besides its main pages
+ * (docs/talk-and-profiles.md):
+ *
+ *   Diskusjon:<page>   the discussion of a page, editable   /wiki/Diskusjon:Katja
+ *   Bruker:<name>      a contributor's profile, read-only    /wiki/Bruker:HenningS
+ *   Dykkepedia:<page>  four of the old project pages         /wiki/Dykkepedia:Om
+ *
+ * Link targets come in the old wiki's spellings (`User:`, `bruker:`,
+ * `Dykkepedia.com:`, a leading colon); slugs use the names above. No
+ * server-only imports: client components build addresses with this too.
+ */
+export type Namespace = "talk" | "profile" | "project";
+
+export const PREFIX: Record<Namespace, string> = { talk: "Diskusjon:", profile: "Bruker:", project: "Dykkepedia:" };
+
+const ALIASES: Array<[RegExp, Namespace]> = [
+  [/^(?:diskusjon|talk)\s*:\s*/i, "talk"],
+  [/^(?:bruker|user)\s*:\s*/i, "profile"],
+  [/^(?:dykkepedia(?:\.com)?|project)\s*:\s*/i, "project"],
+];
+
+function decode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/** A slug or link target in one of the namespaces above: which, and the name after the prefix. Null for main pages. */
+export function splitNamespace(target: string): { ns: Namespace; rest: string } | null {
+  const value = decode(target).trim().replace(/^:\s*/, "");
+  for (const [pattern, ns] of ALIASES) {
+    const match = value.match(pattern);
+    if (match) {
+      const rest = value.slice(match[0].length).trim();
+      return rest ? { ns, rest } : null;
+    }
+  }
+  return null;
+}
+
+export const isTalkSlug = (slug: string) => slug.startsWith(PREFIX.talk);
+
+/** The discussion of a main page: `Diskusjon:<slug>`. */
+export const talkSlug = (mainSlug: string) => `${PREFIX.talk}${mainSlug}`;
+
+/** The page a discussion belongs to, from the discussion's slug. */
+export const mainOfTalk = (slug: string) => (isTalkSlug(slug) ? slug.slice(PREFIX.talk.length) : null);
+
+/** A name compared the way the old wiki compared titles: spaces or underscores, any case. */
+export function nameKey(value: string): string {
+  return decode(value).replaceAll("_", " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("nb-NO");
+}
+
+/** `/wiki/<slug>` with the namespace colon left readable; everything else, "/" included, stays encoded. */
+export function wikiHref(slug: string): string {
+  return `/wiki/${encodeURIComponent(slug).replace(/%3A/gi, ":")}`;
+}

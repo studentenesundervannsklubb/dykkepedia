@@ -15,12 +15,11 @@
  *
  * The archive is never modified. Re-running is idempotent.
  */
-import { Database } from "bun:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-import { imageSize } from "image-size";
 import type { ArticleSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
-import { buildPage, isRedirect, mediaKey } from "./lib/content/build-page";
+import { buildPage, isRedirect } from "./lib/content/build-page";
+import { archiveDbContext } from "./lib/convert";
 
 const ROOT = process.cwd();
 const DB_PATH = process.env.ARCHIVE_DB ?? path.join(ROOT, "data", "dykkepedia.sqlite");
@@ -28,66 +27,11 @@ const DB_PATH = process.env.ARCHIVE_DB ?? path.join(ROOT, "data", "dykkepedia.sq
 const OUT = process.env.WIKI_OUT ?? "";
 if (!OUT) throw new Error("Set WIKI_OUT to the folder to write to.");
 
-type PageRow = { id: number; title: string; slug: string; raw: string; redirect: string | null; updated: string | null };
-type MediaRow = { norm: string; path: string };
+/* Title and media resolution: the archive database (lib/convert.ts) ------- */
 
-const db = new Database(DB_PATH, { readonly: true });
-const rows = db
-  .query("select id, title, slug, raw_text as raw, redirect_title as redirect, updated_at as updated from pages where namespace = 0 order by title")
-  .all() as PageRow[];
-const mediaRows = db.query("select filename_norm as norm, path from media_files order by path").all() as MediaRow[];
-
-/* Title and media resolution --------------------------------------------- */
-
-const titleKey = (title: string) => title.replaceAll("_", " ").replace(/\s+/g, " ").trim();
-const exact = new Map<string, PageRow>();
-const loose = new Map<string, PageRow>();
-for (const row of rows) {
-  exact.set(titleKey(row.title), row);
-  loose.set(titleKey(row.title).toLocaleLowerCase("nb-NO"), row);
-}
-
-function findPage(title: string): PageRow | null {
-  const key = titleKey(title);
-  if (!key) return null;
-  // MediaWiki treats the first letter as case-insensitive.
-  const capitalised = key[0].toLocaleUpperCase("nb-NO") + key.slice(1);
-  return exact.get(key) ?? exact.get(capitalised) ?? loose.get(key.toLocaleLowerCase("nb-NO")) ?? null;
-}
-
-function resolvePage(title: string): string | null {
-  let row = findPage(title);
-  for (let hops = 0; row?.redirect && hops < 5; hops += 1) row = findPage(row.redirect);
-  return row && !row.redirect ? row.slug : null;
-}
-
-const mediaByKey = new Map<string, string>();
-for (const media of mediaRows) if (!mediaByKey.has(media.norm)) mediaByKey.set(media.norm, media.path);
-
-function resolveMedia(file: string): string | null {
-  return mediaByKey.get(mediaKey(file)) ?? null;
-}
-
-const dimensionQuery = db.query("select substr(content, 1, 524288) as head from media_files where path = ?");
-const dimensions = new Map<string, { width: number; height: number } | null>();
-function sizeOf(mediaPath: string) {
-  if (dimensions.has(mediaPath)) return dimensions.get(mediaPath)!;
-  const row = dimensionQuery.get(mediaPath) as { head: Uint8Array } | null;
-  let size: { width: number; height: number } | null = null;
-  try {
-    if (row?.head) {
-      const result = imageSize(row.head);
-      if (result.width && result.height) {
-        const rotated = (result.orientation ?? 1) >= 5;
-        size = rotated ? { width: result.height, height: result.width } : { width: result.width, height: result.height };
-      }
-    }
-  } catch {
-    size = null;
-  }
-  dimensions.set(mediaPath, size);
-  return size;
-}
+const archive = archiveDbContext(DB_PATH);
+const { rows, mediaByKey } = archive;
+const { resolvePage, resolveMedia, sizeOf } = archive.context;
 
 /* Build -------------------------------------------------------------------- */
 
@@ -254,4 +198,4 @@ fs.writeFileSync(path.join(OUT, "report.md"), report);
 
 console.log(`Wrote ${entries.length} entries, ${articles.length} articles, ${stats.pages} pages, ${stats.redirects} redirects to ${path.relative(ROOT, OUT)}/`);
 console.log(`Images resolved ${stats.resolvedImages}, missing ${stats.missingImages}. Level parsed ${pct(stats.level.parsed, stats.level.total)}.`);
-db.close();
+archive.close();

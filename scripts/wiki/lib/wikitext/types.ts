@@ -74,6 +74,14 @@ export type ParseOptions = {
   resolvePage?: (title: string) => string | null;
   /** Resolve a file name to its archive path (e.g. "images/0/03/x.jpg"). */
   resolveMedia?: (file: string) => string | null;
+  /**
+   * Links into the other namespaces the site shows (`Bruker:`, `Diskusjon:`,
+   * `Dykkepedia:`): target → slug, null when there is no such page, undefined
+   * when the target is not in those namespaces. A link that finds nothing is
+   * handled as without this option. Only the archive conversion sets it, so
+   * main pages convert as they always have.
+   */
+  resolveNamespaced?: (target: string) => string | null | undefined;
 };
 
 export type ParsedDocument = {
