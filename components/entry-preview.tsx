@@ -7,6 +7,7 @@ import { formatDistanceKm } from "@/lib/geo";
 import { mediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
+import { HoverPrefetchLink } from "@/components/hover-prefetch-link";
 import { MediaImage } from "@/components/media-image";
 import { KindBadge, TagBadge } from "@/components/ui";
 
@@ -54,9 +55,9 @@ export function EntryPreview({
         <div className="min-w-0 flex-1 sm:p-4">
           <div className="flex items-start justify-between gap-2">
             <h2 className="font-display text-xl font-bold leading-tight text-ink">
-              <Link href={href} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline">
+              <HoverPrefetchLink href={href} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline">
                 {entry.title}
-              </Link>
+              </HoverPrefetchLink>
             </h2>
             {onClose ? (
               <button

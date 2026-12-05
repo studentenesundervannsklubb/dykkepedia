@@ -7,12 +7,12 @@ import { type ComponentProps, useEffect, useRef, useState } from "react";
 const REST_MS = 100;
 
 /**
- * A link for long, generated lists (the map's side list, Oversikt, Bilder, Siste endringer, search results):
+ * A link for long, generated lists (the map's side list and its hover card, Oversikt, Bilder, Siste endringer, search results):
  * it prefetches its page only once the mouse rests on it or it gets keyboard focus, not when it scrolls into view.
  * A plain <Link> prefetches as soon as it is visible, about four requests each (the route tree and its segments),
  * and these lists made most of a visit's requests to Vercel, whose free plan allows a million a month.
  *
- * The pattern is Next.js's «Hover-triggered prefetch» (docs/01-app/02-guides/prefetching.md):
+ * The pattern is Next.js's «Hover-triggered prefetch» (node_modules/next/dist/docs/01-app/02-guides/prefetching.md):
  * `prefetch={false}` never prefetches, `null` is the default, which prefetches a link in view, as this one now is.
  *
  * Touch screens have no hover, so a tap loads the page without a prefetch first. That is quick enough, because
