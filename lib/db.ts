@@ -1,6 +1,6 @@
 /**
- * The database for everything visitors write: page versions, votes and
- * comments.
+ * The database for everything visitors write: page versions, votes,
+ * comments, and check-ins with their photos.
  *
  * `EDITS_DATABASE_URL`, else `TURSO_DATABASE_URL` (production, the same
  * database as the media), else `data/edits.sqlite` for local work, so
@@ -52,6 +52,44 @@ const TABLES: Record<string, string[]> = {
       hidden integer not null default 0
     )`,
     "create index if not exists comments_slug_idx on comments (slug, id)",
+  ],
+  // A check-in is a comment with dive facts and/or photos (lib/checkins/). One row per comment that has dive facts.
+  checkins: [
+    `create table if not exists checkins (
+      comment_id integer primary key,
+      dived_on text not null,
+      visibility_m real,
+      water_temp_c real,
+      depth_m real
+    )`,
+  ],
+  // Photos are uploaded one per request before the comment is posted (comment_id null until then).
+  // The bytes come last in the row, so reading the other columns never walks through them.
+  checkin_photos: [
+    `create table if not exists checkin_photos (
+      id integer primary key autoincrement,
+      slug text not null,
+      comment_id integer,
+      position integer not null default 0,
+      voter text not null,
+      photographer text not null,
+      taken_at text,
+      gps_kept integer not null default 0,
+      hidden integer not null default 0,
+      mime text not null,
+      width integer not null,
+      height integer not null,
+      small_width integer not null,
+      small_height integer not null,
+      size integer not null,
+      created_at text not null,
+      small blob not null,
+      bytes blob not null
+    )`,
+    "create index if not exists checkin_photos_comment_idx on checkin_photos (comment_id, position)",
+    "create index if not exists checkin_photos_slug_idx on checkin_photos (slug, id)",
+    "create index if not exists checkin_photos_voter_idx on checkin_photos (voter, created_at)",
+    "create index if not exists checkin_photos_created_idx on checkin_photos (created_at)",
   ],
 };
 

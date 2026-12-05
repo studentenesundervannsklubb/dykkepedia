@@ -1,5 +1,6 @@
 /** Helpers shared by the routes that save pages, votes and comments. */
 import { revalidatePath } from "next/cache";
+import { CHECKIN_KINDS } from "@/lib/checkins/rules";
 import { findLiveSlug, getLivePage } from "@/lib/content/live";
 
 /** Refresh the cached page and the lists that show it. */
@@ -28,4 +29,11 @@ export async function pageResolver(doc: unknown): Promise<(target: string) => st
 export async function placeSlug(requested: string): Promise<string | null> {
   const live = await getLivePage(requested);
   return live && !("redirect" in live) && live.entry ? live.page.slug : null;
+}
+
+/** A place that exists, and whether it takes check-ins (dive sites and wrecks). */
+export async function checkinPlace(requested: string): Promise<{ slug: string; checkins: boolean } | null> {
+  const live = await getLivePage(requested);
+  if (!live || "redirect" in live || !live.entry) return null;
+  return { slug: live.page.slug, checkins: CHECKIN_KINDS.has(live.page.kind) };
 }
