@@ -33,7 +33,7 @@ From the owner's review feedback and answers. This is the task list: done in thi
 - [ ] 14. Drive time and walk from the road for places created or moved on the site (owner asked 2026-12-03; answered 2026-12-05: compute on save).
   Done means: a place created on the live site shows drive time from the nearest towns like imported places do.
 - [ ] 15. Housekeeping (owner, 2026-12-05): Turso delete protection on `dykkepedia` (done); functions in Vercel's Dublin region next to Turso (done, 2eed80c); «Sist oppdatert» everywhere instead of «Sist endret» (with items 6–7); delete the old empty Vercel project `dykkepedia` (done). Keep «Dykkerulykke? Ring 113» in the footer.
-- [ ] 16. Plan for collaborative editing / multiplayer (owner, 2026-12-05): research and a spec only, no product change.
+- [x] 16. Plan for collaborative editing / multiplayer (owner, 2026-12-05): research and a spec only, no product change. Spec: `docs/collaboration-plan.md` (phases 1–3 and six decisions for the owner).
 
 ## Decided 2026-12-05 (not to do now)
 
