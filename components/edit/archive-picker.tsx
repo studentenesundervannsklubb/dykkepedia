@@ -4,7 +4,8 @@
  * Pictures from the archive (/bilder) for the editor: searched by file name,
  * page and «Foto», with the page's own pictures first (those it shows or once
  * showed). The list (GET /api/bildearkiv, lib/archive-pictures.ts) is fetched
- * the first time the picker opens, once per visit.
+ * the first time the picker opens, once per visit. Thumbnails ask for the
+ * sizes /bilder and the galleries ask for, so the resizer's copies are shared.
  */
 import { Check, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -112,7 +113,7 @@ export function ArchivePicker({ slug, multiple, chosen, onChange }: { slug: stri
                 className={cn("group block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", at >= 0 && "ring-2 ring-primary ring-offset-2 ring-offset-card")}
               >
                 <span className="relative block aspect-square overflow-hidden rounded-lg bg-muted">
-                  <MediaImage src={mediaUrl(path)!} alt="" fill sizes="(min-width: 640px) 150px, 33vw" className="object-cover" />
+                  <MediaImage src={mediaUrl(path)!} alt="" fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover" />
                   {at >= 0 ? (
                     <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                       {multiple ? at + 1 : <Check className="size-3.5" aria-hidden />}

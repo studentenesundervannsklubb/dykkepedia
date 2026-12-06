@@ -25,7 +25,7 @@ import type { Block, Inline, LinkKind, ListBlock } from "@/lib/doc/model";
 
 /* Schema ---------------------------------------------------------------------- */
 
-/** Blocks the editor shows and can move or delete, but not change: images, galleries, tables, videos, preformatted text. */
+/** Blocks that are more than text, each held whole in one node: images, galleries, tables, videos, preformatted text. Pictures and galleries are changed in their cards (components/edit/picture-cards.tsx). */
 export type LockedBlock = Extract<Block, { type: "image" | "gallery" | "table" | "youtube" | "vimeo" | "sketchfab" | "pre" }>;
 export const LOCKED_TYPES = new Set<Block["type"]>(["image", "gallery", "table", "youtube", "vimeo", "sketchfab", "pre"]);
 
@@ -126,7 +126,7 @@ export const Footnote = Node.create({
   },
 });
 
-/** A formula from the archive. It can be deleted, not edited. */
+/** A formula, held whole: its LaTeX, text and MathML (the save check builds the MathML again from the LaTeX). */
 export const MathInline = Node.create({
   name: "math",
   group: "inline",

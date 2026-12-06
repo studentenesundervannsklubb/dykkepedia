@@ -9,9 +9,10 @@
  * picture panel (components/edit/picture-panel.tsx).
  *
  * Every change is read against the block as the text holds it now, so a
- * card never writes back an older version of itself. Placement, order and
- * pictures go into the section's undo history; typing in a caption goes into
- * the caption's own.
+ * card never writes back an older version of itself. Every change, typing in
+ * a caption included, goes into the section's undo history: the block is one
+ * value, so undoing an earlier change would otherwise also take back what was
+ * typed after it.
  */
 import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
@@ -43,7 +44,8 @@ export function useBlockUpdate({ editor, getPos }: Pick<ReactNodeViewProps, "edi
       if (!node || !current) return;
       const next = change(current);
       if (next === current) return;
-      const tr = next ? editor.state.tr.setNodeAttribute(pos, "block", next) : editor.state.tr.delete(pos, pos + node.nodeSize);
+      // setNodeMarkup replaces the node (it holds no content), so the step has a range and the history groups a burst of typing into one undo, as in text; an attribute step has none, and each key would be undone on its own.
+      const tr = next ? editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, block: next }) : editor.state.tr.delete(pos, pos + node.nodeSize);
       if (!history) tr.setMeta("addToHistory", false);
       editor.view.dispatch(tr);
     },
@@ -209,10 +211,10 @@ export function ImageCard(props: ReactNodeViewProps & { block: ImageBlock }) {
       </div>
       {editable ? (
         <div className="grid gap-2 border-t border-border px-3 py-2">
-          <CaptionField caption={block.image.caption} label="Bildetekst" placeholder="Hva viser bildet?" onChange={(caption) => setImage((image) => withCaption(image, caption), false)} />
+          <CaptionField caption={block.image.caption} label="Bildetekst" placeholder="Hva viser bildet?" onChange={(caption) => setImage((image) => withCaption(image, caption))} />
           <AltField
             image={block.image}
-            onChange={(alt) => setImage((image) => withAlt(image, alt), false)}
+            onChange={(alt) => setImage((image) => withAlt(image, alt))}
           />
         </div>
       ) : null}
@@ -235,7 +237,7 @@ function Thumb({ image }: { image: ImageRef }) {
   const source = imageSource(image, "liten");
   return (
     <span className="relative block size-16 shrink-0 overflow-hidden rounded-md bg-muted">
-      {source ? <MediaImage src={source.src} unoptimized={source.unoptimized} alt="" fill sizes="64px" className="object-cover" /> : null}
+      {source ? <MediaImage src={source.src} unoptimized={source.unoptimized} alt="" fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover" /> : null}
     </span>
   );
 }
@@ -297,7 +299,7 @@ export function GalleryCard(props: ReactNodeViewProps & { block: GalleryBlock })
                   caption={image.caption}
                   label="Bildetekst"
                   placeholder="Hva viser bildet?"
-                  onChange={(caption) => setImages((images) => images.map((item, at) => (at === index ? withCaption(item, caption) : item)), false)}
+                  onChange={(caption) => setImages((images) => images.map((item, at) => (at === index ? withCaption(item, caption) : item)))}
                 />
               </div>
               <div className="flex shrink-0 flex-col gap-0.5 sm:flex-row">
@@ -338,7 +340,7 @@ export function GalleryCard(props: ReactNodeViewProps & { block: GalleryBlock })
                 if (caption) next.caption = caption;
                 else delete next.caption;
                 return next;
-              }, false)
+              })
             }
           />
         </div>
