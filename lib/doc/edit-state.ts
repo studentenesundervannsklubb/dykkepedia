@@ -15,7 +15,8 @@
  * `json` falls back to the value the page was opened with.
  */
 import type { JSONContent } from "@tiptap/core";
-import type { Access, Contact, DepthRange, GasInfo, LevelInfo, Tag, WreckFacts } from "@/lib/content/types";
+import { inlineText } from "@/lib/doc/model";
+import type { Access, Contact, DepthRange, GasInfo, ImageInfo, LevelInfo, Tag, WreckFacts } from "@/lib/content/types";
 import { type DocFields, type PageDoc, DOC_VERSION, SECTION_OUTLINES } from "@/lib/doc/page-doc";
 import { NoteCollector, blocksToTiptap, inlineDoc, inlineFromDoc, tiptapToBlocks } from "@/lib/doc/tiptap";
 import type { PageKind } from "@/lib/content/types";
@@ -26,8 +27,8 @@ export type FactRow = { id: string; key: string; label: string };
 export type Draft = {
   lat: number | null;
   lon: number | null;
-  /** The main picture can be kept or removed, not swapped. */
-  keepImage: boolean;
+  /** The main picture: the page's, another from the archive, an upload, or none. */
+  image: ImageInfo | null;
   level: LevelInfo | null;
   depth: DepthRange | null;
   access: Access | null;
@@ -39,6 +40,12 @@ export type Draft = {
   facts: FactRow[];
   tags: Tag[];
 };
+
+/** The same picture: the same stored path, or the same upload. */
+function samePicture(a: ImageInfo, b: ImageInfo | null): boolean {
+  if (!b) return false;
+  return "upload" in a ? "upload" in b && a.upload === b.upload : "src" in b && a.src === b.src;
+}
 
 /** The draft and the editors' starting content for a stored page. */
 export function startEditing(doc: PageDoc): { draft: Draft; initial: Map<string, JSONContent> } {
@@ -56,7 +63,7 @@ export function startEditing(doc: PageDoc): { draft: Draft; initial: Map<string,
     draft: {
       lat: f.lat,
       lon: f.lon,
-      keepImage: f.image !== null,
+      image: f.image,
       level: f.level,
       depth: f.depth,
       access: f.access,
@@ -79,13 +86,16 @@ export function finishEditing(base: PageDoc, draft: Draft, json: (key: string) =
     const content = json(key);
     return content ? inlineFromDoc(content, notes) : null;
   };
-  const image = draft.keepImage ? base.fields.image : null;
+  // A caption goes with its picture; one without a picture (a few imported pages) is kept.
+  const imageCaption = draft.image || !base.fields.image ? inline("imageCaption") : null;
+  // A picture chosen here is described by its caption, for screen readers and where the caption is not shown (the cards).
+  const image =
+    draft.image && !draft.image.alt && !samePicture(draft.image, base.fields.image) ? { ...draft.image, alt: inlineText(imageCaption ?? []).trim().slice(0, 300) } : draft.image;
   const fields: DocFields = {
     lat: draft.lat,
     lon: draft.lon,
     image,
-    // A caption goes with its picture; one without a picture (a few imported pages) is kept.
-    imageCaption: image || !base.fields.image ? inline("imageCaption") : null,
+    imageCaption,
     level: draft.level,
     depth: draft.depth,
     access: draft.access,

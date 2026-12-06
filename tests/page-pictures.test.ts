@@ -237,7 +237,9 @@ describe("pictures uploaded into a page", () => {
     const makePage = async (ids: number[]) => {
       const { newDoc } = await import("@/lib/doc/page-doc");
       const doc = newDoc("article", TITLE);
-      firstSection(doc).blocks.push({ type: "paragraph", content: [{ t: "text", v: "Med bilder." }] }, ...ids.map((id): Block => ({ type: "image", image: { file: "", upload: id }, float: "right", framed: true })));
+      const [first, ...rest] = ids;
+      doc.fields.image = { upload: first, credit: "", width: 1, height: 1, alt: "" };
+      firstSection(doc).blocks.push({ type: "paragraph", content: [{ t: "text", v: "Med bilder." }] }, ...rest.map((id): Block => ({ type: "image", image: { file: "", upload: id }, float: "right", framed: true })));
       const response = await create.POST(request("/api/pages", { method: "POST", body: JSON.stringify({ kind: "article", title: TITLE, doc, comment: null }), headers: { "content-type": "application/json" }, cookie }));
       return { response, data: (await response.json()) as { slug?: string; error?: string } };
     };
@@ -252,9 +254,42 @@ describe("pictures uploaded into a page", () => {
     const page = await live.getLivePage("Ny_side_med_bilder");
     if (!page || "redirect" in page) throw new Error("the new page is missing");
     expect(uploadsInDoc(page.doc).sort()).toEqual([made, renamed].sort());
+    expect(page.doc.fields.image).toMatchObject({ upload: made, credit: "Kari Nordmann" });
     for (const id of [made, renamed]) expect((await store.storedPagePicture(id))!.revisionId).toBe(page.revisionId);
     expect((await store.storedPagePicture(stranger))!.revisionId).toBeNull();
     expect((await getPicture(renamed, "liten.jpg")).status).toBe(200);
+  });
+
+  it("takes an upload as the main picture: claimed with the version, served to all, gone from page and cards when hidden", async () => {
+    const main = (await upload(cookie)).data.photo!.id;
+    const strangers = (await upload("")).data.photo!.id;
+    const refused = await save(cookie, (doc) => {
+      doc.fields.image = { upload: strangers, credit: "", width: 1, height: 1, alt: "" };
+    });
+    expect(refused.response.status).toBe(400);
+
+    const { response } = await save(cookie, (doc) => {
+      // Size and photographer are the browser's word, and ignored.
+      doc.fields.image = { upload: main, credit: "Noen andre", width: 1, height: 1, alt: "Baugen" };
+    });
+    expect(response.status).toBe(200);
+    const page = await current();
+    const stored = (await store.storedPagePicture(main))!;
+    const size = readJpeg(stored.bytes)!;
+    const expected = { upload: main, credit: "Kari Nordmann", width: size.width, height: size.height, alt: "Baugen" };
+    expect(page.doc.fields.image).toEqual(expected);
+    expect(page.page.image).toEqual(expected);
+    expect(stored.revisionId).toBe(page.revisionId);
+    expect((await getPicture(main, "stor.jpg")).status).toBe(200);
+    const card = async () => (await live.getLiveEntries()).find((entry) => entry.slug === SLUG)?.image ?? null;
+    expect(await card()).toEqual(expected);
+
+    expect((await hide(main, true)).status).toBe(200);
+    const hidden = await current();
+    expect(hidden.doc.fields.image).toBeNull();
+    expect(hidden.page.image).toBeNull();
+    expect(await card()).toBeNull();
+    expect((await hide(main, false)).status).toBe(200);
   });
 
   it("sweeps waiting pictures after a day, and keeps saved ones", async () => {

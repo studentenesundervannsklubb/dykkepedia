@@ -13,6 +13,7 @@
  * - a picture uploaded in the editor (`ImageRef.upload`) is accepted when the
  *   server knows it may be used (`ctx.uploads`), and its size and «Foto»
  *   name come from the stored picture;
+ * - the page's main picture is either of those, the same way (`mainPicture`);
  * - a formula's MathML is built here from its LaTeX (lib/doc/math.ts);
  * - a video is kept by its id only.
  * Captions, table cells and the rest are text, checked like any text.
@@ -23,7 +24,7 @@
  * them. Only new or changed values are checked.
  */
 import { LEVEL_ORDER, type CmasLevel } from "@/lib/cmas";
-import type { DepthRange, Fact, Tag, WreckFacts } from "@/lib/content/types";
+import type { DepthRange, Fact, ImageInfo, Tag, WreckFacts } from "@/lib/content/types";
 import { type Block, type ImageRef, type Inline, type LinkKind, type ListBlock, MAX_TEX_LENGTH } from "@/lib/doc/model";
 import { type DocFields, type PageDoc, DOC_VERSION, SECTION_OUTLINES, insideNorway } from "@/lib/doc/page-doc";
 import { mathInline } from "@/lib/doc/math";
@@ -317,7 +318,25 @@ export function validateDoc(input: unknown, ctx: ValidateContext): PageDoc {
     return { key: def.key, blocks: found ? arr(found.blocks, 2000, "avsnitt").map(block).filter((item) => !(item.type === "heading" && !item.text)) : [] };
   });
 
-  const fields = validateFields(doc.fields, base.fields, optInline, inline);
+  /**
+   * The page's main picture: the one it has, as it is; or one from the archive
+   * or an upload, rebuilt like a picture in the text. Only its description
+   * (`alt`) is the browser's.
+   */
+  const mainPicture = (value: unknown): ImageInfo | null => {
+    if (value === null || value === undefined) return null;
+    if (!isObject(value)) return fail("Ugyldig bilde.");
+    if (base.fields.image && same(value, base.fields.image)) return base.fields.image;
+    const alt = optStr(value.alt, 300, "bildebeskrivelse") ?? "";
+    if (uploadId(value) !== null) {
+      const { upload, width, height, credit } = uploaded(value);
+      return { upload: upload!, credit: credit ?? "", width: width!, height: height!, alt };
+    }
+    const { src, width, height } = archived(value);
+    return { src: src!, width: width!, height: height!, alt };
+  };
+
+  const fields = validateFields(doc.fields, base.fields, optInline, inline, mainPicture);
   const moved = fields.lat !== base.fields.lat || fields.lon !== base.fields.lon;
   if (moved && fields.lat !== null && fields.lon !== null && !insideNorway(fields.lat, fields.lon) && !fields.tags.includes("abroad")) {
     fail("Posisjonen er utenfor Norge. Kryss av for «Utlandet» hvis stedet ligger i utlandet.");
@@ -328,7 +347,13 @@ export function validateDoc(input: unknown, ctx: ValidateContext): PageDoc {
 
 const TAGS = new Set(Object.keys(TAG_LABEL));
 
-function validateFields(input: unknown, base: DocFields, optInline: (value: unknown) => Inline[] | null, inline: (value: unknown) => Inline[]): DocFields {
+function validateFields(
+  input: unknown,
+  base: DocFields,
+  optInline: (value: unknown) => Inline[] | null,
+  inline: (value: unknown) => Inline[],
+  mainPicture: (value: unknown) => ImageInfo | null
+): DocFields {
   if (!isObject(input)) fail("Ugyldige fakta.");
   const f = input as Record<string, unknown>;
 
@@ -336,8 +361,7 @@ function validateFields(input: unknown, base: DocFields, optInline: (value: unkn
   const lon = num(f.lon, -180, 180, "lengdegrad");
   if ((lat === null) !== (lon === null)) fail("Posisjonen mangler bredde- eller lengdegrad.");
 
-  // The picture can be kept or removed, not swapped: there is no upload.
-  const image = f.image === null ? null : JSON.stringify(f.image) === JSON.stringify(base.image) ? base.image : fail("Bildet kan bare beholdes eller fjernes.");
+  const image = mainPicture(f.image);
 
   // Unchanged facts pass as they are (see the top of this file).
   const kept = <K extends keyof DocFields>(key: K): boolean => same(f[key] ?? null, base[key]);

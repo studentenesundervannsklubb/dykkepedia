@@ -1,4 +1,5 @@
 import displayCopies from "@/content/display-copies.json";
+import type { ImageInfo } from "@/lib/content/types";
 import type { ImageRef } from "@/lib/doc/model";
 
 /**
@@ -72,8 +73,14 @@ export function pagePictureUrl(id: number, size: PictureSize) {
  * as stored, never through the image resizer (`unoptimized`), so hiding it
  * in /moderering takes it away; an archive picture goes through /media.
  */
-export function imageSource(image: Pick<ImageRef, "src" | "upload">, size: PictureSize = "stor"): { src: string; unoptimized: boolean } | null {
-  if (image.upload) return { src: pagePictureUrl(image.upload, size), unoptimized: true };
-  const src = mediaUrl(image.src);
+export function imageSource(image: Pick<ImageRef, "src" | "upload"> | ImageInfo, size: PictureSize = "stor"): { src: string; unoptimized: boolean } | null {
+  if ("upload" in image && image.upload) return { src: pagePictureUrl(image.upload, size), unoptimized: true };
+  const src = "src" in image ? mediaUrl(image.src) : null;
   return src ? { src, unoptimized: false } : null;
+}
+
+/** What tells two pictures apart: an archive picture's stored path, an upload's id. */
+export function pictureKey(image: Pick<ImageRef, "src" | "upload"> | ImageInfo): string | null {
+  if ("upload" in image && image.upload) return `upload:${image.upload}`;
+  return "src" in image && image.src ? image.src : null;
 }

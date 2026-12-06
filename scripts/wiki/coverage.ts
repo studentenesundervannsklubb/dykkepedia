@@ -447,7 +447,7 @@ export function shownTexts(detail: EntryDetail): string[] {
   const out: string[] = [detail.title];
   const withCaption = (text: string[]) => out.push(...text);
   if (detail.image) withCaption([inlineWords(detail.imageCaption), detail.image.alt]);
-  const heroSrc = detail.image?.src;
+  const heroSrc = detail.image && "src" in detail.image ? detail.image.src : undefined;
   const blocks =
     detail.kind === "article" || !heroSrc
       ? detail.blocks

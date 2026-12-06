@@ -16,6 +16,7 @@ import { X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { ArchiveEntry } from "@/lib/archive-pictures";
+import type { ImageInfo } from "@/lib/content/types";
 import type { Block, ImageRef } from "@/lib/doc/model";
 import { MAX_PHOTOS_PER_CHECKIN } from "@/lib/checkins/rules";
 import { photoForm, postForm } from "@/lib/upload/send";
@@ -28,7 +29,8 @@ import { type UploadOne, usePhotoDrafts } from "@/components/upload/use-photo-dr
 export type PictureTarget =
   | { kind: "insert"; editor: Editor }
   | { kind: "gallery"; append: (images: ImageRef[]) => void }
-  | { kind: "replace"; replace: (image: ImageRef) => void };
+  | { kind: "replace"; replace: (image: ImageRef) => void }
+  | { kind: "main"; choose: (image: ImageInfo) => void };
 
 export type Pictures = { open: (target: PictureTarget) => void };
 
@@ -56,11 +58,18 @@ export function usePicturePanel({ slug, enabled, uploads }: { slug: string | nul
   return { pictures, panel: pictures && target ? createPortal(<PicturePanel slug={slug} uploads={uploads && slug !== null} target={target} onClose={() => setTarget(null)} />, document.body) : null };
 }
 
+/** A picture from the panel as the page's main picture; its description is written from the caption when the page is saved (lib/doc/edit-state.ts). */
+function mainPicture(image: ImageRef): ImageInfo {
+  const size = { width: image.width ?? 0, height: image.height ?? 0 };
+  return image.upload ? { upload: image.upload, credit: image.credit ?? "", ...size, alt: "" } : { src: image.src ?? "", ...size, alt: "" };
+}
+
 /** A single picture goes in on the right with its caption under it, as most pictures on the pages do; the card changes it. */
 function placeImages(target: PictureTarget, images: ImageRef[]) {
   if (images.length === 0) return;
   if (target.kind === "gallery") target.append(images);
   else if (target.kind === "replace") target.replace(images[0]);
+  else if (target.kind === "main") target.choose(mainPicture(images[0]));
   else {
     const block: Block = images.length === 1 ? { type: "image", image: images[0], float: "right", framed: true } : { type: "gallery", images };
     target.editor.chain().focus().insertContent({ type: "locked", attrs: { block } }).run();
@@ -71,18 +80,24 @@ const TITLE: Record<PictureTarget["kind"], string> = {
   insert: "Legg inn bilder",
   gallery: "Legg til bilder i galleriet",
   replace: "Bytt bilde",
+  main: "Hovedbilde",
 };
 
 const HINT: Record<PictureTarget["kind"], string> = {
   insert: "Ett bilde settes inn der du skrev, flere som et galleri.",
   gallery: "Bildene legges til sist i galleriet.",
   replace: "Bildeteksten blir stående.",
+  main: "Bildet øverst på siden, og på kortet i kartet og listene. Det blir en del av siden når du lagrer.",
 };
+
+const ACTION: Record<PictureTarget["kind"], string> = { insert: "Sett inn", gallery: "Legg til", replace: "Bytt", main: "Bruk bildet" };
 
 type Tab = "upload" | "archive";
 
 function PicturePanel({ slug, uploads, target, onClose }: { slug: string | null; uploads: boolean; target: PictureTarget; onClose: () => void }) {
   const ids = { title: useId(), tabs: useId() };
+  // One picture takes another's place, or becomes the main picture; more go into the text as a gallery.
+  const single = target.kind === "replace" || target.kind === "main";
   const [tab, setTab] = useState<Tab>(uploads ? "upload" : "archive");
   // The archive is fetched the first time its tab shows; the upload's choices stay while the other tab is open.
   const [seen, setSeen] = useState<ReadonlySet<Tab>>(() => new Set([uploads ? "upload" : "archive"]));
@@ -115,7 +130,7 @@ function PicturePanel({ slug, uploads, target, onClose }: { slug: string | null;
                 {TITLE[target.kind]}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {HINT[target.kind]} {target.kind === "replace" ? null : "De blir en del av siden når du lagrer."}
+                {HINT[target.kind]} {single ? null : "De blir en del av siden når du lagrer."}
               </p>
             </div>
             <button type="button" onClick={onClose} disabled={busy} className="-m-1 grid size-9 shrink-0 place-items-center rounded-lg hover:bg-muted disabled:opacity-40" aria-label="Lukk">
@@ -149,12 +164,12 @@ function PicturePanel({ slug, uploads, target, onClose }: { slug: string | null;
         </div>
         {uploads && seen.has("upload") ? (
           <div role="tabpanel" id={`${ids.tabs}-upload-panel`} aria-labelledby={`${ids.tabs}-upload`} className={cn("min-h-0 flex-1 flex-col", tab === "upload" ? "flex" : "hidden")}>
-            <UploadTab slug={slug!} single={target.kind === "replace"} action={target.kind === "insert" ? "Sett inn" : target.kind === "gallery" ? "Legg til" : "Bytt"} onBusy={setBusy} onDone={done} onCancel={onClose} />
+            <UploadTab slug={slug!} single={single} action={ACTION[target.kind]} onBusy={setBusy} onDone={done} onCancel={onClose} />
           </div>
         ) : null}
         {seen.has("archive") ? (
           <div role={uploads ? "tabpanel" : undefined} id={`${ids.tabs}-archive-panel`} aria-labelledby={uploads ? `${ids.tabs}-archive` : undefined} className={cn("min-h-0 flex-1 flex-col", tab === "archive" ? "flex" : "hidden")}>
-            <ArchiveTab slug={slug} single={target.kind === "replace"} action={target.kind === "insert" ? "Sett inn" : target.kind === "gallery" ? "Legg til" : "Bytt"} onDone={done} onCancel={onClose} />
+            <ArchiveTab slug={slug} single={single} action={ACTION[target.kind]} onDone={done} onCancel={onClose} />
           </div>
         ) : null}
       </div>

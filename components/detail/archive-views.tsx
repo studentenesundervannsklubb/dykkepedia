@@ -10,7 +10,7 @@ import { getMediaIndex } from "@/lib/content/load";
 import { oldPageSlug } from "@/lib/content/namespaces";
 import { buildFromDoc } from "@/lib/doc/page-doc";
 import { formatDate } from "@/lib/format";
-import { mediaUrl } from "@/lib/media-url";
+import { imageSource, mediaUrl } from "@/lib/media-url";
 import { mediaKey } from "@/lib/utils";
 import { wikiHref } from "@/lib/wiki-namespaces";
 import { InlineContent, WikiContent } from "@/components/wiki-content";
@@ -66,11 +66,11 @@ export function ProjectView({ slug, page }: { slug: string; page: ArchivedPage }
 
 /** The project pages lead with Dykkepedia's logo: shown whole, at most its own size, not cropped to a photo frame. */
 function WholeImage({ image }: { image: ImageInfo }) {
-  const src = mediaUrl(image.src);
-  if (!src) return null;
+  const source = imageSource(image);
+  if (!source) return null;
   return (
-    <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="mt-6 block w-fit max-w-full">
-      <MediaImage src={src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 448px, 100vw" className="h-auto w-full max-w-md" />
+    <a href={source.src} data-lightbox data-width={image.width} data-height={image.height} className="mt-6 block w-fit max-w-full">
+      <MediaImage src={source.src} unoptimized={source.unoptimized} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 448px, 100vw" className="h-auto w-full max-w-md" />
     </a>
   );
 }

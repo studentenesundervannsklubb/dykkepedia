@@ -14,7 +14,7 @@
  * compared by their text, not their number.
  */
 import { CMAS_LEVELS } from "@/lib/cmas";
-import type { Contact, GasInfo, LevelInfo } from "@/lib/content/types";
+import type { Contact, GasInfo, ImageInfo, LevelInfo } from "@/lib/content/types";
 import { formatAccess, formatDepth } from "@/lib/format";
 import { HANDLED_FIELDS, KIND_LABEL, TAG_LABEL, fieldLabel } from "@/lib/labels";
 import { type Block, type DiffMark, type ImageRef, type Inline, type ListBlock, type ListItem, type TableCell, inlineText } from "@/lib/doc/model";
@@ -484,6 +484,9 @@ const text = (nodes: Inline[] | null | undefined) => (nodes && nodes.length > 0 
 /** A picture's file name from its stored path (stored decoded, as the media route expects). */
 const fileName = (src: string | undefined) => (src ? (src.split("/").pop() ?? src).replaceAll("_", " ") : null);
 
+/** A main picture by name: an archive picture's file, an upload by its number (two uploads by one photographer differ). */
+const pictureName = (image: ImageInfo | null) => (!image ? null : "upload" in image ? `Opplastet bilde ${image.upload}` : fileName(image.src));
+
 function levelText(level: LevelInfo | null): string | null {
   if (!level) return null;
   return level.levels.length > 0 ? level.levels.map((item) => CMAS_LEVELS[item].name).join(", ") : level.raw || null;
@@ -521,7 +524,7 @@ function diffFields(older: DocFields, newer: DocFields, kind: PageDoc["kind"]): 
   const position = (fields: DocFields) => (fields.lat !== null && fields.lon !== null ? `${fields.lat.toFixed(5)}, ${fields.lon.toFixed(5)}` : null);
 
   compare("position", "Posisjon", position(older), position(newer));
-  compare("image", "Bilde", fileName(older.image?.src), fileName(newer.image?.src));
+  compare("image", "Bilde", pictureName(older.image), pictureName(newer.image));
   compare("imageCaption", "Bildetekst", text(older.imageCaption), text(newer.imageCaption));
   compare("level", "Nivå", levelText(older.level), levelText(newer.level));
   compare("depth", "Dybde", formatDepth(older.depth) ?? older.depth?.raw ?? null, formatDepth(newer.depth) ?? newer.depth?.raw ?? null);

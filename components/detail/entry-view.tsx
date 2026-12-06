@@ -2,7 +2,8 @@ import { Check, Globe, History, LayoutPanelTop, Mail, Map as MapIcon, MapPinOff,
 import Link from "@/components/hover-prefetch-link";
 import { clubHref, clubSiteOfClub } from "@/lib/club-sites";
 import { CMAS_LEVELS } from "@/lib/cmas";
-import type { EntryDetail, EntrySummary } from "@/lib/content/types";
+import type { EntryDetail, EntrySummary, ImageInfo } from "@/lib/content/types";
+import { pictureKey } from "@/lib/media-url";
 import type { TimelinePicture } from "@/lib/checkins/timeline";
 import type { Block } from "@/lib/doc/model";
 import { formatDate } from "@/lib/format";
@@ -42,12 +43,13 @@ import { TAG_LABEL } from "@/lib/labels";
 import type { Version } from "@/lib/version";
 
 /** Drop the hero image from the body so it is not shown twice. */
-export function withoutImage(blocks: Block[], src: string | undefined): Block[] {
-  if (!src) return blocks;
+export function withoutImage(blocks: Block[], hero: ImageInfo | null): Block[] {
+  const key = hero ? pictureKey(hero) : null;
+  if (!key) return blocks;
   return blocks.flatMap((block): Block[] => {
-    if (block.type === "image") return block.image.src === src ? [] : [block];
+    if (block.type === "image") return pictureKey(block.image) === key ? [] : [block];
     if (block.type !== "gallery") return [block];
-    const images = block.images.filter((image) => image.src !== src);
+    const images = block.images.filter((image) => pictureKey(image) !== key);
     if (images.length === 0) return [];
     if (images.length === 1) return [{ type: "image", image: images[0], float: "none", framed: false }];
     return [{ ...block, images }];
@@ -77,7 +79,7 @@ export function EntryView({ page, summary, nearby = [], pictures = [], preview =
   const hasPosition = page.lat !== null && page.lon !== null;
   const freshwater = page.tags.includes("freshwater") || page.tags.includes("altitude");
   const infoTags = page.tags.filter((tag) => !WARNING_TAGS.includes(tag) && !(page.gas && GAS_TAGS.includes(tag)));
-  const blocks = withoutImage(page.blocks, page.image?.src);
+  const blocks = withoutImage(page.blocks, page.image);
   const editHref = `/wiki/${encodeURIComponent(page.slug)}/rediger`;
   const changed = new Map((changes ?? []).map((change) => [change.key, change]));
   const tagChange = changed.get("tags");

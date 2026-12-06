@@ -2,7 +2,7 @@ import Link from "@/components/hover-prefetch-link";
 import type { CSSProperties, ReactNode } from "react";
 import type { ImageInfo } from "@/lib/content/types";
 import type { Inline } from "@/lib/doc/model";
-import { mediaUrl } from "@/lib/media-url";
+import { imageSource } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { InlineContent } from "@/components/wiki-content";
 import { MediaImage } from "@/components/media-image";
@@ -82,8 +82,9 @@ export function HeroImage({
   preload?: boolean;
   sizes?: string;
 }) {
-  const src = mediaUrl(image.src);
-  if (!src) return null;
+  const source = imageSource(image);
+  if (!source) return null;
+  const { src, unoptimized } = source;
   // Photos fill the frame; logos, maps and tall or square pictures are shown whole and never enlarged past their size.
   const photo = image.width / image.height >= 1.25;
   return (
@@ -91,6 +92,7 @@ export function HeroImage({
       <a href={src} data-lightbox data-width={image.width} data-height={image.height} className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9]">
         <MediaImage
           src={src}
+          unoptimized={unoptimized}
           alt={image.alt}
           fill
           preload={preload}
@@ -98,12 +100,22 @@ export function HeroImage({
           className={photo ? "object-cover" : "object-scale-down p-2"}
         />
       </a>
-      {caption && caption.length > 0 ? (
-        <figcaption className="mt-2 text-sm text-muted-foreground [&_a]:text-link [&_a]:underline">
-          <InlineContent nodes={caption} />
-        </figcaption>
-      ) : null}
+      <HeroCaption image={image} caption={caption} className="mt-2 text-sm text-muted-foreground [&_a]:text-link [&_a]:underline" />
     </figure>
+  );
+}
+
+/** A main picture's caption, and the «Foto» name of one uploaded in the editor, as under a picture in the text. */
+function HeroCaption({ image, caption, className }: { image: ImageInfo; caption: Inline[] | null; className: string }) {
+  const text = caption && caption.length > 0 ? caption : null;
+  const credit = "upload" in image && image.credit ? image.credit : null;
+  if (!text && !credit) return null;
+  return (
+    <figcaption className={className}>
+      {text ? <InlineContent nodes={text} /> : null}
+      {text && credit ? " · " : null}
+      {credit ? `Foto: ${credit}` : null}
+    </figcaption>
   );
 }
 
@@ -187,23 +199,20 @@ export function PageHero({
   mark?: string;
   className?: string;
 }) {
-  const src = mediaUrl(image.src);
-  if (!src) return null;
+  const source = imageSource(image);
+  if (!source) return null;
+  const { src, unoptimized } = source;
   const frame = heroFrame(image);
   return (
     <figure className={cn(frame.figureClass, className)} style={frame.figureStyle}>
       <a href={src} data-lightbox data-width={image.width} data-height={image.height} style={frame.boxStyle} className={cn(frame.boxClass, mark)}>
         {frame.fit === "wide" ? (
-          <MediaImage src={src} alt={image.alt} fill preload sizes={frame.sizes} className={frame.imageClass} />
+          <MediaImage src={src} unoptimized={unoptimized} alt={image.alt} fill preload sizes={frame.sizes} className={frame.imageClass} />
         ) : (
-          <MediaImage src={src} alt={image.alt} width={image.width} height={image.height} preload sizes={frame.sizes} className={frame.imageClass} />
+          <MediaImage src={src} unoptimized={unoptimized} alt={image.alt} width={image.width} height={image.height} preload sizes={frame.sizes} className={frame.imageClass} />
         )}
       </a>
-      {caption && caption.length > 0 ? (
-        <figcaption className="mt-2 text-sm leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline">
-          <InlineContent nodes={caption} />
-        </figcaption>
-      ) : null}
+      <HeroCaption image={image} caption={caption} className="mt-2 text-sm leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline" />
     </figure>
   );
 }

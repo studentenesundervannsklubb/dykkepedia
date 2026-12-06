@@ -55,7 +55,7 @@ describe("pages built from the old wiki", () => {
     expect(lines(detail.blocks)).toEqual([intro, "Bildet mangler: Foto: Ola", "Bildet mangler: Bratt vegg. Foto: Kari"]);
     expect(detail.excerpt).toContain("Et langt avsnitt");
     // The picture shown at the top is the gallery's, with its own caption, not the missing one's.
-    expect(detail.image?.src).toBe("images/Har.jpg");
+    expect(detail.image).toMatchObject({ src: "images/Har.jpg" });
     expect(detail.imageCaption && inlineText(detail.imageCaption)).toBe("Torsk");
   });
 
@@ -94,7 +94,7 @@ describe("infoboxes", () => {
 
   it("take the first of several picture links as the page's picture, and put the rest at the top of the text", () => {
     const detail = build("{{Infoboks dykkested\n| bilde = [[Fil:A.jpg]]\n[[Fil:B.jpg]]\n| bildetekst = Fra veien\n}}\nTekst.");
-    expect(detail.image?.src).toBe("images/A.jpg");
+    expect(detail.image).toMatchObject({ src: "images/A.jpg" });
     expect(detail.blocks[0]).toMatchObject({ type: "image", image: { src: "images/B.jpg" } });
   });
 

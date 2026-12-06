@@ -27,6 +27,32 @@ function check(blocks: unknown[], base: PageDoc = newDoc("article", "Prøve"), n
 
 const refused = (blocks: unknown[]) => expect(() => check(blocks)).toThrow(InvalidDoc);
 
+/** The main picture a document sent with `image` is saved with, against `base`. */
+function mainPicture(image: unknown, base: PageDoc = newDoc("dive_site", "Prøve"), uploads = new Map([[7, { width: 2000, height: 1500, credit: "Kari Nordmann" }]])) {
+  const doc = { ...base, fields: { ...base.fields, image, imageCaption: [{ t: "text", v: "Fra land" }] } };
+  return validateDoc(JSON.parse(JSON.stringify(doc)), { base, resolvePage: () => null, mediaPaths: new Set(), uploads, archivePicture: (path) => ARCHIVE[path] ?? null }).fields;
+}
+
+describe("the main picture", () => {
+  it("is any archive picture, its size the archive's, or an upload, its size and photographer the stored picture's", () => {
+    expect(mainPicture({ src: "images/a/a2/Kongstind.jpg", width: 1, height: 1, alt: " Kongstind fra land " }).image).toEqual({ src: "images/a/a2/Kongstind.jpg", width: 1600, height: 1200, alt: "Kongstind fra land" });
+    expect(mainPicture({ upload: 7, src: "images/a/a2/Kongstind.jpg", width: 1, height: 1, credit: "Noen andre", alt: "" }).image).toEqual({ upload: 7, credit: "Kari Nordmann", width: 2000, height: 1500, alt: "" });
+    expect(mainPicture(null)).toMatchObject({ image: null, imageCaption: null });
+  });
+
+  it("refuses a picture the archive doesn't have and an upload this save may not use", () => {
+    expect(() => mainPicture({ src: "images/0/00/Finnes_ikke.jpg", width: 10, height: 10, alt: "" })).toThrow(InvalidDoc);
+    expect(() => mainPicture({ upload: 8, width: 10, height: 10, credit: "", alt: "" })).toThrow(/Fant ikke et av bildene/);
+    expect(() => mainPicture("images/a/a2/Kongstind.jpg")).toThrow(InvalidDoc);
+  });
+
+  it("keeps the page's own as it is, even where the archive no longer has it", () => {
+    const base = newDoc("dive_site", "Prøve");
+    base.fields.image = { src: "images/9/99/Borte.jpg", width: 640, height: 480, alt: "Gammel" };
+    expect(mainPicture({ ...base.fields.image }, base).image).toEqual(base.fields.image);
+  });
+});
+
 describe("pictures", () => {
   it("takes an archive picture's name and size from the archive, and its placement as one of three", () => {
     const [block] = check([

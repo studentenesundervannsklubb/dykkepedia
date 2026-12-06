@@ -1,6 +1,7 @@
 /**
- * Pictures uploaded into a page's text (`ImageRef.upload`), found in a
- * document or left out of it. Pure; storage is in lib/page-pictures.ts.
+ * Pictures uploaded into a page (`ImageRef.upload` in its text, and its
+ * main picture's `upload`), found in a document or left out of it. Pure;
+ * storage is in lib/page-pictures.ts.
  */
 import type { Block, ImageRef } from "@/lib/doc/model";
 import type { PageDoc } from "@/lib/doc/page-doc";
@@ -26,8 +27,10 @@ export function uploadsInBlocks(blocks: readonly Block[]): number[] {
   return [...ids];
 }
 
+/** Every uploaded picture in a page: its main picture's and those in its text. */
 export function uploadsInDoc(doc: PageDoc): number[] {
-  return [...new Set(doc.sections.flatMap((section) => uploadsInBlocks(section.blocks)))];
+  const main = doc.fields.image && "upload" in doc.fields.image ? [doc.fields.image.upload] : [];
+  return [...new Set([...main, ...doc.sections.flatMap((section) => uploadsInBlocks(section.blocks))])];
 }
 
 /**
@@ -36,6 +39,8 @@ export function uploadsInDoc(doc: PageDoc): number[] {
  */
 export function uploadIdsIn(input: unknown): number[] {
   const ids = new Set<number>();
+  const main = isObject(input) && isObject(input.fields) ? uploadId(input.fields.image) : null;
+  if (main !== null) ids.add(main);
   const sections = isObject(input) && Array.isArray(input.sections) ? input.sections : [];
   for (const section of sections) {
     const blocks = isObject(section) && Array.isArray(section.blocks) ? section.blocks : [];

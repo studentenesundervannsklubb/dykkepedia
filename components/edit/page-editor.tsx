@@ -374,8 +374,8 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
           <ArticleShell
             title={doc.title}
             summary={summary && "theme" in summary ? summary : null}
-            hero={doc.fields.image ? <HeroEditor /> : null}
-            heroFit={doc.fields.image ? heroFit(doc.fields.image) : null}
+            hero={<HeroEditor />}
+            heroFit={draft.image ? heroFit(draft.image) : "framed"}
           >
             <SectionsEditor />
           </ArticleShell>

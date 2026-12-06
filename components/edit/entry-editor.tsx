@@ -62,7 +62,7 @@ const EMPTY_GAS: GasInfo = { air: false, nitrox: false, trimix: false, argon: fa
 const EMPTY_CONTACT: Contact = { website: null, facebook: null, phone: null, email: null, visitAddress: null, postAddress: null, orgNumber: null };
 
 export function EntryEditor({ kind, title, summary }: { kind: EntryKind; title: string; summary: EntrySummary | null }) {
-  const { draft, baseImage } = useEdit();
+  const { draft } = useEdit();
   const dive = kind === "dive_site" || kind === "wreck";
   const business = kind === "club" || kind === "shop";
   return (
@@ -70,8 +70,8 @@ export function EntryEditor({ kind, title, summary }: { kind: EntryKind; title: 
       kind={kind}
       title={title}
       summary={summary}
-      hero={baseImage ? <HeroEditor /> : null}
-      heroFit={baseImage ? heroFit(baseImage) : null}
+      hero={<HeroEditor />}
+      heroFit={draft.image ? heroFit(draft.image) : "framed"}
       asideLabel="Posisjon og kontakt"
       top={
         <>

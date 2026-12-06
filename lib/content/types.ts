@@ -4,7 +4,15 @@ import type { Block, Inline } from "@/lib/doc/model";
 export type EntryKind = "dive_site" | "wreck" | "club" | "shop";
 export type PageKind = EntryKind | "article";
 
-export type ImageInfo = { src: string; width: number; height: number; alt: string };
+/**
+ * A page's main picture: from the archive (`src`, its stored path), or
+ * uploaded into the page (`upload`, a page picture, lib/page-pictures.ts;
+ * `credit` is its photographer). The upload has no `src`, so code that
+ * shows one must go through `imageSource` (lib/media-url.ts).
+ */
+export type ImageInfo = ArchiveImageInfo | UploadImageInfo;
+export type ArchiveImageInfo = { src: string; width: number; height: number; alt: string };
+export type UploadImageInfo = { upload: number; credit: string; width: number; height: number; alt: string };
 
 export type LevelInfo = {
   /** Every level the page is graded for, lowest first. */

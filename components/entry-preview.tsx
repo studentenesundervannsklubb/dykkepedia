@@ -3,7 +3,7 @@ import type { HTMLAttributes } from "react";
 import type { EntrySummary } from "@/lib/content/types";
 import { formatDate } from "@/lib/format";
 import { formatDistanceKm } from "@/lib/geo";
-import { mediaUrl } from "@/lib/media-url";
+import { imageSource } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 import { EntryMeta } from "@/components/entry-meta";
 import Link, { HoverPrefetchLink } from "@/components/hover-prefetch-link";
@@ -35,7 +35,7 @@ export function EntryPreview({
 } & Omit<HTMLAttributes<HTMLElement>, "className">) {
   const warnings = entry.tags.filter((tag) => (WARNING_TAGS as readonly string[]).includes(tag));
   const href = `/wiki/${encodeURIComponent(entry.slug)}`;
-  const image = entry.image ? mediaUrl(entry.image.src) : null;
+  const image = entry.image ? imageSource(entry.image, "liten") : null;
   const updated = formatDate(entry.updatedAt);
 
   return (
@@ -48,7 +48,7 @@ export function EntryPreview({
       <div className="flex gap-3 p-3 sm:block sm:p-0">
         {image ? (
           <div className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] sm:size-auto sm:w-full sm:rounded-none sm:rounded-t-2xl">
-            <MediaImage src={image} alt={entry.image!.alt || entry.title} fill sizes="(min-width: 640px) 360px, 96px" className="object-cover" />
+            <MediaImage src={image.src} unoptimized={image.unoptimized} alt={entry.image!.alt || entry.title} fill sizes="(min-width: 640px) 360px, 96px" className="object-cover" />
           </div>
         ) : null}
         <div className="min-w-0 flex-1 sm:p-4">

@@ -69,7 +69,7 @@ export function ArticleView({ page, summary, preview = false, changes, versions,
       ) : null}
       {changes ? <ChangedFacts changes={changes} className="mb-8" /> : null}
       {/* The picture is at the top; not again in the text. */}
-      <WikiContent blocks={withoutImage(page.blocks, page.image?.src)} className="[&>h2:first-child]:mt-0" />
+      <WikiContent blocks={withoutImage(page.blocks, page.image)} className="[&>h2:first-child]:mt-0" />
       {preview ? null : (
         <div className="mt-12">
           <PageFooter page={page} versions={versions} />

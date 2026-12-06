@@ -17,6 +17,7 @@ import { db } from "@/lib/db";
 import { PENDING_PHOTO_HOURS } from "@/lib/checkins/rules";
 import type { NewPhoto } from "@/lib/checkins/store";
 import type { ArchiveDates } from "@/lib/checkins/timeline";
+import type { ArticleSummary, EntrySummary, ImageInfo } from "@/lib/content/types";
 import type { Block } from "@/lib/doc/model";
 import type { PageDoc } from "@/lib/doc/page-doc";
 import { type UsablePicture, dropUploads, uploadsInBlocks, uploadsInDoc } from "@/lib/doc/uploads";
@@ -171,21 +172,46 @@ export async function hiddenPictures(ids: readonly number[]): Promise<Set<number
   return new Set(result.rows.map((row) => Number(row.id)));
 }
 
+const uploadOf = (image: ImageInfo | null | undefined) => (image && "upload" in image ? image.upload : null);
+const unlessHidden = (image: ImageInfo | null, hidden: ReadonlySet<number>) => (hidden.has(uploadOf(image) ?? 0) ? null : image);
+
 /**
  * A page without its hidden pictures, in both its document (what the
  * editor starts from, and what a save is checked against) and its built
- * form (what visitors see). A page without uploads costs no query.
+ * form (what visitors see); a hidden main picture goes too. A page without
+ * uploads costs no query.
  */
-export async function withoutHiddenPictures<T extends { doc: PageDoc; page: { blocks: Block[] } }>(live: T): Promise<T> {
+export async function withoutHiddenPictures<T extends { doc: PageDoc; page: { blocks: Block[]; image: ImageInfo | null } }>(live: T): Promise<T> {
   const ids = uploadsInDoc(live.doc);
-  for (const id of uploadsInBlocks(live.page.blocks)) if (!ids.includes(id)) ids.push(id);
+  for (const id of [...uploadsInBlocks(live.page.blocks), uploadOf(live.page.image)]) if (id !== null && !ids.includes(id)) ids.push(id);
   const hidden = await hiddenPictures(ids);
   if (hidden.size === 0) return live;
   return {
     ...live,
-    doc: { ...live.doc, sections: live.doc.sections.map((section) => ({ ...section, blocks: dropUploads(section.blocks, hidden) })) },
-    page: { ...live.page, blocks: dropUploads(live.page.blocks, hidden) },
+    doc: {
+      ...live.doc,
+      fields: { ...live.doc.fields, image: unlessHidden(live.doc.fields.image, hidden) },
+      sections: live.doc.sections.map((section) => ({ ...section, blocks: dropUploads(section.blocks, hidden) })),
+    },
+    page: { ...live.page, blocks: dropUploads(live.page.blocks, hidden), image: unlessHidden(live.page.image, hidden) },
   };
+}
+
+/**
+ * The places and articles saved here (their cards on the map and in the
+ * lists), without a main picture that is hidden: hidden, it is no longer
+ * served, and the card would show a broken picture.
+ */
+export async function withoutHiddenMainPictures<T extends { entry: EntrySummary | null; article: ArticleSummary | null }>(summaries: Map<string, T>): Promise<Map<string, T>> {
+  const ids = [...summaries.values()].flatMap(({ entry, article }) => [uploadOf(entry?.image), uploadOf(article?.image)]).filter((id): id is number => id !== null);
+  const hidden = await hiddenPictures(ids);
+  if (hidden.size === 0) return summaries;
+  return new Map(
+    [...summaries].map(([slug, { entry, article, ...rest }]) => [
+      slug,
+      { ...rest, entry: entry && { ...entry, image: unlessHidden(entry.image, hidden) }, article: article && { ...article, image: unlessHidden(article.image, hidden) } } as T,
+    ])
+  );
 }
 
 /* For /moderering ------------------------------------------------------------------ */

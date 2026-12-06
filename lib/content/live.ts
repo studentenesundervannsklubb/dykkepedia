@@ -16,7 +16,7 @@ import { enrichEntry, getArticles, getEntries, getEntry, getImportedDoc, getMedi
 import { NO_TALK, resolveInNamespace } from "@/lib/content/namespaces";
 import type { ArticleSummary, DiscussionSummary, EntryDetail, EntrySummary } from "@/lib/content/types";
 import { type PageDoc, buildFromDoc, newDoc } from "@/lib/doc/page-doc";
-import { withoutHiddenPictures } from "@/lib/page-pictures";
+import { withoutHiddenMainPictures, withoutHiddenPictures } from "@/lib/page-pictures";
 import { createdSlug, editedSummaries, latestRevision, savedDiscussions } from "@/lib/revisions";
 import { mainOfTalk, nameKey, splitNamespace, talkSlug } from "@/lib/wiki-namespaces";
 
@@ -136,7 +136,7 @@ export function getMediaPaths(): Set<string> {
   return mediaPaths;
 }
 
-const overlays = cache(editedSummaries);
+const overlays = cache(async () => withoutHiddenMainPictures(await editedSummaries()));
 
 export async function getLiveEntries(): Promise<EntrySummary[]> {
   const edited = await overlays();

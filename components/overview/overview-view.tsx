@@ -7,7 +7,7 @@ import type { ArticleSummary, DiscussionSummary, EntryKind, EntrySummary, PageKi
 import { type Filters, OVERVIEW_TABS, type OverviewTab, type SortKey, activeFilterCount, filtersFromParams, matchesFilters, sortEntries, tabForKind } from "@/lib/filters";
 import { formatDate } from "@/lib/format";
 import { formatDistanceKm, haversineKm } from "@/lib/geo";
-import { mediaUrl } from "@/lib/media-url";
+import { imageSource } from "@/lib/media-url";
 import { ARTICLE_THEMES, COUNTY_ORDER, TAG_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { wikiHref } from "@/lib/wiki-namespaces";
@@ -297,7 +297,7 @@ function Overview({ entries, articles, discussions, url }: Props & { url: Url })
 }
 
 function EntryRow({ entry, position, recommended }: { entry: EntrySummary; position: [number, number] | null; recommended: number }) {
-  const src = mediaUrl(entry.image?.src);
+  const source = entry.image ? imageSource(entry.image, "liten") : null;
   const place = entry.region.municipality ?? entry.region.county;
   const distance = position && entry.lat !== null && entry.lon !== null ? haversineKm(position[0], position[1], entry.lat, entry.lon) : null;
   const warnings = entry.tags.filter((tag) => (WARNING_TAGS as readonly string[]).includes(tag));
@@ -309,7 +309,7 @@ function EntryRow({ entry, position, recommended }: { entry: EntrySummary; posit
     <li className="border-b border-border/70">
       <HoverPrefetchLink href={`/wiki/${encodeURIComponent(entry.slug)}`} className="group -mx-2 flex gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-card">
         <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
-          {src ? <MediaImage src={src} alt="" width={64} height={64} className="size-full object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
+          {source ? <MediaImage src={source.src} unoptimized={source.unoptimized} alt="" width={64} height={64} className="size-full object-cover" /> : <KindIcon kind={entry.kind} className="absolute inset-0 m-auto" />}
         </div>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-3">
@@ -393,8 +393,8 @@ function Articles({ articles, filters, onChange }: { articles: ArticleSummary[];
                 <li key={article.slug}>
                   <HoverPrefetchLink href={`/wiki/${encodeURIComponent(article.slug)}`} className="group flex h-full gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/30">
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
-                      {article.image ? (
-                        <MediaImage src={mediaUrl(article.image.src)!} alt="" width={56} height={56} className="size-full object-cover" />
+                      {article.image && imageSource(article.image, "liten") ? (
+                        <MediaImage src={imageSource(article.image, "liten")!.src} unoptimized={imageSource(article.image, "liten")!.unoptimized} alt="" width={56} height={56} className="size-full object-cover" />
                       ) : (
                         <KindIcon kind="article" className="absolute inset-0 m-auto" />
                       )}

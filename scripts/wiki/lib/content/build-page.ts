@@ -6,7 +6,7 @@
  * database or the file system comes in through `PageContext`, so this module
  * runs the same in both places.
  */
-import type { ArticleSummary, EntryDetail, EntryKind, EntrySummary, Fact, ImageInfo, PageKind } from "@/lib/content/types";
+import type { ArchiveImageInfo, ArticleSummary, EntryDetail, EntryKind, EntrySummary, Fact, PageKind } from "@/lib/content/types";
 import {
   classifyInfobox,
   deriveTags,
@@ -60,7 +60,7 @@ export const isRedirect = (raw: string) => /^#(redirect|omdiriger)/i.test(raw.tr
 export function buildPage(source: PageSource, ctx: PageContext): BuiltPage {
   const images = { resolved: 0, missing: 0 };
 
-  const imageInfo = (file: string, alt: string): ImageInfo | null => {
+  const imageInfo = (file: string, alt: string): ArchiveImageInfo | null => {
     const mediaPath = ctx.resolveMedia(file);
     if (!mediaPath) return null;
     const size = ctx.sizeOf(mediaPath);
