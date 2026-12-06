@@ -10,7 +10,7 @@ const searchPages = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/content/search-index", () => ({ searchPages }));
 vi.mock("@/components/footer", () => ({ Footer: () => null }));
 
-const { default: SearchPage } = await import("@/app/sok/page");
+const { default: SearchPage } = await import("@/app/(dykkepedia)/sok/page");
 
 const paragraph = (text: string): Block => ({ type: "paragraph", content: [{ t: "text", v: text }] });
 

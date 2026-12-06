@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Footer } from "@/components/footer";
 import { OverviewDefault, OverviewView } from "@/components/overview/overview-view";
+import { clubSiteOfPage } from "@/lib/club-sites";
 import { getLiveArticles, getLiveDiscussions, getLiveEntries } from "@/lib/content/live";
 
 export const metadata: Metadata = {
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
 export default async function OverviewPage() {
   // Each row shows its excerpt; together they add about 160 kB before compression.
   const entries = await getLiveEntries();
-  const articles = await getLiveArticles();
+  // A club's own pages are read in tabs at /klubb/… (lib/club-sites.ts).
+  const articles = (await getLiveArticles()).filter((article) => !clubSiteOfPage(article.slug));
   const discussions = await getLiveDiscussions();
   return (
     <>

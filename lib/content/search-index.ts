@@ -11,6 +11,7 @@
  * places, clubs, shops and articles; discussions and the old front page are
  * left out.
  */
+import { isEnglishClubPage } from "@/lib/club-sites";
 import { enrichEntry, getArticles, getEntry, getImportedDoc, getPageSlugs } from "@/lib/content/load";
 import type { EntrySummary } from "@/lib/content/types";
 import type { PageDoc } from "@/lib/doc/page-doc";
@@ -26,8 +27,9 @@ let index: PageIndex | null = null;
 let seen = 0;
 let refreshing: Promise<void> | null = null;
 
-/** Kind and place as `/oversikt` shows them. */
+/** Kind and place as `/oversikt` shows them. A club's pages in English are left out (lib/club-sites.ts). */
 function indexed(slug: string, doc: PageDoc, entry: EntrySummary | null, article: boolean): IndexedPage | null {
+  if (isEnglishClubPage(slug)) return null;
   if (entry) return { slug, title: entry.title, kind: entry.kind, place: entry.region.municipality ?? entry.region.county, text: pageText(doc) };
   if (article) return { slug, title: doc.title, kind: "article", place: null, text: pageText(doc) };
   return null;

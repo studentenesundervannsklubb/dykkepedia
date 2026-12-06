@@ -9,6 +9,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import type { PageKind } from "@/lib/content/types";
+import { clubSiteOfPage } from "@/lib/club-sites";
 import { getLiveArticles, getLiveEntries } from "@/lib/content/live";
 
 export type PageHit = { slug: string; title: string; kind: PageKind; place: string | null; lat: number | null; lon: number | null };
@@ -22,7 +23,9 @@ function normalize(value: string) {
 export async function GET(request: NextRequest) {
   const q = normalize((request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 60));
   if (q.length < 2) return NextResponse.json([]);
-  const [entries, articles] = await Promise.all([getLiveEntries(), getLiveArticles()]);
+  const [entries, allArticles] = await Promise.all([getLiveEntries(), getLiveArticles()]);
+  // A club's own pages are read in tabs at /klubb/… (lib/club-sites.ts).
+  const articles = allArticles.filter((article) => !clubSiteOfPage(article.slug));
   const pages: PageHit[] = [
     ...entries.map((entry) => ({
       slug: entry.slug,

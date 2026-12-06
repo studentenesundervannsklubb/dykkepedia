@@ -1,5 +1,6 @@
 /** Helpers shared by the routes that save pages, votes and comments. */
 import { revalidatePath } from "next/cache";
+import { clubSiteOfClub, clubSiteOfPage } from "@/lib/club-sites";
 import { CHECKIN_KINDS } from "@/lib/checkins/rules";
 import { findLiveSlug, getLivePage } from "@/lib/content/live";
 import { mainOfTalk, wikiHref } from "@/lib/wiki-namespaces";
@@ -12,6 +13,12 @@ export function revalidatePage(slug: string) {
   }
   revalidatePath("/oversikt");
   if (main === null) revalidatePath("/");
+  // A club's own pages, or its Dykkepedia page, are also read in tabs at /klubb/… and on the club's own host
+  // (lib/club-sites.ts). A pattern is the route's file path, its group included.
+  if (clubSiteOfPage(slug) || clubSiteOfClub(slug)) {
+    revalidatePath("/(dykkepedia)/klubb/[club]/[[...tab]]", "page");
+    revalidatePath("/(klubbside)/klubbside/[club]/[[...tab]]", "page");
+  }
 }
 
 /**

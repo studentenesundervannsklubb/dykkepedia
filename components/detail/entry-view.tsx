@@ -1,5 +1,6 @@
-import { Check, Globe, History, Mail, Map as MapIcon, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
+import { Check, Globe, History, LayoutPanelTop, Mail, Map as MapIcon, MapPinOff, Navigation, Pencil, Phone, X } from "lucide-react";
 import Link from "@/components/hover-prefetch-link";
+import { clubHref, clubSiteOfClub } from "@/lib/club-sites";
 import { CMAS_LEVELS } from "@/lib/cmas";
 import type { EntryDetail, EntrySummary } from "@/lib/content/types";
 import type { TimelinePicture } from "@/lib/checkins/timeline";
@@ -314,13 +315,22 @@ function ContactBlock({ page }: { page: EntryDetail }) {
     contact.phone ? { icon: Phone, href: `tel:${contact.phone.replace(/[^\d+]/g, "")}`, label: contact.phone, external: false } : null,
     contact.email ? { icon: Mail, href: `mailto:${contact.email}`, label: contact.email, external: false } : null,
   ].filter((row) => row !== null);
-  if (rows.length === 0 && !contact.visitAddress && !contact.postAddress && !contact.orgNumber) return null;
+  const site = clubSiteOfClub(page.slug);
+  if (rows.length === 0 && !site && !contact.visitAddress && !contact.postAddress && !contact.orgNumber) return null;
   return (
     <section aria-labelledby="kontakt" className="border-t border-border pt-4">
       <h2 id="kontakt" className="text-sm font-semibold text-ink">
         Kontakt
       </h2>
       <ul className="mt-2 space-y-2 text-sm">
+        {site ? (
+          <li className="flex items-center gap-2">
+            <LayoutPanelTop className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <Link href={clubHref(site, "nb")} className="truncate text-link underline">
+              Klubbens egne sider
+            </Link>
+          </li>
+        ) : null}
         {rows.map((row) => (
           <li key={row.href} className="flex items-center gap-2">
             <row.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />

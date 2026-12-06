@@ -1,12 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Sans } from "next/font/google";
-import { FeedbackButton } from "@/components/feedback-link";
-import { FeedbackPopover } from "@/components/feedback-popover";
-import { Lightbox } from "@/components/lightbox";
-import { PageScroll } from "@/components/page-scroll";
-import { SiteHeader } from "@/components/site-header";
-import { SiteLogo } from "@/components/site-logo";
-import { MAX_FEEDBACK_BODY } from "@/lib/feedback";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -37,14 +30,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCROLLBAR_PROBE }} />
       </head>
-      <body className="flex min-h-dvh flex-col font-sans antialiased">
-        <SiteHeader logo={<SiteLogo />} />
-        <div data-page>{children}</div>
-        <Lightbox />
-        <FeedbackButton />
-        <FeedbackPopover maxLength={MAX_FEEDBACK_BODY} />
-        <PageScroll />
-      </body>
+      {/* Dykkepedia's header and helpers are in app/(dykkepedia)/layout.tsx; a club's own site (app/(klubbside)) has none of them. */}
+      <body className="flex min-h-dvh flex-col font-sans antialiased">{children}</body>
     </html>
   );
 }

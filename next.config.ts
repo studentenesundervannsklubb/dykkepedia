@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { OWN_SITE_ROUTE, clubSiteRewrites } from "./lib/club-sites";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -24,6 +25,17 @@ const nextConfig: NextConfig = {
     "/wiki/**": ["./content/*.json", "./content/archive/*.json"],
     "/siste-endringer": ["./content/*.json", "./content/archive/history.json"],
     "/bilder": ["./content/*.json", "./content/archive/*.json"],
+    // A club's tabs are its pages in Dykkepedia, and its dive sites the entries (lib/content/club-page.ts).
+    "/klubb/**": ["./content/*.json"],
+    "/klubbside/**": ["./content/*.json"],
+  },
+  // A club's own host is served the club's own site (lib/club-sites.ts). Before the files: its / is not Dykkepedia's.
+  async rewrites() {
+    return { beforeFiles: clubSiteRewrites(), afterFiles: [], fallback: [] };
+  },
+  // The club's own site is reached through its host; at Dykkepedia's address the same pages are at /klubb, with the header.
+  async redirects() {
+    return [{ source: `${OWN_SITE_ROUTE}/:path*`, destination: "/klubb/:path*", permanent: false }];
   },
   async headers() {
     return [
