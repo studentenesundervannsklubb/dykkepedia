@@ -99,7 +99,7 @@ Measured in the Next server (Node, `next dev --webpack`) with `SEARCH_TIMING=1 N
 
 ## Measured cost of typo correction (2026-12-06)
 
-Measured the same way, in `next dev --webpack` with `SEARCH_TIMING=1 NODE_OPTIONS=--expose-gc`, over the imported pages.
+The engine before FTS5 (the same day); see the FTS5 decision above for the cost now. Measured the same way, in `next dev --webpack` with `SEARCH_TIMING=1 NODE_OPTIONS=--expose-gc`, over the imported pages.
 
 - **Vocabulary:** 22,196 words of 4 letters or more, 185,000 characters, all Latin-1. It added 1.4 MiB of heap and took 55 ms to build (18 ms under Bun). It is built once per instance, on the first search that needs a correction, and again after an edit is laid over.
 - **One search, warm** (three runs each, after the first):
@@ -120,7 +120,7 @@ Measured the same way, in `next dev --webpack` with `SEARCH_TIMING=1 NODE_OPTION
 
 ## Discoveries
 
-- Folding «å» to «a», as the title search does, makes a short word like «ål» also find «al» in «alle» and «skal»: 921 of 1,233 pages. Eel pages rank first only if «ål» is in their title. Longer words are hardly affected. Keeping «å» distinct would need its own folding for both searches.
+- Folding «å» to «a», as the title search does, made a short word like «ål» also find «al» in «alle» and «skal»: 921 of 1,233 pages. Since FTS5 a two-letter word is matched, and marked in the snippet, as a whole word: 14 pages. «ål» still finds the word «al», and longer words still match across «å» and «a».
 - 2026-12-06: Corrections are made word for word. A typo in the first part of a longer word, «tarekrabbefestivl» for «tarekrabbefestivalen», is 3 edits from the word in the text and is not corrected, unless the shorter word stands on its own on some page. Typed right, the substring search finds it.
-- 2026-12-06: The pages have typos of their own («kompressoern», «decemeber», «instrcutor»). A visitor who makes the same typo sees those pages first, then the ones with the word spelt right.
+- 2026-12-06: The pages have typos of their own («kompressoern», «decemeber», «instrcutor»). A visitor who makes the same typo finds only those pages: since FTS5, a word that is on some page is not corrected.
 - `tests/wiki-convert.test.ts` fails to load in a fresh install, and `bun run typecheck` reports two errors in `scripts/wiki/`: `katex` and `image-size` are imported there but not in `package.json`. This was so before this change.

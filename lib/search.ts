@@ -228,6 +228,23 @@ export function editDistance(a: string, b: string, max = Math.max(a.length, b.le
   return Math.min(previous[b.length], over);
 }
 
+/* Finding a word ------------------------------------------------------------------- */
+
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+const isWordChar = (char: string | undefined) => char !== undefined && WORD_CHAR.test(char);
+
+/**
+ * Where a query word is in folded text, from `from` on, or -1: anywhere in a
+ * word for words of 3 letters or more, as the index matches them; only as a
+ * whole word for shorter ones («ål», not the «al» in «skal»).
+ */
+export function findWord(folded: string, word: string, from = 0): number {
+  for (let at = folded.indexOf(word, from); at >= 0; at = folded.indexOf(word, at + 1)) {
+    if (word.length >= 3 || (!isWordChar(folded[at - 1]) && !isWordChar(folded[at + word.length]))) return at;
+  }
+  return -1;
+}
+
 /* Snippet ------------------------------------------------------------------------- */
 
 const BEFORE = 50;
@@ -256,7 +273,7 @@ export function snippet(text: Pick<PageText, "body" | "folded">, words: string[]
 
   const window = folded.slice(from, to);
   const ranges: Array<[number, number]> = [];
-  for (const word of words) for (let i = window.indexOf(word); i >= 0; i = window.indexOf(word, i + word.length)) ranges.push([i, i + word.length]);
+  for (const word of words) for (let i = findWord(folded, word, from); i >= 0 && i + word.length <= to; i = findWord(folded, word, i + word.length)) ranges.push([i - from, i - from + word.length]);
   ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
 
   const segments: Segment[] = [];

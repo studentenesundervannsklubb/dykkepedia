@@ -109,6 +109,8 @@ describe("PageIndex", () => {
     // «ål» is folded to «al», which is in «alle» on a; as a whole word it is only on e.
     expect(await slugs("ål")).toEqual(["e"]);
     expect(await slugs("ål fisk")).toEqual(["e"]);
+    expect(show((await index.search("ål")).hits[0].snippet)).toBe("Ingen fisk her. [Ål] og annet.");
+    expect(show(snippet({ body: "Det skal være ål her, al.", folded: fold("Det skal være ål her, al.") }, ["al"]))).toBe("Det skal være [ål] her, [al].");
   });
 
   it("reads the query as words, never as FTS5 operators", async () => {

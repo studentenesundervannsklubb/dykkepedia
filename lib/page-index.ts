@@ -17,7 +17,7 @@
  * A page saved on the site replaces its old text in place (`update`).
  */
 import { type Client, type InStatement, createClient } from "@libsql/client";
-import { type IndexedPage, MAX_HITS, type SearchHit, type SearchResult, correctedQuery, editDistance, maxEdits, queryWords, snippet } from "@/lib/search";
+import { type IndexedPage, MAX_HITS, type SearchHit, type SearchResult, correctedQuery, editDistance, findWord, maxEdits, queryWords, snippet } from "@/lib/search";
 
 /** How much a word counts in the ranking, by column: title, headings, text. */
 const WEIGHTS = [10, 5, 1];
@@ -145,7 +145,7 @@ export class PageIndex {
 function firstMatch(page: IndexedPage, words: string[]): number {
   let first = -1;
   for (const word of words) {
-    const at = page.text.folded.indexOf(word);
+    const at = findWord(page.text.folded, word);
     if (at >= 0 && (first < 0 || at < first)) first = at;
   }
   return first;
