@@ -5,6 +5,7 @@ import type { EntrySummary } from "@/lib/content/types";
 import { EMPTY, createMap, labelLayer, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap } from "@/components/map/gl";
 import { INK, USER_COLOR, storeView, type Bounds, type MapView } from "@/components/map/layers";
 import { AddHereMenu } from "@/components/map/add-here-menu";
+import { hoverHit } from "@/components/map/hover-hit";
 import { placeBeside } from "@/components/map/place-beside";
 
 type Props = {
@@ -125,10 +126,16 @@ export function ExploreMap({ entries, selected, card, cardFor, onHover, onTap, o
 
     // What is under the pointer: a marker, a name or a cluster. A name hidden beside the selected marker is not a
     // target, except the hovered place's own: hovering its name hides it, and the pointer is still on it.
+    // The hovered place holds on while the pointer is near it (`hoverHit`), so its card doesn't flicker at the edge of its marker or name.
     const placeAt = (point: { x: number; y: number }, keep: string | null = null) =>
-      map
-        .queryRenderedFeatures([point.x, point.y], { layers: ["selected", "points", "labels", "clusters"] })
-        .find((hit) => !(hit.layer.id === "labels" && hit.state.hidden && String(hit.properties.slug) !== keep));
+      hoverHit(
+        map,
+        point,
+        ["selected", "points", "labels", "clusters"],
+        keep,
+        (hit) => (hit.layer.id === "clusters" ? null : String(hit.properties.slug)),
+        (hit) => !(hit.layer.id === "labels" && hit.state.hidden && String(hit.properties.slug) !== keep)
+      );
 
     let hovered: string | null = null;
     const hoverTo = (slug: string | null) => {

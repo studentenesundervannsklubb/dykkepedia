@@ -1,10 +1,11 @@
 "use client";
 
-import { Marker, Popup } from "maplibre-gl";
+import { type MapGeoJSONFeature, Marker, Popup } from "maplibre-gl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatLength, lineLength, tidyStroke, type XY } from "@/lib/drawing";
 import { EMPTY, createMap, labelLayer, markerImageId, pointsToGeoJSON, type GeoJSONSource, type MapLibreMap, type MapPoint } from "@/components/map/gl";
+import { hoverHit } from "@/components/map/hover-hit";
 
 export type PlanLine = { id: string; color: string; coordinates: XY[] };
 
@@ -69,17 +70,25 @@ export function SiteMapCanvas({ point, nearby, expanded, drawing, color, lines, 
       const slug = event.features?.[0]?.properties.slug;
       if (slug) live.current.router.push(`/wiki/${encodeURIComponent(String(slug))}`);
     });
-    for (const id of ["nearby", "place"]) {
-      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = id === "nearby" ? "pointer" : ""));
-      map.on("mousemove", id, (event) => {
-        const feature = event.features?.[0];
-        if (feature) hover.setLngLat((feature.geometry as GeoJSON.Point).coordinates as [number, number]).setText(String(feature.properties.title)).addTo(map);
-      });
-      map.on("mouseleave", id, () => {
-        map.getCanvas().style.cursor = "";
-        hover.remove();
-      });
-    }
+    // A marker's name in a small label on hover. The label lets the pointer through (app/globals.css `.dk-hover`), and
+    // the hovered marker holds on while the pointer is near it (`hoverHit`): the label used to land under the pointer
+    // or the pointer to cross the marker's edge, and the label closed and opened again and again.
+    const keyOf = (feature: MapGeoJSONFeature) => (feature.layer.id === "place" ? "place" : String(feature.properties.slug));
+    let hovered: string | null = null;
+    map.on("mousemove", (event) => {
+      const hit = hoverHit(map, event.point, ["nearby", "place"], hovered, keyOf);
+      map.getCanvas().style.cursor = hit?.layer.id === "nearby" ? "pointer" : "";
+      const key = hit ? keyOf(hit) : null;
+      if (key === hovered) return;
+      hovered = key;
+      if (hit) hover.setLngLat((hit.geometry as GeoJSON.Point).coordinates as [number, number]).setText(String(hit.properties.title)).addTo(map);
+      else hover.remove();
+    });
+    map.on("mouseout", () => {
+      hovered = null;
+      map.getCanvas().style.cursor = "";
+      hover.remove();
+    });
 
     return () => {
       hover.remove();
