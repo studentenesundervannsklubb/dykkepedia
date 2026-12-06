@@ -61,7 +61,7 @@ export default async function SearchPage({ searchParams }: Props) {
             <>
               {corrected ? (
                 <p className="mt-6 text-sm text-muted-foreground">
-                  {corrected.exact > 0 ? "Viser også treff for" : "Viser treff for"} «{corrected.query}».
+                  Viser treff for «{corrected.query}».
                 </p>
               ) : null}
               <p className={`${corrected ? "mt-1" : "mt-6"} text-sm text-muted-foreground`}>

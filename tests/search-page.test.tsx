@@ -1,8 +1,10 @@
+// @vitest-environment node
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { Block } from "@/lib/doc/model";
 import { newDoc } from "@/lib/doc/page-doc";
-import { type IndexedPage, MAX_HITS, Vocabulary, pageText, search } from "@/lib/search";
+import { PageIndex } from "@/lib/page-index";
+import { type IndexedPage, pageText } from "@/lib/search";
 
 const searchPages = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/content/search-index", () => ({ searchPages }));
@@ -24,11 +26,11 @@ const pages = [
   site("hjelmås", "Hjelmås", "Ta med kompressor."),
   site("fedje", "Fedje", "Nærmeste kompressor er i Bergen."),
 ];
-const vocabulary = new Vocabulary(pages);
 
 /** The text of `/sok?q=…`, with the marks in brackets. */
 async function render(q: string, from = pages): Promise<string> {
-  searchPages.mockImplementation(async (query: string) => search(from, query, MAX_HITS, () => vocabulary));
+  const index = new PageIndex(from);
+  searchPages.mockImplementation((query: string) => index.search(query));
   const html = renderToStaticMarkup(await SearchPage({ searchParams: Promise.resolve({ q }) }));
   return html
     .replace(/<mark[^>]*>(.*?)<\/mark>/g, "[$1]")
@@ -42,12 +44,6 @@ describe("/sok", () => {
     expect(text).toContain("Viser treff for «kompressor». 4 treff");
     expect(text).not.toContain("treff for «kompresor»");
     expect(text).toContain("Klubben har [kompressor] og flaskebank.");
-  });
-
-  it("says it shows more when some pages have the word as typed", async () => {
-    const text = await render("kompresor", [...pages, site("typo", "Typo", "Her står kompresor.")]);
-    expect(text).toContain("Viser også treff for «kompressor». 5 treff");
-    expect(text).toContain("Her står [kompresor].");
   });
 
   it("shows exact hits as before, without the line", async () => {

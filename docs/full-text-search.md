@@ -12,8 +12,8 @@ The owner then asked that it tolerate typos: «kompresor» should find «kompres
 ## Checks
 
 - `bun run typecheck`, `bun run lint`, `bun run test`.
-  - `tests/search.test.ts` covers folding (the same as the title search's, and of the same length, over every page in `content/docs.json`), a page's text, the query's words, matching, ranking and the snippet.
-  - It also covers the typo correction: the edit distance (against the whole table, with and without a limit), the rules (lengths, short words, words already on some pages), exact hits before corrected ones, and that queries which find pages are unchanged.
+  - `tests/search.test.ts` covers folding (the same as the title search's, and of the same length, over every page in `content/docs.json`), a page's text, the query's words, and the snippet. Matching and ranking are tested against a real FTS5 index (`PageIndex`): title before headings before text, every word needed, accents, two-letter words as whole words, FTS5 syntax read as words, and a saved or removed page replacing the old one.
+  - It also covers the typo correction: the edit distance (against the whole table, with and without a limit), the rules (lengths, short words, only words on no page, only when the query finds nothing), and that the pages' words follow an edit.
   - `tests/search-page.test.tsx` renders `/sok` and checks the line «Viser treff for «…»».
 - With the dev server, a word added to an imported page in the editor, and a page created at `/ny`, are found at once, without a restart. A word removed in a later version is no longer found. The same holds for a typo of a new word.
 - `/sok` at 1280 px and 390 px: hits, marks, the empty states, no sideways scrolling, `noindex`. With typos: `/sok?q=kompresor`, `flaskbank` and `vrka` show the line and mark «kompressor», «flaskebank» and «vrak»; `/sok?q=kompressor` is as before.
@@ -66,6 +66,13 @@ The owner then asked that it tolerate typos: «kompresor» should find «kompres
   - It holds the words of 4 letters or more in the title, the headings and the text, each with the number of pages it is on, kept by length. Only the words within the edit limit in length are measured.
   - The distance is computed only within the limit of the diagonal, and stops at the first row past the limit.
   - Rebuilding after an edit, rather than updating, keeps it simple; a site edit is rare beside a search.
+
+- 2026-12-06: **SQLite's FTS5 instead of our own matching, ranking and word list** (owner: reuse well-built tools over our own). `lib/page-index.ts` keeps an FTS5 index in memory per server instance, through `@libsql/client`, which the site already uses. This supersedes the decisions above on matching, ranking and the vocabulary; the page text, the query's words, the snippet and the overlay of edits stay as they were.
+  - **Matching:** the trigram tokenizer finds a word anywhere in a word, as the scan did. Its accent removal folds as `fold` does («å» and «é» as «a» and «e», «æ» and «ø» kept; checked). A trigram needs 3 letters, so a two-letter word is matched as a whole word in a second table (unicode61): «ål» now finds 14 pages instead of 921 (it was found inside «alle»), «nå» 151 instead of 814.
+  - **Ranking:** FTS5's BM25, with a word in the title weighing 10, in the headings 5 and in the text 1. The order differs from the old title-headings-count order (on 36 queries, 3–10 of the top 10 in common); the totals are the same.
+  - **Typos:** only when the query finds nothing, each word that is on no page is replaced by the nearest word of FTS5's own list of the pages' words (`fts5vocab`), at most 1 edit away for 4–7 letters and 2 from 8 (`editDistance`, kept: the libraries in the tree count a swap as 2 edits, or are unmaintained), then the word on most pages. Candidates are all the words within that length, not FTS5's best trigram matches: by shared trigrams alone, «bergne» came out as «bergnebb» and «skovhiem» scored below the cut-off. So the «Viser også treff for» line and the rules for words on 1–2 pages are gone: a word on some page, even a typo there, is searched as typed.
+  - **Checked against the old engine** on 36 queries over the imported pages: the same totals on 32; the other 4 are the two-letter words and «marstein» and «kompressoern», which exist as typed and are no longer also corrected. Every typo the old engine corrected is corrected the same way. Input with `"`, `*`, `AND`, `NOT` or `title:` is read as words, never as FTS5 syntax.
+  - **Measured** (production build, Node, Mac): the index is filled in about 115 ms (112 under Bun, 117 under Node) when the first search comes, using about 36 MiB; two searches arriving together fill it once. A search takes 0.1–1.2 ms; one that needs a correction 10–24 ms, because it reads the words of about that length from `fts5vocab`. Code: see the commit.
 
 ## Measured cost (2026-12-05)
 

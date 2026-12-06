@@ -1,10 +1,12 @@
+// @vitest-environment node
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PageKind } from "@/lib/content/types";
 import type { Block } from "@/lib/doc/model";
 import { type PageDoc, newDoc } from "@/lib/doc/page-doc";
-import { type IndexedPage, type Segment, MAX_HITS, Vocabulary, correctedQuery, editDistance, fold, maxEdits, pageText, queryWords, search, snippet } from "@/lib/search";
+import { PageIndex } from "@/lib/page-index";
+import { type IndexedPage, type Segment, correctedQuery, editDistance, fold, maxEdits, pageText, queryWords, snippet } from "@/lib/search";
 
 /** As the title search compares (app/api/sok/route.ts). */
 const normalize = (value: string) => value.toLocaleLowerCase("nb-NO").normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -79,36 +81,64 @@ describe("queryWords", () => {
   });
 });
 
-describe("search", () => {
+describe("PageIndex", () => {
   const pages = [
-    page("a", doc("dive_site", "Torskeskjæret", { dykket: [paragraph("Fin bunn.")] })),
+    page("a", doc("dive_site", "Torskeskjæret", { dykket: [paragraph("Fin bunn for alle.")] })),
     page("b", doc("article", "Fisk", { tekst: [{ type: "heading", level: 2, text: "Torsk og lyr", id: "" }, paragraph("Om fisken.")] })),
     page("c", doc("dive_site", "Brattholmen", { dykket: [paragraph("Torsk, torsk og mer torsk ved vraket.")] })),
     page("d", doc("dive_site", "Kvitsøy", { dykket: [paragraph("En torsk under vraket.")] })),
-    page("e", doc("dive_site", "Café-vraket", { dykket: [paragraph("Ingen fisk her.")] })),
+    page("e", doc("dive_site", "Café-vraket", { dykket: [paragraph("Ingen fisk her. Ål og annet.")] })),
   ];
+  const index = new PageIndex(pages);
+  const slugs = async (query: string) => (await index.search(query)).hits.map((hit) => hit.slug);
 
-  it("ranks title hits, then headings, then how often the words appear", () => {
-    const result = search(pages, "torsk");
+  it("ranks a word in the title first, then in a heading, then by how often it is in the text", async () => {
+    const result = await index.search("torsk");
     expect(result.total).toBe(4);
     expect(result.hits.map((hit) => hit.slug)).toEqual(["a", "b", "c", "d"]);
   });
 
-  it("needs every word, anywhere in a word, without case or accents", () => {
-    expect(search(pages, "TORSK vrak").hits.map((hit) => hit.slug)).toEqual(["c", "d"]);
-    expect(search(pages, "cafe").hits.map((hit) => hit.slug)).toEqual(["e"]);
-    expect(search(pages, "kompressor").total).toBe(0);
-    expect(search(pages, "x").words).toEqual([]);
+  it("needs every word, anywhere in a word, without case or accents", async () => {
+    expect(await slugs("TORSK vrak")).toEqual(["c", "d"]);
+    expect(await slugs("cafe")).toEqual(["e"]);
+    expect((await index.search("kompressor")).total).toBe(0);
+    expect((await index.search("x")).words).toEqual([]);
   });
 
-  it("caps the hits but counts them all", () => {
-    const result = search(pages, "torsk", 2);
+  it("takes a two-letter word as a whole word", async () => {
+    // «ål» is folded to «al», which is in «alle» on a; as a whole word it is only on e.
+    expect(await slugs("ål")).toEqual(["e"]);
+    expect(await slugs("ål fisk")).toEqual(["e"]);
+  });
+
+  it("reads the query as words, never as FTS5 operators", async () => {
+    for (const query of ['torsk"', "torsk*", "torsk AND", "title:torsk", "NOT torsk", "torsk OR fisk"]) {
+      const result = await index.search(query);
+      expect(result.words.every((word) => /^[\p{L}\p{N}]+$/u.test(word))).toBe(true);
+    }
+    expect((await index.search("torsk*")).total).toBe(4);
+    expect((await index.search("title:torsk")).total).toBe(0);
+  });
+
+  it("caps the hits but counts them all", async () => {
+    const result = await index.search("torsk", 2);
     expect(result.total).toBe(4);
     expect(result.hits).toHaveLength(2);
   });
 
-  it("marks the words in the snippet", () => {
-    expect(show(search(pages, "vrak torsk").hits[0].snippet)).toBe("[Torsk], [torsk] og mer [torsk] ved [vrak]et.");
+  it("marks the words in the snippet", async () => {
+    expect(show((await index.search("vrak torsk")).hits[0].snippet)).toBe("[Torsk], [torsk] og mer [torsk] ved [vrak]et.");
+  });
+
+  it("replaces a saved page, and takes out a removed one", async () => {
+    const edited = new PageIndex(pages);
+    await edited.update([["d", page("d", doc("dive_site", "Kvitsøy", { dykket: [paragraph("Nå står det steinbit her.")] }))], ["e", null]]);
+    expect((await edited.search("torsk")).hits.map((hit) => hit.slug)).toEqual(["a", "b", "c"]);
+    expect((await edited.search("steinbit")).hits.map((hit) => hit.slug)).toEqual(["d"]);
+    expect((await edited.search("cafe")).total).toBe(0);
+    // The pages' words follow the edit: «steinbt» is corrected only once a page has «steinbit».
+    expect((await index.search("steinbt")).corrected).toBeUndefined();
+    expect((await edited.search("steinbt")).corrected?.query).toBe("steinbit");
   });
 });
 
@@ -192,14 +222,9 @@ describe("maxEdits", () => {
     expect(maxEdits("1940")).toBe(0);
     expect(maxEdits("m1940")).toBe(0);
   });
-
-  it("corrects a word that is on a few pages only when it is long, and by 1", () => {
-    expect(maxEdits("smart", 1)).toBe(0);
-    expect(maxEdits("decemeber", 2)).toBe(1);
-  });
 });
 
-describe("search with corrections", () => {
+describe("PageIndex with typos", () => {
   const site = (slug: string, title: string, text: string) => page(slug, doc("dive_site", title, { dykket: [paragraph(text)] }));
   const pages = [
     site("k1", "Lerøy", "Klubben fyller med kompressor fra flaskebank."),
@@ -212,66 +237,50 @@ describe("search with corrections", () => {
     site("v3", "Holmen", "Et lite vrak."),
     site("v4", "Sandvika", "Inne i vika."),
   ];
-  const vocabulary = new Vocabulary(pages);
-  const withTypos = (query: string, from = pages) => search(from, query, MAX_HITS, () => vocabulary);
-  const slugs = (query: string, from = pages) => withTypos(query, from).hits.map((hit) => hit.slug);
+  const index = new PageIndex(pages);
 
-  it("gathers the pages' words of 4 letters or more, with how many pages each is on", () => {
-    const small = new Vocabulary([site("a", "Vrak", "Et vrak på 30 m fra 1940."), site("b", "Fjord", "Vrak og tare.")]);
-    // «vrak», «fjord» and «tare».
-    expect(small.size).toBe(3);
-    expect(small.nearest("vrka", 1, 0)).toBe("vrak");
-    // On 2 pages: not more than 3 times the 1 page the word as typed would be on.
-    expect(small.nearest("vrka", 1, 1)).toBeNull();
+  it("takes a word that is on no page as the nearest word of the pages", async () => {
+    const result = await index.search("kompresor");
+    expect(result.corrected).toEqual({ query: "kompressor" });
+    expect(result.total).toBe(5);
+    expect(show(result.hits.find((hit) => hit.slug === "k1")!.snippet)).toBe("Klubben fyller med [kompressor] fra flaskebank.");
+    expect((await index.search("flaskbank")).corrected?.query).toBe("flaskebank");
   });
 
-  it("finds the nearest word of the pages when the word as typed is on none", () => {
-    const result = withTypos("kompresor");
-    expect(result.corrected).toEqual({ query: "kompressor", exact: 0 });
-    // Ranked as «kompressor» is: the title, the heading, then how often.
-    expect(result.hits.map((hit) => hit.slug)).toEqual(["k2", "k3", "k4", "k5", "k1"]);
-    expect(show(result.hits[4].snippet)).toBe("Klubben fyller med [kompressor] fra flaskebank.");
-    expect(withTypos("flaskbank").corrected?.query).toBe("flaskebank");
-  });
-
-  it("takes the word on most pages when several are as near", () => {
+  it("takes the word on most pages when several are as near", async () => {
     // «vrak» (3 pages) and «vika» (1) are both one edit from «vrka».
-    expect(withTypos("vrka").corrected?.query).toBe("vrak");
-    expect(slugs("vrka")).toEqual(["v1", "v2", "v3"]);
+    const result = await index.search("vrka");
+    expect(result.corrected?.query).toBe("vrak");
+    expect(result.hits.map((hit) => hit.slug).sort()).toEqual(["v1", "v2", "v3"]);
   });
 
-  it("allows 1 edit up to 7 letters and 2 from 8, and corrects no word under 4", () => {
-    expect(withTypos("trosken").corrected?.query).toBe("torsken");
-    expect(withTypos("trosked").corrected).toBeUndefined();
-    expect(withTypos("flaskbnk").corrected?.query).toBe("flaskebank");
-    const short = withTypos("vrk");
+  it("allows 1 edit up to 7 letters and 2 from 8, and corrects no word under 4", async () => {
+    expect((await index.search("trosken")).corrected?.query).toBe("torsken");
+    expect((await index.search("trosked")).corrected).toBeUndefined();
+    expect((await index.search("flaskbnk")).corrected?.query).toBe("flaskebank");
+    const short = await index.search("vrk");
     expect(short.total).toBe(0);
     expect(short.corrected).toBeUndefined();
   });
 
-  it("puts the pages with the words as typed first", () => {
-    const typo = site("t", "Typo", "Her står kompresor, feilstavet.");
-    const result = withTypos("kompresor", [...pages, typo]);
-    expect(result.corrected).toEqual({ query: "kompressor", exact: 1 });
-    expect(result.hits.map((hit) => hit.slug)).toEqual(["t", "k2", "k3", "k4", "k5", "k1"]);
-    expect(show(result.hits[0].snippet)).toBe("Her står [kompresor], feilstavet.");
-  });
-
-  it("corrects only the words that need it, and keeps the rest of the query as typed", () => {
-    const result = withTypos("Kompresor flaskebank");
+  it("corrects only the words that are on no page, and keeps the rest of the query as typed", async () => {
+    const result = await index.search("Kompresor flaskebank");
     expect(result.corrected?.query).toBe("kompressor flaskebank");
     expect(show(result.hits[0].snippet)).toBe("Klubben fyller med [kompressor] fra [flaskebank].");
     expect(correctedQuery("Kompresor  Flaskebank!", new Map([["kompresor", "kompressor"]]))).toBe("kompressor  Flaskebank!");
   });
 
-  it("says nothing of a correction that finds no more pages", () => {
-    // «kompressor» and «vika» are on no page together.
-    const result = withTypos("kompresor vika");
-    expect(result.total).toBe(0);
+  it("leaves a word that is on some page, even a typo there, as typed", async () => {
+    const withTypo = new PageIndex([...pages, site("t", "Typo", "Her står kompresor, feilstavet.")]);
+    const result = await withTypo.search("kompresor");
     expect(result.corrected).toBeUndefined();
+    expect(result.hits.map((hit) => hit.slug)).toEqual(["t"]);
   });
 
-  it("leaves queries that find pages as they were", () => {
-    for (const query of ["kompressor", "vrak", "torsken kaia", "vika", "Holmen", "et", "x"]) expect(withTypos(query)).toEqual(search(pages, query));
+  it("says nothing of a correction that finds no pages", async () => {
+    // «kompressor» and «vika» are on no page together.
+    const result = await index.search("kompresor vika");
+    expect(result.total).toBe(0);
+    expect(result.corrected).toBeUndefined();
   });
 });
