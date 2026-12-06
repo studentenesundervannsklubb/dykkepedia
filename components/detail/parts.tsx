@@ -100,7 +100,7 @@ export function HeroImage({
           className={photo ? "object-cover" : "object-scale-down p-2"}
         />
       </a>
-      <HeroCaption image={image} caption={caption} className="mt-2 text-sm text-muted-foreground [&_a]:text-link [&_a]:underline" />
+      <HeroCaption image={image} caption={caption} className="mt-2 break-words text-sm text-muted-foreground [&_a]:text-link [&_a]:underline" />
     </figure>
   );
 }
@@ -212,7 +212,7 @@ export function PageHero({
           <MediaImage src={src} unoptimized={unoptimized} alt={image.alt} width={image.width} height={image.height} preload sizes={frame.sizes} className={frame.imageClass} />
         )}
       </a>
-      <HeroCaption image={image} caption={caption} className="mt-2 text-sm leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline" />
+      <HeroCaption image={image} caption={caption} className="mt-2 break-words text-sm leading-5 text-muted-foreground [&_a]:text-link [&_a]:underline" />
     </figure>
   );
 }

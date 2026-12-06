@@ -26,7 +26,7 @@ import type { Block, Inline, LinkKind, ListBlock, TableCell as StoredCell } from
 
 /* Schema ---------------------------------------------------------------------- */
 
-/** Blocks that are more than text, each held whole in one node: images, galleries, tables, videos, preformatted text. Pictures and galleries are changed in their cards (components/edit/picture-cards.tsx). */
+/** Blocks that are more than text, each held whole in one node: images, galleries, videos, preformatted text, and a table with a caption (one without is edited cell by cell, `tableToTiptap`). Pictures and galleries are changed in their cards (components/edit/picture-cards.tsx). */
 export type LockedBlock = Extract<Block, { type: "image" | "gallery" | "table" | "youtube" | "vimeo" | "sketchfab" | "pre" }>;
 export const LOCKED_TYPES = new Set<Block["type"]>(["image", "gallery", "table", "youtube", "vimeo", "sketchfab", "pre"]);
 

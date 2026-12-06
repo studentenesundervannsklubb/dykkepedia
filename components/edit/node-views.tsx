@@ -193,8 +193,10 @@ const LOCKED_LABEL: Record<LockedBlock["type"], string> = {
 
 /**
  * The blocks in a text that are more than text: pictures and galleries are
- * edited in their cards (components/edit/picture-cards.tsx); tables, videos
- * and preformatted text are shown as they look, and can be moved or removed.
+ * edited in their cards (components/edit/picture-cards.tsx); videos,
+ * preformatted text and a table with a caption are shown as they look, and
+ * can be moved or removed. A table without one is edited in the text, cell
+ * by cell (lib/doc/tiptap.ts).
  */
 export function LockedView(props: ReactNodeViewProps) {
   const { node, deleteNode, selected, editor } = props;
