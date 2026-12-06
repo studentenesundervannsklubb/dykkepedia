@@ -29,6 +29,7 @@ const SLUG = "Kongstind";
 const OTHER = "Alverstraumen";
 
 let pictures: typeof import("@/app/api/pages/[slug]/sidebilder/route");
+let create: typeof import("@/app/api/pages/route");
 let serve: typeof import("@/app/bilder/side/[id]/[file]/route");
 let pages: typeof import("@/app/api/pages/[slug]/route");
 let moderation: typeof import("@/app/api/moderering/route");
@@ -37,6 +38,7 @@ let live: typeof import("@/lib/content/live");
 
 beforeAll(async () => {
   pictures = await import("@/app/api/pages/[slug]/sidebilder/route");
+  create = await import("@/app/api/pages/route");
   serve = await import("@/app/bilder/side/[id]/[file]/route");
   pages = await import("@/app/api/pages/[slug]/route");
   moderation = await import("@/app/api/moderering/route");
@@ -97,6 +99,7 @@ async function save(cookie: string, change: (doc: PageDoc) => void) {
   return { response, data: (await response.json()) as { id?: number; error?: string } };
 }
 
+const firstSection = (doc: PageDoc) => doc.sections[0];
 const firstText = (doc: PageDoc) => doc.sections.find((section) => section.blocks.length > 0)!;
 const imagesIn = (blocks: Block[]): ImageRef[] => blocks.flatMap((block) => (block.type === "image" ? [block.image] : block.type === "gallery" ? block.images : []));
 
@@ -221,6 +224,37 @@ describe("pictures uploaded into a page", () => {
       firstText(doc).blocks.push({ type: "image", image: { file: "", upload: picture }, float: "none", framed: false });
     });
     expect(stale.response.status).toBe(400);
+  });
+
+  it("takes pictures uploaded while a page is made: this visitor's, under the name it had then too", async () => {
+    const TITLE = "Ny side med bilder";
+    const made = (await upload(cookie, "Ny_side_med_bilder")).data.photo!.id;
+    const renamed = (await upload(cookie, "Navnet_jeg_ga_opp")).data.photo!.id;
+    const stranger = (await upload("", "Ny_side_med_bilder")).data.photo!.id;
+    // Not a name a page could have, and not the name of a page that is there: no upload for a new page.
+    expect((await upload(cookie, "a")).response.status).toBe(404);
+
+    const makePage = async (ids: number[]) => {
+      const { newDoc } = await import("@/lib/doc/page-doc");
+      const doc = newDoc("article", TITLE);
+      firstSection(doc).blocks.push({ type: "paragraph", content: [{ t: "text", v: "Med bilder." }] }, ...ids.map((id): Block => ({ type: "image", image: { file: "", upload: id }, float: "right", framed: true })));
+      const response = await create.POST(request("/api/pages", { method: "POST", body: JSON.stringify({ kind: "article", title: TITLE, doc, comment: null }), headers: { "content-type": "application/json" }, cookie }));
+      return { response, data: (await response.json()) as { slug?: string; error?: string } };
+    };
+
+    const refused = await makePage([made, stranger]);
+    expect(refused.response.status).toBe(400);
+    expect(refused.data.error).toMatch(/Fant ikke et av bildene/);
+
+    const { response, data } = await makePage([made, renamed]);
+    expect(response.status).toBe(200);
+    expect(data.slug).toBe("Ny_side_med_bilder");
+    const page = await live.getLivePage("Ny_side_med_bilder");
+    if (!page || "redirect" in page) throw new Error("the new page is missing");
+    expect(uploadsInDoc(page.doc).sort()).toEqual([made, renamed].sort());
+    for (const id of [made, renamed]) expect((await store.storedPagePicture(id))!.revisionId).toBe(page.revisionId);
+    expect((await store.storedPagePicture(stranger))!.revisionId).toBeNull();
+    expect((await getPicture(renamed, "liten.jpg")).status).toBe(200);
   });
 
   it("sweeps waiting pictures after a day, and keeps saved ones", async () => {

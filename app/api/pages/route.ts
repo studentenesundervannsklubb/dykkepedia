@@ -6,14 +6,18 @@
  * The name gives the address (`/wiki/Name_With_Underscores`); a name that
  * any page already has, as written or as an old address that redirects, is
  * refused. The document is checked against an empty page of the kind.
+ * Pictures uploaded while making it (POST /api/pages/:name/sidebilder) are
+ * this visitor's waiting ones; saving moves them to the page and claims them.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { getArchivePicture } from "@/lib/content/load";
 import { findLiveSlug, getMediaPaths } from "@/lib/content/live";
 import { NEEDS_POSITION, NEW_KINDS, cleanTitle, slugForTitle, titleProblem } from "@/lib/doc/new-page";
 import { buildFromDoc, newDoc } from "@/lib/doc/page-doc";
+import { uploadIdsIn, uploadsInDoc } from "@/lib/doc/uploads";
 import { InvalidDoc, validateDoc } from "@/lib/doc/validate";
-import { clientAddress, fail, rateLimited, readJson, sameOrigin } from "@/lib/guards";
+import { clientAddress, fail, rateLimited, readJson, sameOrigin, visitorId } from "@/lib/guards";
+import { PicturesNotFound, movePictures, waitingPictures } from "@/lib/page-pictures";
 import { pageResolver, revalidatePage } from "@/lib/page-saves";
 import { withPlaceFacts } from "@/lib/place-facts";
 import { MAX_COMMENT_LENGTH, MAX_DOC_LENGTH, SlugTakenError, StaleEditError, editingAvailable, saveRevision } from "@/lib/revisions";
@@ -45,9 +49,11 @@ export async function POST(request: NextRequest) {
   const existing = await findLiveSlug(title);
   if (existing && !preview) return fail(409, `Det finnes allerede en side som heter «${title}».`, { slug: existing });
 
+  const voter = visitorId(request);
   let doc;
   try {
-    doc = validateDoc(body.doc, { base: newDoc(kind, title), resolvePage: await pageResolver(body.doc), mediaPaths: getMediaPaths(), uploads: new Map(), archivePicture: getArchivePicture });
+    const uploads = await waitingPictures(voter, uploadIdsIn(body.doc));
+    doc = validateDoc(body.doc, { base: newDoc(kind, title), resolvePage: await pageResolver(body.doc), mediaPaths: getMediaPaths(), uploads, archivePicture: getArchivePicture });
   } catch (error) {
     if (error instanceof InvalidDoc) return fail(400, error.message);
     throw error;
@@ -59,11 +65,13 @@ export async function POST(request: NextRequest) {
 
   const comment = typeof body.comment === "string" && body.comment.trim() ? body.comment.trim().slice(0, MAX_COMMENT_LENGTH) : null;
   try {
+    if (voter) await movePictures(slug, voter, uploadsInDoc(doc));
     await saveRevision({ slug, doc, comment, parentId: null, create: true, prepare: withPlaceFacts(null) });
     revalidatePage(slug);
     return NextResponse.json({ slug });
   } catch (error) {
     if (error instanceof SlugTakenError || error instanceof StaleEditError) return fail(409, `Det finnes allerede en side som heter «${title}».`, { slug });
+    if (error instanceof PicturesNotFound) return fail(400, error.message);
     console.error("Creating page failed", slug, error);
     return fail(500, "Kunne ikke lagre. Prøv igjen om litt.");
   }

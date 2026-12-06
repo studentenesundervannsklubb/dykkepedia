@@ -20,6 +20,7 @@ import Link from "@/components/hover-prefetch-link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ArticleSummary, EntryKind, EntrySummary } from "@/lib/content/types";
+import { slugForTitle } from "@/lib/doc/new-page";
 import type { TalkOf } from "@/lib/content/live";
 import { type Draft, finishEditing, startEditing } from "@/lib/doc/edit-state";
 import { type PageDoc, SECTION_OUTLINES } from "@/lib/doc/page-doc";
@@ -91,8 +92,9 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
   const [textFocused, setTextFocused] = useState(false);
 
   const editors = useRef(new Map<string, Editor>());
-  // Pictures in the text: from the archive anywhere but a discussion; uploads where the page exists.
-  const { pictures, panel: picturePanel } = usePicturePanel({ slug, enabled: !talk, uploads: !creating });
+  // Pictures in the text: from the archive or uploaded, anywhere but a discussion. A page being
+  // made uploads under the address its name gives (app/api/pages/[slug]/sidebilder/route.ts).
+  const { pictures, panel: picturePanel } = usePicturePanel({ slug: slug ?? slugForTitle(docProp.title), enabled: !talk, uploads: true });
 
   const registry = useMemo<Registry>(
     () => ({

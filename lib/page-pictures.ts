@@ -86,6 +86,33 @@ export async function usablePictures(slug: string, voter: string | null, ids: re
 }
 
 /**
+ * For a page being made: of these pictures, those this visitor uploaded and
+ * has not saved into a page yet, under whatever address they went up (the
+ * editor uploads under the name the page will have; a name changed before
+ * saving leaves them under the old one).
+ */
+export async function waitingPictures(voter: string | null, ids: readonly number[]): Promise<Map<number, UsablePicture>> {
+  const usable = new Map<number, UsablePicture>();
+  if (ids.length === 0 || !voter) return usable;
+  const result = await (await db()).execute({
+    sql: `select id, width, height, photographer from page_pictures
+          where hidden = 0 and revision_id is null and voter = ? and id in (${marks(ids)})`,
+    args: [voter, ...ids],
+  });
+  for (const row of result.rows) usable.set(Number(row.id), { width: Number(row.width), height: Number(row.height), credit: String(row.photographer) });
+  return usable;
+}
+
+/** Puts this visitor's waiting pictures under the page being made, so that saving it claims them (`claimPictures`). */
+export async function movePictures(slug: string, voter: string, ids: readonly number[]) {
+  if (ids.length === 0) return;
+  await (await db()).execute({
+    sql: `update page_pictures set slug = ? where revision_id is null and voter = ? and id in (${marks(ids)})`,
+    args: [slug, voter, ...ids],
+  });
+}
+
+/**
  * Within the transaction saving version `revisionId` of `slug`: the waiting
  * pictures the document uses become saved ones. Throws PicturesNotFound
  * unless every picture the document uses is this page's and still there.
