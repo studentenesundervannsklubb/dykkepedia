@@ -213,38 +213,3 @@ export function slugifyHeading(text: string): string {
       .replace(/^-+|-+$/g, "") || "seksjon"
   );
 }
-
-const SUBSCRIPT: Record<string, string> = Object.fromEntries(
-  [..."0123456789+-=()aehijklmnoprstuvx"].map((char, index) => [char, [..."₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ"][index]])
-);
-const SUPERSCRIPT: Record<string, string> = Object.fromEntries([..."0123456789+-=()n"].map((char, index) => [char, [..."⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ"][index]]));
-const TEX_SYMBOLS: Record<string, string> = {
-  alpha: "α", beta: "β", gamma: "γ", delta: "δ", Delta: "Δ", epsilon: "ε", lambda: "λ", mu: "μ", pi: "π", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", omega: "ω",
-  cdot: "·", times: "×", approx: "≈", le: "≤", leq: "≤", ge: "≥", geq: "≥", neq: "≠", pm: "±", infty: "∞", ldots: "…", cdots: "⋯", degree: "°",
-};
-
-function toScript(value: string, map: Record<string, string>): string | null {
-  const chars = [...value];
-  return chars.every((char) => map[char]) ? chars.map((char) => map[char]).join("") : null;
-}
-
-/**
- * Render the simple TeX found in the archive's <math> tags as plain Unicode
- * ("Z=\frac{P \tilde{V}}{R T}" → "Z = PṼ/(RT)"), so no math library is needed.
- */
-export function texToText(tex: string): string {
-  let text = tex.trim();
-  text = text.replace(/\\(?:text|mathrm|mathit|mathbf|operatorname)\{([^{}]*)\}/g, "$1");
-  text = text.replace(/\\tilde\{(\w)\}/g, "$1̃").replace(/\\(?:bar|overline)\{(\w)\}/g, "$1̄").replace(/\\dot\{(\w)\}/g, "$1̇");
-  text = text.replace(/_\{([^{}]*)\}|_(\w)/g, (match, group?: string, single?: string) => toScript(group ?? single ?? "", SUBSCRIPT) ?? `_${group ?? single}`);
-  text = text.replace(/\^\{([^{}]*)\}|\^(\w)/g, (match, group?: string, single?: string) => toScript(group ?? single ?? "", SUPERSCRIPT) ?? `^${group ?? single}`);
-  text = text.replace(/\\([A-Za-z]+)/g, (match, name: string) => (name === "frac" ? match : (TEX_SYMBOLS[name] ?? match)));
-  // Products written with spaces ("R T") read better without them.
-  const tidy = (part: string) => part.trim().replace(/(\p{L}\p{M}?) +(?=\p{L})/gu, "$1");
-  text = text.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (_match, top: string, bottom: string) => {
-    const wrap = (part: string) => (/[+\-−\s]/.test(part) || [...part.replace(/\p{M}/gu, "")].length > 1 ? `(${part})` : part);
-    const numerator = tidy(top);
-    return `${/[+\-−\s]/.test(numerator) ? `(${numerator})` : numerator}/${wrap(tidy(bottom))}`;
-  });
-  return text.replace(/\\[,;! ]/g, " ").replace(/[{}]/g, "").replace(/\s*=\s*/g, " = ").replace(/\s+/g, " ").trim().normalize("NFC");
-}

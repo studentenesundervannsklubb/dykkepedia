@@ -52,6 +52,7 @@ How to see it working: run `bun run dev`, open `/wiki/Gravdalsneset/rediger`, ch
   Rationale: the structure is then guaranteed by construction; no keystroke can delete or rename a section. Undo is per section, which is acceptable.
 - Decision: content the editor cannot edit (images, galleries, tables, videos, preformatted text, formulas) is kept as locked blocks that can be moved or deleted. The server accepts such a block only if an identical one exists in the version being edited.
   Rationale: no hand-written validation of arbitrary tables or MathML is needed, and nothing can be smuggled in.
+  Superseded 2026-12-06 (owner: "users should be able to create any article or edit any article like the ones we have"): the save check rebuilds each part from the archive's index and the LaTeX instead (`docs/full-editing.md`).
 - Decision: votes and comments are fetched by the browser, not rendered into the page.
   Rationale: place pages stay static; a vote does not regenerate pages.
 - Decision: no accounts. Votes are one per browser (a random id in a cookie) plus a per-address rate limit; comments can be deleted by their writer (same cookie) or hidden by the owner with `MODERATION_TOKEN`.

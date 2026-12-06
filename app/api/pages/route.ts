@@ -8,6 +8,7 @@
  * refused. The document is checked against an empty page of the kind.
  */
 import { NextResponse, type NextRequest } from "next/server";
+import { getArchivePicture } from "@/lib/content/load";
 import { findLiveSlug, getMediaPaths } from "@/lib/content/live";
 import { NEEDS_POSITION, NEW_KINDS, cleanTitle, slugForTitle, titleProblem } from "@/lib/doc/new-page";
 import { buildFromDoc, newDoc } from "@/lib/doc/page-doc";
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
 
   let doc;
   try {
-    doc = validateDoc(body.doc, { base: newDoc(kind, title), resolvePage: await pageResolver(body.doc), mediaPaths: getMediaPaths(), uploads: new Map() });
+    doc = validateDoc(body.doc, { base: newDoc(kind, title), resolvePage: await pageResolver(body.doc), mediaPaths: getMediaPaths(), uploads: new Map(), archivePicture: getArchivePicture });
   } catch (error) {
     if (error instanceof InvalidDoc) return fail(400, error.message);
     throw error;

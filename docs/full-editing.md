@@ -1,0 +1,37 @@
+# Everything a page has, made and changed in the editor
+
+Owner, 2026-12-06: "users should be able to create any article or edit any article like the ones we have". Until now the editor could only move or remove pictures, galleries, tables, formulas and videos (`docs/execplan-structured-editing.md`, decision of 2026-12-03: the server accepted such a block only if an identical one was already in the page, so it never had to check one). That rule goes; the save check rebuilds each part from known data instead.
+
+## Goal
+
+Anything the imported pages hold can be made on a new page and changed on an existing one:
+
+- a picture in the text, from the archive or uploaded: placed to the right, to the left or across the text; its caption (with links and sources) and its description for screen readers;
+- a gallery: pictures added from the archive or uploaded, removed, put in another order, each with its caption, and the gallery's own caption;
+- a table: made, its cells written (links and formatting included), rows and columns added and removed, a header row;
+- a formula: written in LaTeX, shown as the page will show it;
+- a YouTube or Vimeo video and a Sketchfab model, from their address;
+- superscript, subscript, a dividing line and an indented paragraph;
+- the page's main picture: chosen from the archive or uploaded, changed or removed;
+- pictures uploaded while making a new page.
+
+## Checks (done means)
+
+- `bun run typecheck`, `bun run lint`, `bun run test`, `bun run content:check`.
+- The save check refuses what it cannot rebuild, with a test for each part: a picture's path, size and file name come from the archive index or the page, never from the browser; a formula's MathML comes from its LaTeX; table, gallery and text limits hold.
+- Gate (`scripts/check-docs.ts`): every imported page's text, sent as new against an empty page, comes back from the save check unchanged. That is the owner's sentence as a check: anything a page has can be made.
+- In a browser, on a local production build: the 12 pages with tables open in the editor and Lagre stays off; a picture placed left, right and across, its caption edited with a link; a gallery reordered, a picture removed and one added from the archive; a table made and edited; a formula written; a new dive site made with an uploaded picture and an uploaded main picture; at 1280 and 390 px.
+- Readers pay nothing: Spring's scripts and their size are unchanged.
+- Live: the editor loads, and the save check accepts each kind of change (the preview call, which stores nothing).
+
+## Decisions
+
+- 2026-12-06 (owner). Placement: right, left and across the text, as the imported pages have them (framed right, framed left, unframed). No centred, smaller picture.
+- 2026-12-06 (owner). The main picture may be an archive picture or a new upload.
+- 2026-12-06 (owner). Deploy each finished part once the checks pass, and test it live.
+- 2026-12-06. Only what the pages hold gets a tool: no merged table cells, table captions or preformatted text are made in the editor (none of the 1,236 documents has one); the save check still accepts them as stored.
+- 2026-12-06. KaTeX 0.19.1, the version the import used, so a formula saved unchanged keeps the tree it was imported with. The server builds the tree; the editor loads KaTeX only when a formula is opened.
+
+## Discoveries
+
+- 2026-12-06. What the 1,236 documents (pages and discussions) hold: 1,553 pictures (294 alone, 295 galleries; every one with a path and a size), 14 tables on 12 pages (no merged cells, no captions; 6 with a header row; 13 columns at most), 8 formulas, 293 YouTube, 64 Vimeo and 36 Sketchfab blocks, 22 dividing lines, 12 indented paragraphs, 667 main pictures, 0 preformatted blocks.

@@ -9,7 +9,7 @@
  * rebuilt by lib/doc/validate.ts before anything is stored or shown.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { getImportedDoc } from "@/lib/content/load";
+import { getArchivePicture, getImportedDoc } from "@/lib/content/load";
 import { getLivePage, getMediaPaths } from "@/lib/content/live";
 import { buildFromDoc } from "@/lib/doc/page-doc";
 import { uploadIdsIn } from "@/lib/doc/uploads";
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const address = clientAddress(request);
   // Uploaded pictures: this page's, not hidden, and saved before or uploaded by this visitor (lib/page-pictures.ts).
   const check = async (doc: unknown) =>
-    validateDoc(doc, { base: live.doc, resolvePage: await pageResolver(doc), mediaPaths: getMediaPaths(), uploads: await usablePictures(slug, visitorId(request), uploadIdsIn(doc)) });
+    validateDoc(doc, { base: live.doc, resolvePage: await pageResolver(doc), mediaPaths: getMediaPaths(), uploads: await usablePictures(slug, visitorId(request), uploadIdsIn(doc)), archivePicture: getArchivePicture });
 
   if (body.preview === true) {
     if (rateLimited("preview", address, 60, 10 * 60 * 1000)) return fail(429, "For mange forhåndsvisninger på kort tid. Vent litt.");

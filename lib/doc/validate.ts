@@ -3,15 +3,19 @@
  *
  * The renderer trusts stored documents (it turns them into React elements
  * and links), so everything that arrives is rebuilt here from known parts:
- * text, formatting, safe links, lists, subheadings, rules and footnotes.
- * Images, galleries, tables, preformatted text and formulas cannot be made
- * in the editor; one is accepted only if the version being edited already
- * has an identical one. Videos are accepted by their id. The exception is a
- * picture uploaded in the editor (`ImageRef.upload`): accepted when the
- * server knows it may be used (`ctx.uploads`), and rebuilt from the stored
- * picture, so its size and «Foto» name never come from the browser. Such
- * pictures can stand alone, make a new gallery, or be added to a gallery
- * the page has.
+ * text, formatting, safe links, lists, subheadings, rules, footnotes,
+ * pictures, galleries, tables, formulas and videos (docs/full-editing.md).
+ * Nothing that decides what a reader's browser loads comes from the browser
+ * that sent it:
+ * - a picture from the archive is known by its stored path; its file name
+ *   and size come from the page being edited or the archive's index
+ *   (`ctx.archivePicture`), and one the archive does not have is refused;
+ * - a picture uploaded in the editor (`ImageRef.upload`) is accepted when the
+ *   server knows it may be used (`ctx.uploads`), and its size and «Foto»
+ *   name come from the stored picture;
+ * - a formula's MathML is built here from its LaTeX (lib/doc/math.ts);
+ * - a video is kept by its id only.
+ * Captions, table cells and the rest are text, checked like any text.
  *
  * What the version being edited already has passes as it is: an old page
  * may hold values today's rules would refuse (a long phone field, a link
@@ -22,6 +26,7 @@ import { LEVEL_ORDER, type CmasLevel } from "@/lib/cmas";
 import type { DepthRange, Fact, Tag, WreckFacts } from "@/lib/content/types";
 import type { Block, ImageRef, Inline, LinkKind, ListBlock } from "@/lib/doc/model";
 import { type DocFields, type PageDoc, DOC_VERSION, SECTION_OUTLINES, insideNorway } from "@/lib/doc/page-doc";
+import { MAX_TEX_LENGTH, mathInline } from "@/lib/doc/math";
 import { type LockedBlock, lockedKey } from "@/lib/doc/tiptap";
 import { type UsablePicture, uploadId } from "@/lib/doc/uploads";
 import { TAG_LABEL } from "@/lib/labels";
@@ -41,7 +46,12 @@ export type ValidateContext = {
    * Empty where nothing can be uploaded (a new page, the content check).
    */
   uploads: ReadonlyMap<number, UsablePicture>;
+  /** A picture in the archive by its stored path: its file name and size; null when there is none (lib/content/load.ts). */
+  archivePicture: (path: string) => ArchivePicture | null;
 };
+
+/** What the archive knows of a picture (`ImageRef`'s file name and size). */
+export type ArchivePicture = { file: string; width: number; height: number };
 
 const fail = (message: string): never => {
   throw new InvalidDoc(message);
@@ -154,9 +164,19 @@ export function validateDoc(input: unknown, ctx: ValidateContext): PageDoc {
           else out.push({ t: "link", kind: linkKind, href: target, c: children });
           break;
         }
-        case "math":
-          if (mathKeys.has(JSON.stringify(n))) out.push(n as Inline);
+        case "math": {
+          // A formula the page has passes as it is; any other is built here from its LaTeX.
+          if (mathKeys.has(JSON.stringify(n))) {
+            out.push(n as Inline);
+            break;
+          }
+          const tex = str(n.tex, MAX_TEX_LENGTH, "formel").trim();
+          if (!tex) break;
+          const formula = mathInline(tex);
+          if (!formula.tree) fail(`Formelen «${tex.length > 40 ? `${tex.slice(0, 40)}…` : tex}» kan ikke leses.`);
+          out.push(formula);
           break;
+        }
         default:
           fail("Ugyldig tekst.");
       }
@@ -170,14 +190,15 @@ export function validateDoc(input: unknown, ctx: ValidateContext): PageDoc {
     return result.length > 0 ? result : null;
   };
 
-  const lockedAllowed = new Set<string>();
-  // Galleries are also compared without their uploaded pictures, which may be added or removed.
-  const galleriesAllowed = new Set<string>();
-  const withoutUploads = (gallery: Record<string, unknown>) => ({ ...gallery, images: (Array.isArray(gallery.images) ? gallery.images : []).filter((image) => uploadId(image) === null) });
+  // Pictures, galleries and tables the page has pass as they are, so an old one saves unchanged.
+  const keptBlocks = new Set<string>();
+  // The page's own archive pictures, by path: their file name and size as stored.
+  const basePictures = new Map<string, ArchivePicture>();
   for (const section of base.sections)
     for (const block of section.blocks) {
-      if (["image", "gallery", "table", "pre"].includes(block.type)) lockedAllowed.add(lockedKey(block as LockedBlock, base.notes));
-      if (block.type === "gallery") galleriesAllowed.add(lockedKey(withoutUploads(block) as unknown as LockedBlock, base.notes));
+      if (["image", "gallery", "table", "pre"].includes(block.type)) keptBlocks.add(lockedKey(block as LockedBlock, base.notes));
+      const images = block.type === "image" ? [block.image] : block.type === "gallery" ? block.images : [];
+      for (const image of images) if (image.src && image.width && image.height && !basePictures.has(image.src)) basePictures.set(image.src, { file: image.file, width: image.width, height: image.height });
     }
 
   const headingLevels = kind === "article" ? [2, 3, 4] : [3, 4];
@@ -193,21 +214,46 @@ export function validateDoc(input: unknown, ctx: ValidateContext): PageDoc {
     return { file: `side-${id}.jpg`, upload: id, width: stored.width, height: stored.height, credit: stored.credit, ...(caption ? { caption } : {}), ...(alt ? { alt } : {}) };
   };
 
-  const locked = (b: Record<string, unknown>): Block => {
-    // Must be one the page already had; its footnotes are numbered against this document's notes.
-    const key = lockedKey(b as unknown as LockedBlock, notes);
-    return lockedAllowed.has(key) ? (JSON.parse(JSON.stringify(b)) as Block) : fail("Bilder, tabeller og formler kan bare flyttes eller fjernes.");
+  /** A block the page has, unchanged (footnotes compared by their text): a copy of it; otherwise null. */
+  const kept = (b: Record<string, unknown>): Block | null => (keptBlocks.has(lockedKey(b as unknown as LockedBlock, notes)) ? (JSON.parse(JSON.stringify(b)) as Block) : null);
+
+  /** A picture from the archive, known by its stored path; its file name and size are the page's or the archive's. */
+  const archived = (value: unknown): ImageRef => {
+    if (!isObject(value) || typeof value.src !== "string") return fail("Ugyldig bilde.");
+    const src = value.src;
+    const known = basePictures.get(src) ?? ctx.archivePicture(src) ?? fail("Fant ikke bildet i bildearkivet.");
+    const caption = optInline(value.caption);
+    const alt = optStr(value.alt, 300, "bildebeskrivelse");
+    return { file: known.file, ...(caption ? { caption } : {}), ...(alt ? { alt } : {}), src, width: known.width, height: known.height };
   };
 
+  const picture = (value: unknown): ImageRef => (uploadId(value) !== null ? uploaded(value) : archived(value));
+
   const gallery = (b: Record<string, unknown>): Block => {
-    const images = arr(b.images, 200, "bilder i galleriet");
-    // The page's own pictures in it must be a gallery the page has; only uploads may be new, or the whole gallery when it holds only uploads.
-    const rest = withoutUploads(b);
-    const fresh = rest.images.length === 0;
-    if (!fresh && !galleriesAllowed.has(lockedKey(rest as unknown as LockedBlock, notes))) fail("Bilder, tabeller og formler kan bare flyttes eller fjernes.");
-    const built = images.map((image) => (uploadId(image) !== null ? uploaded(image) : (JSON.parse(JSON.stringify(image)) as ImageRef)));
-    const caption = fresh ? optInline(b.caption) : b.caption === undefined || b.caption === null ? null : (JSON.parse(JSON.stringify(b.caption)) as Inline[]);
-    return caption ? { type: "gallery", images: built, caption } : { type: "gallery", images: built };
+    const images = arr(b.images, 200, "bilder i galleriet").map(picture);
+    if (images.length === 0) fail("Et galleri må ha minst ett bilde.");
+    const caption = optInline(b.caption);
+    return caption ? { type: "gallery", images, caption } : { type: "gallery", images };
+  };
+
+  const span = (value: unknown, max: number, what: string): number | null => {
+    const count = num(value ?? null, 1, max, what);
+    if (count !== null && !Number.isInteger(count)) fail(`Ugyldig ${what}.`);
+    return count !== null && count > 1 ? count : null;
+  };
+
+  const table = (b: Record<string, unknown>): Block => {
+    const rows = arr(b.rows, 500, "tabellrader").map((row) =>
+      arr(row, 50, "tabellceller").map((cell) => {
+        if (!isObject(cell)) return fail("Ugyldig tabellcelle.");
+        const colspan = span(cell.colspan, 50, "kolonnebredde");
+        const rowspan = span(cell.rowspan, 500, "radhøyde");
+        return { header: bool(cell.header), content: inline(cell.content), ...(colspan ? { colspan } : {}), ...(rowspan ? { rowspan } : {}) };
+      })
+    );
+    if (rows.every((row) => row.length === 0)) fail("Tabellen er tom.");
+    const caption = optInline(b.caption);
+    return caption ? { type: "table", caption, rows } : { type: "table", rows };
   };
 
   const list = (value: Record<string, unknown>, depth: number): ListBlock => {
@@ -249,16 +295,17 @@ export function validateDoc(input: unknown, ctx: ValidateContext): PageDoc {
       case "sketchfab":
         return /^[0-9a-f]{32}$/.test(String(b.id)) ? { type: "sketchfab", id: String(b.id) } : fail("Ugyldig 3D-modell.");
       case "image": {
-        if (uploadId(b.image) === null) return locked(b);
+        const unchanged = kept(b);
+        if (unchanged) return unchanged;
         const float = b.float === "left" || b.float === "right" ? b.float : "none";
-        return { type: "image", image: uploaded(b.image), float, framed: bool(b.framed) };
+        return { type: "image", image: picture(b.image), float, framed: bool(b.framed) };
       }
       case "gallery":
-        // Through `gallery` even without uploads, so one whose uploads were all removed still matches.
-        return Array.isArray(b.images) && b.images.length > 0 ? gallery(b) : locked(b);
+        return kept(b) ?? gallery(b);
       case "table":
+        return kept(b) ?? table(b);
       case "pre":
-        return locked(b);
+        return kept(b) ?? { type: "pre", text: str(b.text, 20_000, "forhåndsformatert tekst") };
       default:
         return fail("Ugyldig avsnitt.");
     }

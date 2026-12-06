@@ -108,6 +108,23 @@ export function getMediaIndex() {
   return mediaIndex;
 }
 
+let archivePictures: Map<string, { file: string; width: number; height: number }> | null = null;
+
+/**
+ * A picture in the archive by its stored path ("images/a/a2/Kongstind.jpg"):
+ * its file name as pages name it and its pixel size; null when the archive
+ * has no such picture, or no size for it. What the save check takes for a
+ * picture put into a page (lib/doc/validate.ts).
+ */
+export function getArchivePicture(path: string): { file: string; width: number; height: number } | null {
+  archivePictures ??= new Map(
+    [...getMediaIndex().values()].flatMap(([stored, width, height]) =>
+      width && height ? [[stored, { file: stored.slice(stored.lastIndexOf("/") + 1).replaceAll("_", " "), width, height }] as const] : []
+    )
+  );
+  return archivePictures.get(path) ?? null;
+}
+
 export function lookupKey(value: string) {
   let decoded = value;
   try {

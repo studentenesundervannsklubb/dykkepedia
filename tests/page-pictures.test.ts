@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Block, ImageRef } from "@/lib/doc/model";
 import type { PageDoc } from "@/lib/doc/page-doc";
 import { uploadsInDoc } from "@/lib/doc/uploads";
+import { getMediaIndex } from "@/lib/content/load";
 import { parseExif, rebuildExif } from "@/lib/upload/exif";
 import { exifBlock, readJpeg, writeJpeg } from "@/lib/upload/jpeg";
 
@@ -177,10 +178,19 @@ describe("pictures uploaded into a page", () => {
     expect(response.status).toBe(200);
     expect(uploadsInDoc((await current()).doc)).toEqual(expect.arrayContaining([picture, added, fresh]));
 
-    // An archive picture slipped into a new gallery beside an upload.
+    // An archive picture beside an upload: its name and size are the archive's, whatever the browser says (docs/full-editing.md).
     const another = (await upload(cookie)).data.photo!.id;
+    const [stored, width, height] = [...getMediaIndex().values()].find((entry) => entry.length === 3) as [string, number, number];
+    const mixed = await save(cookie, (doc) => {
+      firstText(doc).blocks.push({ type: "gallery", images: [{ file: "x.jpg", src: stored, width: 10, height: 10 }, { file: "", upload: another }] });
+    });
+    expect(mixed.response.status).toBe(200);
+    const made = (await current()).doc.sections.flatMap((section) => section.blocks).find((block) => block.type === "gallery" && block.images.some((image) => image.upload === another));
+    expect(made?.type === "gallery" ? made.images[0] : null).toMatchObject({ src: stored, width, height, file: stored.slice(stored.lastIndexOf("/") + 1).replaceAll("_", " ") });
+
+    // A picture the archive doesn't have is refused.
     const refused = await save(cookie, (doc) => {
-      firstText(doc).blocks.push({ type: "gallery", images: [{ file: "Kongstind.jpg", src: "images/a/a2/Kongstind.jpg", width: 10, height: 10 }, { file: "", upload: another }] });
+      firstText(doc).blocks.push({ type: "gallery", images: [{ file: "Fake.jpg", src: "images/0/00/Finnes_ikke.jpg", width: 10, height: 10 }] });
     });
     expect(refused.response.status).toBe(400);
 

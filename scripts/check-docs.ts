@@ -19,9 +19,9 @@ import { DOMParser as PMDOMParser, DOMSerializer, type Node as PMNode, type Sche
 import { JSDOM } from "jsdom";
 import type { EntryDetail, PageKind } from "../lib/content/types";
 import type { Block, Inline } from "../lib/doc/model";
-import { type PageDoc, buildFromDoc } from "../lib/doc/page-doc";
+import { type PageDoc, buildFromDoc, newDoc } from "../lib/doc/page-doc";
 import { NoteCollector, blocksToTiptap, bodyExtensions, inlineDoc, inlineExtensions, inlineFromDoc, tiptapToBlocks } from "../lib/doc/tiptap";
-import { getImportedDoc, getMediaIndex, getPageSlugs } from "../lib/content/load";
+import { getArchivePicture, getImportedDoc, getMediaIndex, getPageSlugs } from "../lib/content/load";
 import { archivedDocs } from "../lib/content/archive";
 import { resolveKnownSlug } from "../lib/content/namespaces";
 import { validateDoc } from "../lib/doc/validate";
@@ -247,7 +247,7 @@ for (const slug of slugs) {
   const fromForm = finishEditing(stored, draft, (key) => initial.get(key));
   if (!same(fromForm, sent)) note(slug, "the editor's form changes the page when nothing was edited");
   try {
-    const saved = validateDoc(JSON.parse(JSON.stringify(sent)), { base: stored, resolvePage, mediaPaths, uploads: new Map() });
+    const saved = validateDoc(JSON.parse(JSON.stringify(sent)), { base: stored, resolvePage, mediaPaths, uploads: new Map(), archivePicture: getArchivePicture });
     if (same(saved, sent)) unchangedSaves += 1;
     else {
       const parts = (["fields", "sections", "notes", "title", "kind"] as const).filter((key) => !same(saved[key], sent[key]));
@@ -268,6 +268,40 @@ for (const slug of slugs) {
     }
   } catch (error) {
     note(slug, `unchanged save refused: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/*
+ * Fourth gate: anything a page has can be made (docs/full-editing.md). Every
+ * page's text, sent as the text of a new page of its kind, comes back from
+ * the save check unchanged: its pictures, galleries, tables, formulas and
+ * videos are rebuilt from the archive and the LaTeX, not passed because the
+ * page already had them. The facts are left out: an old page may hold
+ * values today's rules refuse (the second gate lets those pass unchanged).
+ */
+let madeAnew = 0;
+for (const slug of slugs) {
+  const stored = getImportedDoc(slug)?.doc;
+  if (!stored) continue;
+  const sent = throughEditor(stored);
+  const empty = newDoc(stored.kind, stored.title);
+  try {
+    const saved = validateDoc(JSON.parse(JSON.stringify({ ...sent, fields: empty.fields })), { base: empty, resolvePage, mediaPaths, uploads: new Map(), archivePicture: getArchivePicture });
+    // A picture's `file` is its name as the earlier wiki's text wrote it ("oldenburg prop mattduke.jpg"); one put in anew is named by its stored path ("Oldenburg prop mattduke.jpg"). Nothing shown depends on it.
+    const shown = (sections: PageDoc["sections"]) => JSON.stringify(sections, (key, value) => (key === "file" ? undefined : value));
+    if (shown(saved.sections) === shown(sent.sections) && same(saved.notes, sent.notes)) madeAnew += 1;
+    else {
+      note(slug, "its text, made anew, comes back changed");
+      if (verbose)
+        sent.sections.forEach((section, index) => {
+          section.blocks.forEach((block, i) => {
+            const after = saved.sections[index].blocks[i];
+            if (shown([{ key: "", blocks: [block] }]) !== shown([{ key: "", blocks: [after] }])) console.log(slug, section.key, i, JSON.stringify(block).slice(0, 400), "\n   →", JSON.stringify(after).slice(0, 400));
+          });
+        });
+    }
+  } catch (error) {
+    note(slug, `its text, made anew, is refused: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -297,5 +331,5 @@ for (const { slug, doc } of linked) {
 }
 
 for (const [slug, list] of problems) console.log(`${slug}\n  ${list.join("\n  ")}`);
-console.log(`\n${counts.pages} pages, ${problems.size} with differences (${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked). ${unchangedSaves} pages saved unchanged through the save check; ${htmlChecked} sections and facts survived copy and paste; ${linksChecked} page links in ${linked.length} documents lead where the save check sends them.`);
+console.log(`\n${counts.pages} pages, ${problems.size} with differences (${counts.excerptChanged} list excerpts changed; ${counts.notesReferenced} referenced footnotes checked). ${unchangedSaves} pages saved unchanged through the save check; ${madeAnew} pages' text made anew; ${htmlChecked} sections and facts survived copy and paste; ${linksChecked} page links in ${linked.length} documents lead where the save check sends them.`);
 process.exit(problems.size > 0 ? 1 : 0);
