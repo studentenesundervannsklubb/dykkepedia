@@ -1,7 +1,6 @@
 "use client";
 
 import type { Editor } from "@tiptap/core";
-import { useEditorState } from "@tiptap/react";
 import {
   BetweenHorizontalEnd,
   BetweenHorizontalStart,
@@ -21,7 +20,7 @@ import {
   Table,
   Undo2,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { PageKind } from "@/lib/content/types";
 import type { LinkKind } from "@/lib/doc/model";
 import { videoFromUrl } from "@/lib/doc/edit-state";
@@ -53,6 +52,46 @@ function ToolButton({ label, active, disabled, onClick, children }: { label: str
       {children}
     </button>
   );
+}
+
+/**
+ * What the buttons show for the text being written in, read again on each of its
+ * transactions. Not Tiptap's `useEditorState`: when focus moves to another text,
+ * it kept the last text's state until the new one's next transaction, and the
+ * click that moved focus has made its transaction by then (the table tools
+ * stayed hidden after a first click in a cell). Its `editor.state` is a new
+ * object on each transaction and is read anew when the editor changes.
+ */
+function useToolState(editor: Editor | null) {
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!editor) return () => {};
+      editor.on("transaction", notify);
+      return () => {
+        editor.off("transaction", notify);
+      };
+    },
+    [editor]
+  );
+  const current = useSyncExternalStore(
+    subscribe,
+    () => (editor && !editor.isDestroyed ? editor.state : null),
+    () => null
+  );
+  if (!editor || !current) return null;
+  return {
+    bold: editor.isActive("bold"),
+    italic: editor.isActive("italic"),
+    link: editor.isActive("link"),
+    bullet: editor.isActive("bulletList"),
+    ordered: editor.isActive("orderedList"),
+    h2: editor.isActive("heading", { level: 2 }),
+    h3: editor.isActive("heading", { level: 3 }),
+    table: editor.isActive("table"),
+    headerRow: firstRowIsHeader(editor),
+    undo: editor.can().undo(),
+    redo: editor.can().redo(),
+  };
 }
 
 /** A tool named by its words, for what an icon would not say (table rows and columns). */
@@ -112,25 +151,7 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
   const [error, setError] = useState<string | null>(null);
   const [titleMap] = useState(() => new Map(titles.map((page) => [lookupKey(page.title), page])));
 
-  const state = useEditorState({
-    editor,
-    selector: ({ editor: current }) =>
-      current
-        ? {
-            bold: current.isActive("bold"),
-            italic: current.isActive("italic"),
-            link: current.isActive("link"),
-            bullet: current.isActive("bulletList"),
-            ordered: current.isActive("orderedList"),
-            h2: current.isActive("heading", { level: 2 }),
-            h3: current.isActive("heading", { level: 3 }),
-            table: current.isActive("table"),
-            headerRow: firstRowIsHeader(current),
-            undo: current.can().undo(),
-            redo: current.can().redo(),
-          }
-        : null,
-  });
+  const state = useToolState(editor);
 
   // A different text box got focus: close what was open for the last one.
   useEffect(() => {

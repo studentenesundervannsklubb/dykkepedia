@@ -42,4 +42,6 @@ Anything the imported pages hold can be made on a new page and changed on an exi
 
 ## Discoveries
 
+- 2026-12-06. Tiptap's `useEditorState` (3.35.1) keeps the last editor's state when it is given another, until the new editor's next transaction (`EditorStateManager.watch` changes the editor without a new snapshot). The click that moves focus to another text has made its transaction before React renders the toolbar for it, so after a first click in a table cell the table tools stayed hidden, and a heading's or bold text's button was not shown pressed. The toolbar reads `editor.state` with `useSyncExternalStore` instead (components/edit/toolbar.tsx, `useToolState`). Found by the live check at 1280 px; the first local check had typed before looking.
+
 - 2026-12-06. What the 1,236 documents (pages and discussions) hold: 1,553 pictures (294 alone, 295 galleries; every one with a path and a size), 14 tables on 12 pages (no merged cells, no captions; 6 with a header row; 13 columns at most), 8 formulas, 293 YouTube, 64 Vimeo and 36 Sketchfab blocks, 22 dividing lines, 12 indented paragraphs, 667 main pictures, 0 preformatted blocks.
