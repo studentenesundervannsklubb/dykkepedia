@@ -81,4 +81,4 @@ Second round (2026-12-05, after the picture-facts work found 113 pictures the ne
 - Tysvær_Sportsdykkerklubb: `luft` and `nitrox` «kommer» are read as offered (the notes now say «Luft: kommer. Nitrox: kommer»).
 - HMS_Glowworm: the position «64.5, 63» lies outside Norway and was rejected; it is in no field.
 - `{{Bilder af René B. Andersen}}` is used on pages but has no template page.
-- Blomster_tabell, Vrak_tabell and Vrak_tabell_fylke were lists made by a query (DPL) and are empty.
+- Blomster_tabell, Vrak_tabell, Vrak_tabell_fylke and Trimix_vrak were lists made by a query (DPL), which the import made empty pages. Since 2026-12-06 they are not imported (`NOT_IMPORTED` in scripts/wiki/build-content.ts; owner: the overview's filters do their work). Their histories and the discussion of Vrak tabell stay in content/archive/. A query inside a page's text (Kvitsøy Dykkerklubb, SDK Dykkested Dokumentasjon) is dropped, as before.

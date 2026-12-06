@@ -57,7 +57,15 @@ const articles: ArticleSummary[] = [];
 const pages: Record<string, EntryDetail> = {};
 const redirects: Record<string, string> = {};
 
+/**
+ * Lists the old wiki made by a query (DPL), which cannot run here: the
+ * import made them empty pages. Not imported (owner, 2026-12-06): the
+ * overview's filters do their work. Their histories stay in content/archive/.
+ */
+const NOT_IMPORTED = new Set(["Vrak tabell", "Vrak tabell fylke", "Blomster tabell", "Trimix vrak"]);
+
 for (const row of rows) {
+  if (NOT_IMPORTED.has(row.title)) continue;
   if (row.redirect) {
     const target = resolvePage(row.redirect);
     if (target && target !== row.slug) {

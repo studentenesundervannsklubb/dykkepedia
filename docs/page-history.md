@@ -38,5 +38,5 @@ Every page shows its changes: the versions saved on this site and those from the
 - `revisions.json` lists a page once per page of the API's answer: Forside appears in four pieces, Kongstind in two. Merge by page id.
 - The archive database lacks the pages the sync added (Møllesteinvraket, Vannledningen i Omsundet) and still holds the export's text for the pages it changed; the sync worked on a scratch copy. Converting from it alone would miss those links.
 - 67 of 1,234 imported pages have more than one old-wiki revision (Forside 29, Texacobrygga 16, Askøy Sportsdykkerklubb 14, Møllesteinvraket 13, Blomster tabell 13); all 68 discussion pages have one each.
-- Blomster tabell and Vrak tabell are DynamicPageList pages; the converter renders them empty, so their versions compare as equal.
+- Blomster tabell and Vrak tabell were DynamicPageList pages, rendered empty; since 2026-12-06 they are not imported (docs/wiki-coverage.md), so their histories are no longer shown.
 - Several old summaries are MediaWiki's automatic «Ny side: …» with the first 200 characters of wikitext; those quoting templates or pictures now read «Ny side».
