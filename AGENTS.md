@@ -37,7 +37,7 @@ Dykkepedia is the next version of the wiki that was at dykkepedia.com, not a cop
 
 - Within an agreed batch, deploy a finished feature once its checks pass (owner's go-ahead of 2026-12-05). Outside a batch, ask first.
 - Deploy with `scripts/deploy.sh` only. It uploads a clean copy of the committed `HEAD` as one archive. Plain `vercel deploy` uploads file by file, and the free plan allows 5,000 uploads a day.
-- Then smoke-test the live site: the pages and APIs the change touches, at desktop and phone widths. The site only answers from Norway (Vercel geo-block).
+- Then smoke-test the live site: the pages and APIs the change touches, at desktop and phone widths. Anyone may read the site, but it can only be edited from Norway (`proxy.ts`, owner 2026-12-06): test saving, comments and votes from Norway.
 - When a deploy adds or changes tables, first copy the visitor tables (`revisions`, `votes`, `comments` and the newer ones in `lib/db.ts`) to `data/backups/`.
 - Turso is on the free plan (5 GB, overages off). A full copy of the database costs 1.4 GB, so don't make one without asking. Use a read-only token for reading production: `turso db tokens create dykkepedia -r -e 1d`.
 

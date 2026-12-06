@@ -34,8 +34,9 @@ Norwegian (bokmål).
   moderation page for the people who run the site.
 
 The live site is <https://scuba-smoky.vercel.app> (the address may change).
-It answers only to visitors in Norway (`proxy.ts`); from elsewhere it shows a
-short notice. Running it locally has no such limit.
+Anyone may read it, but it can only be edited from Norway (`proxy.ts`); from
+elsewhere the editing pages show a short notice. Running it locally has no
+such limit.
 
 ## Stack
 
