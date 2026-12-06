@@ -50,7 +50,7 @@ function readTarget(text: string, titles: Map<string, PageTitle>): { kind: LinkK
   return { kind: "page", href: value, hint: `Ingen side heter «${value}». Lenken blir vanlig tekst når du lagrer.` };
 }
 
-/** `onPicture`: where pictures can be uploaded into the text, opens the upload for the text being written in. */
+/** `onPicture`: where the text can have pictures, opens the picture panel for the text being written in. */
 export function Toolbar({ editor, kind, line, titles, onPicture, className }: { editor: Editor | null; kind: PageKind; line: boolean; titles: PageTitle[]; onPicture?: () => void; className?: string }) {
   const ids = { input: useId(), list: useId() };
   const [panel, setPanel] = useState<Panel>(null);

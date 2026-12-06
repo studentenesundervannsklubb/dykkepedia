@@ -462,6 +462,27 @@ function numberRefs(block: LockedBlock, notes: NoteCollector): LockedBlock {
   return mapLockedInline(block, (ref) => ({ t: "ref", n: notes.add(ref.note ?? []) }));
 }
 
+/**
+ * A caption inside a locked block (its footnotes held as text) as a one-line
+ * Tiptap document, for the caption's own editor in the block's card
+ * (components/edit/picture-cards.tsx).
+ */
+export function captionToTiptap(caption: Inline[] | undefined): JSONContent {
+  const notes: Inline[][] = [];
+  const numbered = mapInline(caption, (ref) => {
+    notes.push(ref.note ?? []);
+    return { t: "ref", n: notes.length };
+  });
+  return inlineDoc(numbered ?? null, notes);
+}
+
+/** The caption back from its editor, footnotes held as text again; undefined when empty. */
+export function captionFromTiptap(doc: JSONContent): Inline[] | undefined {
+  const collector = new NoteCollector();
+  const inline = inlineFromDoc(doc, collector);
+  return inline ? mapInline(inline, (ref) => ({ t: "ref", n: 0, note: collector.notes[ref.n - 1] ?? [] }) as Inline) : undefined;
+}
+
 /** A locked block with footnotes written out, for comparing blocks regardless of numbering. */
 export function lockedKey(block: LockedBlock, notes: Inline[][]): string {
   return JSON.stringify(resolveRefs(block, notes));

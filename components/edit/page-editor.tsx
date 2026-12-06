@@ -32,7 +32,7 @@ import { TalkHeading, talkTitle } from "@/components/detail/talk-view";
 import { type EditContextValue, EditProvider } from "@/components/edit/edit-context";
 import { EntryEditor } from "@/components/edit/entry-editor";
 import { HeroEditor, SectionsEditor } from "@/components/edit/page-parts";
-import { PictureUploadProvider, usePictureUploads } from "@/components/edit/picture-upload";
+import { PicturesProvider, usePicturePanel } from "@/components/edit/picture-panel";
 import type { Registry } from "@/components/edit/text-editor";
 import { type PageTitle, Toolbar } from "@/components/edit/toolbar";
 
@@ -91,8 +91,8 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
   const [textFocused, setTextFocused] = useState(false);
 
   const editors = useRef(new Map<string, Editor>());
-  // New pictures in the text: on a page that exists, not in a discussion.
-  const pictures = usePictureUploads(creating || talk ? null : slug);
+  // Pictures in the text: from the archive anywhere but a discussion; uploads where the page exists.
+  const { pictures, panel: picturePanel } = usePicturePanel({ slug, enabled: !talk, uploads: !creating });
 
   const registry = useMemo<Registry>(
     () => ({
@@ -255,7 +255,7 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
 
   return (
     <EditProvider value={context}>
-      <PictureUploadProvider upload={pictures.upload}>
+      <PicturesProvider pictures={pictures}>
         <div className="sticky top-[var(--sticky-top)] z-40 border-b border-border bg-card/95 shadow-sm backdrop-blur" data-edit-tools>
           <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6">
             {onBack ? (
@@ -291,7 +291,7 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
             kind={kind}
             line={activeLine}
             titles={titles}
-            onPicture={pictures.upload ? () => activeEditor && !activeLine && pictures.upload?.open({ kind: "insert", editor: activeEditor }) : undefined}
+            onPicture={pictures ? () => activeEditor && !activeLine && pictures.open({ kind: "insert", editor: activeEditor }) : undefined}
             className={cn("mx-auto w-full max-w-6xl px-2 pb-1 sm:block sm:px-5", textFocused || panelOpen ? "block" : "hidden")}
           />
           {!canSave ? <p className="mx-auto max-w-6xl px-4 pb-2 text-sm text-danger-ink sm:px-6">Lagring er ikke satt opp på denne serveren.</p> : null}
@@ -380,8 +380,8 @@ export function PageEditor({ slug, doc: docProp, parentId: parentProp, canSave, 
         ) : (
           <EntryEditor kind={kind as EntryKind} title={doc.title} summary={summary && "region" in summary ? summary : null} />
         )}
-        {pictures.panel}
-      </PictureUploadProvider>
+        {picturePanel}
+      </PicturesProvider>
     </EditProvider>
   );
 }

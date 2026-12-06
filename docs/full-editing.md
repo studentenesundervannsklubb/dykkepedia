@@ -32,6 +32,12 @@ Anything the imported pages hold can be made on a new page and changed on an exi
 - 2026-12-06. Only what the pages hold gets a tool: no merged table cells, table captions or preformatted text are made in the editor (none of the 1,236 documents has one); the save check still accepts them as stored.
 - 2026-12-06. KaTeX 0.19.1, the version the import used, so a formula saved unchanged keeps the tree it was imported with. The server builds the tree; the editor loads KaTeX only when a formula is opened.
 
+- 2026-12-06. A picture's caption is edited in a one-line editor of its own inside the picture's card, registered with the page's toolbar like any field, so links, bold, italic and sources work there; its typing stays out of the section's undo (the caption has its own), while placement, order and changed pictures go into it. A caption changed from outside (an undo in the section) resets the caption's editor.
+- 2026-12-06. A picture's description (`alt`) follows its caption while it was the caption's or empty, and can be written apart. «Bytt bilde» keeps the caption and takes its text as the description.
+- 2026-12-06. A picture put in from the panel goes in on the right, framed (175 of the 294 single pictures stand so); uploads went in across the text before. The card changes it at once.
+- 2026-12-06. The archive picker lists what /bilder lists that has a size (2,093 pictures), from `GET /api/bildearkiv`, built at build time (138 KB, 34 KB compressed), fetched when the picker first opens. The page's own pictures, shown now or in an older version, come first.
+- 2026-12-06. The picture panel is portalled to the body above the site header (`z-[1000]`) and the maps: as a tall sheet on a phone it slid under the header.
+
 ## Discoveries
 
 - 2026-12-06. What the 1,236 documents (pages and discussions) hold: 1,553 pictures (294 alone, 295 galleries; every one with a path and a size), 14 tables on 12 pages (no merged cells, no captions; 6 with a header row; 13 columns at most), 8 formulas, 293 YouTube, 64 Vimeo and 36 Sketchfab blocks, 22 dividing lines, 12 indented paragraphs, 667 main pictures, 0 preformatted blocks.
