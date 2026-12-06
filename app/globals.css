@@ -325,6 +325,30 @@ math {
 .tiptap .ProseMirror-selectednode > div {
   outline: none;
 }
+/*
+ * A picture in the text being edited stands where the page puts it
+ * (components/wiki-content.tsx `Figure`): framed to a side from 640 px, with
+ * the text flowing around it. The node view's outer element carries the
+ * placement (components/edit/text-editor.tsx). A section's text holds its
+ * pictures, so one never spills into the next section's box.
+ */
+.tiptap[aria-multiline="true"] {
+  display: flow-root;
+}
+@media (min-width: 640px) {
+  .tiptap > [data-place="right"] {
+    float: right;
+    clear: right;
+    width: 42%;
+    margin: 0.25rem 0 1.25rem 1.5rem;
+  }
+  .tiptap > [data-place="left"] {
+    float: left;
+    clear: left;
+    width: 42%;
+    margin: 0.25rem 1.5rem 1.25rem 0;
+  }
+}
 .tiptap ::selection {
   background: oklch(var(--accent) / 0.25);
 }

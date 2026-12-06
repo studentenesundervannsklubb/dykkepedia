@@ -5,13 +5,23 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
 import type { PageKind } from "@/lib/content/types";
-import { Footnote, Locked, MathInline, bodyExtensions, inlineExtensions } from "@/lib/doc/tiptap";
+import { placementOf } from "@/lib/doc/picture-edits";
+import { Footnote, Locked, type LockedBlock, MathInline, bodyExtensions, inlineExtensions } from "@/lib/doc/tiptap";
 import { cn } from "@/lib/utils";
 import { FootnoteView, LockedView, MathView } from "@/components/edit/node-views";
 
 const FootnoteNode = Footnote.extend({ addNodeView: () => ReactNodeViewRenderer(FootnoteView) });
 const MathNode = MathInline.extend({ addNodeView: () => ReactNodeViewRenderer(MathView) });
-const LockedNode = Locked.extend({ addNodeView: () => ReactNodeViewRenderer(LockedView) });
+// A picture's placement on the node's outer element, so the picture floats in the text as on the page (app/globals.css).
+const LockedNode = Locked.extend({
+  addNodeView: () =>
+    ReactNodeViewRenderer(LockedView, {
+      attrs: ({ node }) => {
+        const block = node.attrs.block as LockedBlock | null;
+        return { "data-place": block?.type === "image" ? placementOf(block) : "block" };
+      },
+    }),
+});
 
 /** The shared schema (lib/doc/tiptap.ts) with how its special nodes look in the browser. */
 function withViews(list: Extensions): Extensions {

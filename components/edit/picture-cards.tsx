@@ -16,9 +16,9 @@
  */
 import type { Editor, JSONContent } from "@tiptap/core";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
-import { ArrowDown, ArrowUp, GripVertical, ImagePlus, ListOrdered, Replace, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, GripVertical, ImagePlus, ListOrdered, MoveHorizontal, Replace, Trash2, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Block, ImageRef, Inline } from "@/lib/doc/model";
+import type { ImageRef, Inline } from "@/lib/doc/model";
 import { PLACEMENTS, placementOf, replacedImage, withAlt, withCaption } from "@/lib/doc/picture-edits";
 import { type LockedBlock, captionFromTiptap, captionToTiptap } from "@/lib/doc/tiptap";
 import { imageSource } from "@/lib/media-url";
@@ -86,7 +86,20 @@ export function BlockFrame({ label, selected, editor, onRemove, actions, childre
  * sources from the toolbar). It follows the block when the block changes
  * from outside, such as an undo in the section.
  */
-export function CaptionField({ caption, label, placeholder, onChange }: { caption: Inline[] | undefined; label: string; placeholder: string; onChange: (caption: Inline[] | undefined) => void }) {
+export function CaptionField({
+  caption,
+  label,
+  placeholder,
+  onChange,
+  bare = false,
+}: {
+  caption: Inline[] | undefined;
+  label: string;
+  placeholder: string;
+  onChange: (caption: Inline[] | undefined) => void;
+  /** Under a picture, as the page's caption: no label beside it (the editor is still named by it). */
+  bare?: boolean;
+}) {
   const { kind, registry } = useEdit();
   const id = `caption:${useId()}`;
   const editorRef = useRef<Editor | null>(null);
@@ -122,12 +135,16 @@ export function CaptionField({ caption, label, placeholder, onChange }: { captio
     editorRef.current?.commands.setContent(captionToTiptap(JSON.parse(incoming) ?? undefined), { emitUpdate: false });
   }, [incoming]);
 
+  const field = (
+    <div className={cn(EDITABLE, "min-w-0 flex-1 text-sm", bare && "-mx-1 text-muted-foreground")}>
+      <TextEditor id={id} kind={kind} variant="line" content={content} placeholder={placeholder} label={label} registry={own} className={cn("text-sm", bare && "px-1 [&_p]:leading-6")} />
+    </div>
+  );
+  if (bare) return <div contentEditable={false}>{field}</div>;
   return (
     <div contentEditable={false} className="grid gap-1 sm:flex sm:items-start sm:gap-3">
       <span className="text-xs font-semibold text-ink sm:mt-2 sm:w-28 sm:shrink-0">{label}</span>
-      <div className={cn(EDITABLE, "min-w-0 flex-1 text-sm")}>
-        <TextEditor id={id} kind={kind} variant="line" content={content} placeholder={placeholder} label={label} registry={own} className="text-sm" />
-      </div>
+      {field}
     </div>
   );
 }
@@ -143,9 +160,9 @@ function AltField({ image, onChange }: { image: ImageRef; onChange: (alt: string
     setText(image.alt ?? "");
   }, [image.alt]);
   return (
-    <div contentEditable={false} className="grid gap-1 sm:flex sm:items-center sm:gap-3">
-      <label htmlFor={id} className="text-xs font-semibold text-ink sm:w-28 sm:shrink-0">
-        Beskrivelse
+    <div className="mt-1 grid gap-1">
+      <label htmlFor={id} className="sr-only">
+        Beskrivelse for skjermlesere
       </label>
       <input
         id={id}
@@ -163,62 +180,99 @@ function AltField({ image, onChange }: { image: ImageRef; onChange: (alt: string
   );
 }
 
-/** One picture in the text. */
+const PLACEMENT_ICON = { left: ArrowLeft, full: MoveHorizontal, right: ArrowRight } as const;
+/** Left, across, right: the order they stand in on the page. */
+const PLACEMENT_ORDER = (["left", "full", "right"] as const).map((key) => PLACEMENTS.find((option) => option.key === key)!);
+
+const overlayButton = "grid size-7 place-items-center rounded-md text-ink hover:bg-muted";
+
+/**
+ * One picture in the text, as the page shows it: floated to its side with
+ * the text around it, or across the text (the node's placement, app/globals.css),
+ * its caption under it. Its tools sit on the picture: drag, placement, another
+ * picture, remove.
+ */
 export function ImageCard(props: ReactNodeViewProps & { block: ImageBlock }) {
   const { block, editor, selected, deleteNode } = props;
   const update = useBlockUpdate(props);
   const pictures = usePictures();
+  const [describing, setDescribing] = useState(false);
   const editable = editor.isEditable;
   const placement = placementOf(block);
-  const preview: Block = { ...block, image: { ...block.image, caption: undefined } };
-  const setImage = (change: (image: ImageRef) => ImageRef, history = true) => update((current) => (current.type === "image" ? { ...current, image: change(current.image) } : current), history);
+  const { image } = block;
+  const source = imageSource(image);
+  const framed = placement !== "full";
+  const portrait = (image.height ?? 0) > (image.width ?? 0);
+  const setImage = (change: (image: ImageRef) => ImageRef) => update((current) => (current.type === "image" ? { ...current, image: change(current.image) } : current));
 
   return (
-    <BlockFrame
-      label="Bilde"
-      selected={selected}
-      editor={editor}
-      onRemove={deleteNode}
-      actions={
-        pictures ? (
-          <button type="button" onClick={() => pictures.open({ kind: "replace", replace: (image) => setImage((old) => replacedImage(old, image)) })} className={headerButton}>
-            <Replace className="size-3.5" aria-hidden />
-            Bytt bilde
-          </button>
-        ) : null
-      }
-    >
-      {editable ? (
-        <div contentEditable={false} role="radiogroup" aria-label="Plassering" className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2 text-xs">
-          <span className="mr-2 font-semibold text-ink">Plassering</span>
-          {PLACEMENTS.map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              role="radio"
-              aria-checked={placement === option.key}
-              onClick={() => update((current) => (current.type === "image" ? { ...current, float: option.float, framed: option.framed } : current))}
-              className={cn("h-7 rounded-md border px-2.5 font-semibold", placement === option.key ? "border-primary bg-primary text-primary-foreground" : "border-border text-ink hover:bg-muted")}
-            >
-              {option.label}
+    <NodeViewWrapper as="figure" className={cn("not-prose my-6 sm:my-0", placement === "full" && "sm:my-6", !framed && portrait && "mx-auto max-w-sm")}>
+      <div contentEditable={false} className={cn("relative overflow-hidden rounded-xl bg-muted", selected && editor.isFocused && "ring-2 ring-accent ring-offset-2")}>
+        {source && image.width && image.height ? (
+          <MediaImage
+            src={source.src}
+            unoptimized={source.unoptimized}
+            alt={image.alt ?? ""}
+            width={image.width}
+            height={image.height}
+            sizes={framed ? "(min-width: 640px) 320px, 100vw" : "(min-width: 768px) 720px, 100vw"}
+            className="pointer-events-none h-auto w-full select-none"
+            draggable={false}
+          />
+        ) : (
+          <div className="aspect-[4/3]" />
+        )}
+        {editable ? (
+          <div role="toolbar" aria-label="Bilde" className="absolute left-2 top-2 flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm backdrop-blur">
+            <span data-drag-handle draggable className={cn(overlayButton, "cursor-grab active:cursor-grabbing")} title="Dra for å flytte" aria-label="Dra for å flytte">
+              <GripVertical className="size-4" aria-hidden />
+            </span>
+            <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
+            <span role="radiogroup" aria-label="Plassering" className="flex gap-0.5">
+              {PLACEMENT_ORDER.map((option) => {
+                const Icon = PLACEMENT_ICON[option.key];
+                const checked = placement === option.key;
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    aria-label={option.label}
+                    title={option.label}
+                    onClick={() => update((current) => (current.type === "image" ? { ...current, float: option.float, framed: option.framed } : current))}
+                    className={cn(overlayButton, checked && "bg-primary text-primary-foreground hover:bg-primary")}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                  </button>
+                );
+              })}
+            </span>
+            <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
+            {pictures ? (
+              <button type="button" onClick={() => pictures.open({ kind: "replace", replace: (next) => setImage((old) => replacedImage(old, next)) })} className={overlayButton} aria-label="Bytt bilde" title="Bytt bilde">
+                <Replace className="size-4" aria-hidden />
+              </button>
+            ) : null}
+            <button type="button" onClick={deleteNode} className={cn(overlayButton, "text-danger-ink hover:bg-danger-soft")} aria-label="Fjern bildet" title="Fjern bildet">
+              <Trash2 className="size-4" aria-hidden />
             </button>
-          ))}
-        </div>
-      ) : null}
-      {/* flow-root: a picture placed to a side floats in the card; the card has to hold it. */}
-      <div contentEditable={false} className="pointer-events-none flow-root select-none p-3">
-        <WikiContent blocks={[preview]} className="prose-sm" />
+          </div>
+        ) : null}
       </div>
       {editable ? (
-        <div className="grid gap-2 border-t border-border px-3 py-2">
-          <CaptionField caption={block.image.caption} label="Bildetekst" placeholder="Hva viser bildet?" onChange={(caption) => setImage((image) => withCaption(image, caption))} />
-          <AltField
-            image={block.image}
-            onChange={(alt) => setImage((image) => withAlt(image, alt))}
-          />
+        <div className="mt-2 grid gap-1">
+          <CaptionField caption={image.caption} label="Bildetekst" placeholder="Bildetekst: hva viser bildet?" onChange={(caption) => setImage((current) => withCaption(current, caption))} bare />
+          {image.credit ? <p contentEditable={false} className="text-xs text-muted-foreground">Foto: {image.credit}</p> : null}
+          <div contentEditable={false}>
+            <button type="button" aria-expanded={describing} onClick={() => setDescribing((value) => !value)} className="text-xs font-semibold text-link hover:underline">
+              {describing ? "Skjul beskrivelsen" : "Beskrivelse for skjermlesere"}
+            </button>
+            {describing ? <AltField image={image} onChange={(alt) => setImage((current) => withAlt(current, alt))} /> : null}
+          </div>
         </div>
       ) : null}
-    </BlockFrame>
+    </NodeViewWrapper>
   );
 }
 
