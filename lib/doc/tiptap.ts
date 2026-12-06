@@ -20,8 +20,9 @@ import { ListItem } from "@tiptap/extension-list";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import StarterKit from "@tiptap/starter-kit";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import type { PageKind } from "@/lib/content/types";
-import type { Block, Inline, LinkKind, ListBlock } from "@/lib/doc/model";
+import type { Block, Inline, LinkKind, ListBlock, TableCell as StoredCell } from "@/lib/doc/model";
 
 /* Schema ---------------------------------------------------------------------- */
 
@@ -44,6 +45,16 @@ const IndentParagraph = Paragraph.extend({
 
 /** List items hold one paragraph and nested lists, as the stored model does. */
 const SimpleListItem = ListItem.extend({ content: "paragraph (bulletList | orderedList)*" });
+
+/**
+ * Tables in the text, edited cell by cell (docs/full-editing.md). A cell holds
+ * text: paragraphs, joined with line breaks when stored, as the stored model
+ * keeps one line of inline content per cell. A table with a caption (none of
+ * the pages has one) stays a locked block.
+ */
+const TextTable = Table.configure({ resizable: false, allowTableNodeSelection: false });
+const TextCell = TableCell.extend({ content: "paragraph+" });
+const TextHeader = TableHeader.extend({ content: "paragraph+" });
 
 /** Code may sit inside bold or a link, as it can in the stored model. */
 const InlineCode = Code.extend({ excludes: "" });
@@ -222,6 +233,10 @@ export function bodyExtensions(kind: PageKind): Extensions {
     Footnote,
     MathInline,
     Locked,
+    TextTable,
+    TableRow,
+    TextHeader,
+    TextCell,
   ];
 }
 
@@ -299,6 +314,20 @@ function paragraph(content: Inline[], notes: Inline[][], indent?: number): JSONC
   return { type: "paragraph", ...(indent ? { attrs: { indent } } : {}), ...(inner.length ? { content: inner } : {}) };
 }
 
+function tableToTiptap(rows: StoredCell[][], notes: Inline[][]): JSONContent {
+  return {
+    type: "table",
+    content: rows.map((row) => ({
+      type: "tableRow",
+      content: row.map((cell) => ({
+        type: cell.header ? "tableHeader" : "tableCell",
+        attrs: { colspan: cell.colspan ?? 1, rowspan: cell.rowspan ?? 1, colwidth: null },
+        content: [paragraph(cell.content, notes)],
+      })),
+    })),
+  };
+}
+
 /** A section's blocks as a Tiptap document. Footnote numbers are resolved against `notes`. */
 export function blocksToTiptap(blocks: Block[], notes: Inline[][]): JSONContent {
   const content: JSONContent[] = [];
@@ -307,6 +336,7 @@ export function blocksToTiptap(blocks: Block[], notes: Inline[][]): JSONContent 
     else if (block.type === "heading") content.push({ type: "heading", attrs: { level: block.level }, content: block.text ? [{ type: "text", text: block.text }] : [] });
     else if (block.type === "list") content.push(listToTiptap(block, notes));
     else if (block.type === "hr") content.push({ type: "horizontalRule" });
+    else if (block.type === "table" && !block.caption) content.push(tableToTiptap(block.rows, notes));
     else if (LOCKED_TYPES.has(block.type)) content.push({ type: "locked", attrs: { block: resolveRefs(block as LockedBlock, notes) } });
   }
   return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
@@ -408,6 +438,22 @@ function tiptapToList(node: JSONContent, notes: NoteCollector): ListBlock {
   };
 }
 
+/** A table's rows and cells; null when it has no cells left. */
+function tiptapToTable(node: JSONContent, notes: NoteCollector): Block | null {
+  const rows = (node.content ?? [])
+    .map((row) =>
+      (row.content ?? []).map((cell): StoredCell => {
+        const paragraphs = (cell.content ?? []).filter((part) => part.type === "paragraph");
+        const content = paragraphs.flatMap((part, index): Inline[] => [...(index > 0 ? [{ t: "br" } as Inline] : []), ...tiptapToInline(part.content, notes)]);
+        const colspan = Number(cell.attrs?.colspan) || 1;
+        const rowspan = Number(cell.attrs?.rowspan) || 1;
+        return { header: cell.type === "tableHeader", content, ...(colspan > 1 ? { colspan } : {}), ...(rowspan > 1 ? { rowspan } : {}) };
+      })
+    )
+    .filter((row) => row.length > 0);
+  return rows.length > 0 ? { type: "table", rows } : null;
+}
+
 /** A section's Tiptap document as stored blocks. Empty paragraphs and headings are dropped. */
 export function tiptapToBlocks(doc: JSONContent, notes: NoteCollector): Block[] {
   const blocks: Block[] = [];
@@ -424,6 +470,9 @@ export function tiptapToBlocks(doc: JSONContent, notes: NoteCollector): Block[] 
       blocks.push(tiptapToList(node, notes));
     } else if (node.type === "horizontalRule") {
       blocks.push({ type: "hr" });
+    } else if (node.type === "table") {
+      const table = tiptapToTable(node, notes);
+      if (table) blocks.push(table);
     } else if (node.type === "locked" && node.attrs?.block) {
       blocks.push(numberRefs(node.attrs.block as LockedBlock, notes));
     }

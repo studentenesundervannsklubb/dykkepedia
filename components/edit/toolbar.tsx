@@ -2,7 +2,25 @@
 
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { Bold, Film, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Quote, Redo2, Undo2 } from "lucide-react";
+import {
+  BetweenHorizontalEnd,
+  BetweenHorizontalStart,
+  BetweenVerticalEnd,
+  BetweenVerticalStart,
+  Bold,
+  Film,
+  Heading2,
+  Heading3,
+  ImagePlus,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Quote,
+  Redo2,
+  Table,
+  Undo2,
+} from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import type { PageKind } from "@/lib/content/types";
 import type { LinkKind } from "@/lib/doc/model";
@@ -35,6 +53,42 @@ function ToolButton({ label, active, disabled, onClick, children }: { label: str
       {children}
     </button>
   );
+}
+
+/** A tool named by its words, for what an icon would not say (table rows and columns). */
+function TextButton({ label, active, danger, onClick }: { label: string; active?: boolean; danger?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onMouseDown={keepSelection}
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "h-9 shrink-0 whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors",
+        danger ? "text-danger-ink hover:bg-danger-soft" : "text-ink hover:bg-muted",
+        active && "bg-ink text-white hover:bg-ink/90"
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** Whether the table the cursor is in has a header row (every cell of its first row a header). */
+function firstRowIsHeader(editor: Editor): boolean {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name !== "table") continue;
+    const first = node.firstChild;
+    if (!first || first.childCount === 0) return false;
+    let header = true;
+    first.forEach((cell) => {
+      if (cell.type.name !== "tableHeader") header = false;
+    });
+    return header;
+  }
+  return false;
 }
 
 const lookupKey = (value: string) => value.replaceAll("_", " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("nb-NO");
@@ -70,6 +124,8 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
             ordered: current.isActive("orderedList"),
             h2: current.isActive("heading", { level: 2 }),
             h3: current.isActive("heading", { level: 3 }),
+            table: current.isActive("table"),
+            headerRow: firstRowIsHeader(current),
             undo: current.can().undo(),
             redo: current.can().redo(),
           }
@@ -154,6 +210,9 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
         <ToolButton label="Video fra YouTube eller Vimeo" active={panel === "video"} disabled={off || line} onClick={() => open("video")}>
           <Film className="size-4" aria-hidden />
         </ToolButton>
+        <ToolButton label="Tabell" disabled={off || line || state?.table} onClick={run((e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}>
+          <Table className="size-4" aria-hidden />
+        </ToolButton>
         {onPicture ? (
           <ToolButton label="Bilde" disabled={off || line} onClick={onPicture}>
             <ImagePlus className="size-4" aria-hidden />
@@ -168,6 +227,30 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
         </ToolButton>
         {off ? <span className="ml-2 whitespace-nowrap text-xs text-muted-foreground">Klikk i en tekst for å formatere</span> : null}
       </div>
+
+      {state?.table && !line ? (
+        <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto border-t border-border py-1 sm:flex-wrap" role="toolbar" aria-label="Tabell">
+          <span className="mr-1 shrink-0 px-1 text-xs font-semibold text-muted-foreground">Tabell</span>
+          <ToolButton label="Ny rad over" onClick={run((e) => e.chain().focus().addRowBefore().run())}>
+            <BetweenHorizontalStart className="size-4" aria-hidden />
+          </ToolButton>
+          <ToolButton label="Ny rad under" onClick={run((e) => e.chain().focus().addRowAfter().run())}>
+            <BetweenHorizontalEnd className="size-4" aria-hidden />
+          </ToolButton>
+          <ToolButton label="Ny kolonne til venstre" onClick={run((e) => e.chain().focus().addColumnBefore().run())}>
+            <BetweenVerticalStart className="size-4" aria-hidden />
+          </ToolButton>
+          <ToolButton label="Ny kolonne til høyre" onClick={run((e) => e.chain().focus().addColumnAfter().run())}>
+            <BetweenVerticalEnd className="size-4" aria-hidden />
+          </ToolButton>
+          <span className="mx-1 h-6 w-px shrink-0 bg-border" aria-hidden />
+          <TextButton label="Overskriftsrad" active={state.headerRow} onClick={run((e) => e.chain().focus().toggleHeaderRow().run())} />
+          <span className="mx-1 h-6 w-px shrink-0 bg-border" aria-hidden />
+          <TextButton label="Fjern raden" danger onClick={run((e) => e.chain().focus().deleteRow().run())} />
+          <TextButton label="Fjern kolonnen" danger onClick={run((e) => e.chain().focus().deleteColumn().run())} />
+          <TextButton label="Fjern tabellen" danger onClick={run((e) => e.chain().focus().deleteTable().run())} />
+        </div>
+      ) : null}
 
       {panel ? (
         <form

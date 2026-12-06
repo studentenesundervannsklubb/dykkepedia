@@ -335,6 +335,58 @@ math {
 .tiptap[aria-multiline="true"] {
   display: flow-root;
 }
+/* A table in the text being edited looks as on the page (components/wiki-content.tsx), with its cells outlined for writing in. */
+.tiptap .tableWrapper {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid oklch(var(--border));
+  border-radius: 0.75rem;
+  background: oklch(var(--card));
+}
+.tiptap table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+.tiptap th,
+.tiptap td {
+  position: relative;
+  min-width: 4rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid oklch(var(--border));
+  text-align: left;
+  vertical-align: top;
+}
+.tiptap tr:first-child > * {
+  border-top: 0;
+}
+.tiptap tr:last-child > * {
+  border-bottom: 0;
+}
+.tiptap tr > :first-child {
+  border-left: 0;
+}
+.tiptap tr > :last-child {
+  border-right: 0;
+}
+.tiptap th {
+  background: oklch(var(--muted) / 0.6);
+  font-weight: 600;
+  color: oklch(var(--ink));
+}
+.tiptap th p,
+.tiptap td p {
+  margin: 0;
+}
+.tiptap .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: oklch(var(--accent) / 0.15);
+}
 @media (min-width: 640px) {
   .tiptap > [data-place="right"] {
     float: right;
