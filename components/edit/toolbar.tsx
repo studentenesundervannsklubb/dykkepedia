@@ -17,8 +17,13 @@ import {
   ListOrdered,
   Quote,
   Redo2,
+  SeparatorHorizontal,
+  Sigma,
+  Subscript,
+  Superscript,
   Table,
   Undo2,
+  IndentIncrease,
 } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { PageKind } from "@/lib/content/types";
@@ -26,10 +31,12 @@ import type { LinkKind } from "@/lib/doc/model";
 import { videoFromUrl } from "@/lib/doc/edit-state";
 import { cn } from "@/lib/utils";
 import { noteFromText } from "@/components/edit/node-views";
+import { FormulaField, useFormula } from "@/components/edit/formula-field";
+import type { Inline } from "@/lib/doc/model";
 
 export type PageTitle = { slug: string; title: string };
 
-type Panel = "link" | "note" | "video" | null;
+type Panel = "link" | "note" | "video" | "formula" | null;
 
 /** Keeps the text box's selection when a toolbar button is pressed. */
 const keepSelection = (event: React.MouseEvent) => event.preventDefault();
@@ -82,6 +89,9 @@ function useToolState(editor: Editor | null) {
   return {
     bold: editor.isActive("bold"),
     italic: editor.isActive("italic"),
+    sup: editor.isActive("superscript"),
+    sub: editor.isActive("subscript"),
+    indent: Boolean(editor.getAttributes("paragraph").indent),
     link: editor.isActive("link"),
     bullet: editor.isActive("bulletList"),
     ordered: editor.isActive("orderedList"),
@@ -92,6 +102,25 @@ function useToolState(editor: Editor | null) {
     undo: editor.can().undo(),
     redo: editor.can().redo(),
   };
+}
+
+/** A new formula: its LaTeX and how it will look, put in where the cursor stood. */
+function FormulaPanel({ onInsert, onCancel }: { onInsert: (node: Extract<Inline, { t: "math" }>) => void; onCancel: () => void }) {
+  const formula = useFormula();
+  const insert = () => formula.node && onInsert(formula.node);
+  return (
+    <div className="border-t border-border px-3 py-3">
+      <FormulaField formula={formula} autoFocus onSubmit={insert} />
+      <div className="mt-2 flex gap-2">
+        <button type="button" onClick={insert} disabled={!formula.node} className="h-9 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+          Sett inn
+        </button>
+        <button type="button" onClick={onCancel} className="h-9 rounded-md px-2 text-sm font-semibold hover:bg-muted">
+          Avbryt
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** A tool named by its words, for what an icon would not say (table rows and columns). */
@@ -187,7 +216,7 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
       chain.insertContent({ type: "footnote", attrs: { content: noteFromText(value) } }).run();
     } else if (panel === "video") {
       const video = videoFromUrl(value);
-      if (!video) return setError("Lim inn en adresse fra YouTube eller Vimeo.");
+      if (!video) return setError("Lim inn en adresse fra YouTube, Vimeo eller Sketchfab.");
       chain.insertContent({ type: "locked", attrs: { block: video } }).run();
     }
     setPanel(null);
@@ -196,6 +225,9 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
   const target = panel === "link" ? readTarget(value, titleMap) : null;
   const run = (command: (editor: Editor) => void) => () => editor && command(editor);
   const off = !editor;
+  // A table's cells hold text only: no blocks go in them.
+  const noBlocks = off || line || Boolean(state?.table);
+  const inList = Boolean(state?.bullet || state?.ordered);
 
   return (
     <div className={className}>
@@ -205,6 +237,12 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
         </ToolButton>
         <ToolButton label="Kursiv (⌘I)" active={state?.italic} disabled={off} onClick={run((e) => e.chain().focus().toggleItalic().run())}>
           <Italic className="size-4" aria-hidden />
+        </ToolButton>
+        <ToolButton label="Hevet skrift (⌘.)" active={state?.sup} disabled={off} onClick={run((e) => e.chain().focus().toggleSuperscript().run())}>
+          <Superscript className="size-4" aria-hidden />
+        </ToolButton>
+        <ToolButton label="Senket skrift (⌘,)" active={state?.sub} disabled={off} onClick={run((e) => e.chain().focus().toggleSubscript().run())}>
+          <Subscript className="size-4" aria-hidden />
         </ToolButton>
         <ToolButton label="Lenke" active={state?.link || panel === "link"} disabled={off} onClick={() => open("link")}>
           <Link2 className="size-4" aria-hidden />
@@ -224,21 +262,35 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
         <ToolButton label="Nummerert liste" active={state?.ordered} disabled={off || line} onClick={run((e) => e.chain().focus().toggleOrderedList().run())}>
           <ListOrdered className="size-4" aria-hidden />
         </ToolButton>
+        <ToolButton
+          label="Innrykk"
+          active={state?.indent}
+          disabled={noBlocks || inList || state?.h2 || state?.h3}
+          onClick={run((e) => e.chain().focus().updateAttributes("paragraph", { indent: e.getAttributes("paragraph").indent ? null : 1 }).run())}
+        >
+          <IndentIncrease className="size-4" aria-hidden />
+        </ToolButton>
         <span className="mx-1 h-6 w-px bg-border" aria-hidden />
         <ToolButton label="Kilde (fotnote)" active={panel === "note"} disabled={off} onClick={() => open("note")}>
           <Quote className="size-4" aria-hidden />
         </ToolButton>
-        <ToolButton label="Video fra YouTube eller Vimeo" active={panel === "video"} disabled={off || line} onClick={() => open("video")}>
+        <ToolButton label="Formel" active={panel === "formula"} disabled={off} onClick={() => open("formula")}>
+          <Sigma className="size-4" aria-hidden />
+        </ToolButton>
+        <ToolButton label="Video eller 3D-modell (YouTube, Vimeo, Sketchfab)" active={panel === "video"} disabled={noBlocks} onClick={() => open("video")}>
           <Film className="size-4" aria-hidden />
         </ToolButton>
-        <ToolButton label="Tabell" disabled={off || line || state?.table} onClick={run((e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}>
+        <ToolButton label="Tabell" disabled={noBlocks} onClick={run((e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}>
           <Table className="size-4" aria-hidden />
         </ToolButton>
         {onPicture ? (
-          <ToolButton label="Bilde" disabled={off || line} onClick={onPicture}>
+          <ToolButton label="Bilde" disabled={noBlocks} onClick={onPicture}>
             <ImagePlus className="size-4" aria-hidden />
           </ToolButton>
         ) : null}
+        <ToolButton label="Skillelinje" disabled={noBlocks} onClick={run((e) => e.chain().focus().setHorizontalRule().run())}>
+          <SeparatorHorizontal className="size-4" aria-hidden />
+        </ToolButton>
         <span className="mx-1 h-6 w-px bg-border" aria-hidden />
         <ToolButton label="Angre (⌘Z)" disabled={!state?.undo} onClick={run((e) => e.chain().focus().undo().run())}>
           <Undo2 className="size-4" aria-hidden />
@@ -273,7 +325,17 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
         </div>
       ) : null}
 
-      {panel ? (
+      {panel === "formula" && editor ? (
+        <FormulaPanel
+          onInsert={(node) => {
+            editor.chain().focus().insertContent({ type: "math", attrs: { node } }).run();
+            setPanel(null);
+          }}
+          onCancel={() => setPanel(null)}
+        />
+      ) : null}
+
+      {panel && panel !== "formula" ? (
         <form
           className="border-t border-border px-3 py-3"
           onSubmit={(event) => {
@@ -282,7 +344,7 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
           }}
         >
           <label htmlFor={ids.input} className="block text-xs font-semibold text-ink">
-            {panel === "link" ? "Lenke til en side på Dykkepedia, eller en nettadresse" : panel === "note" ? "Kilde: bok, nettside eller person" : "Adresse til videoen"}
+            {panel === "link" ? "Lenke til en side på Dykkepedia, eller en nettadresse" : panel === "note" ? "Kilde: bok, nettside eller person" : "Adresse til videoen eller 3D-modellen"}
           </label>
           <div className="mt-1 flex flex-wrap gap-2">
             <input
@@ -294,7 +356,7 @@ export function Toolbar({ editor, kind, line, titles, onPicture, className }: { 
                 setError(null);
               }}
               list={panel === "link" ? ids.list : undefined}
-              placeholder={panel === "link" ? "Gulen, eller https://…" : panel === "note" ? "Skipsforlis i Bergensleden, s. 122" : "https://youtu.be/…"}
+              placeholder={panel === "link" ? "Gulen, eller https://…" : panel === "note" ? "Skipsforlis i Bergensleden, s. 122" : "https://youtu.be/… eller https://sketchfab.com/3d-models/…"}
               className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-sm focus:border-ring focus:outline-none"
             />
             {panel === "link" ? (

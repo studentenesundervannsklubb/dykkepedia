@@ -24,9 +24,9 @@
  */
 import { LEVEL_ORDER, type CmasLevel } from "@/lib/cmas";
 import type { DepthRange, Fact, Tag, WreckFacts } from "@/lib/content/types";
-import type { Block, ImageRef, Inline, LinkKind, ListBlock } from "@/lib/doc/model";
+import { type Block, type ImageRef, type Inline, type LinkKind, type ListBlock, MAX_TEX_LENGTH } from "@/lib/doc/model";
 import { type DocFields, type PageDoc, DOC_VERSION, SECTION_OUTLINES, insideNorway } from "@/lib/doc/page-doc";
-import { MAX_TEX_LENGTH, mathInline } from "@/lib/doc/math";
+import { mathInline } from "@/lib/doc/math";
 import { type LockedBlock, lockedKey } from "@/lib/doc/tiptap";
 import { type UsablePicture, uploadId } from "@/lib/doc/uploads";
 import { TAG_LABEL } from "@/lib/labels";

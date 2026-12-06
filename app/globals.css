@@ -335,6 +335,24 @@ math {
 .tiptap[aria-multiline="true"] {
   display: flow-root;
 }
+/* An indented paragraph and a dividing line in the text being edited, as on the page (components/wiki-content.tsx). */
+.tiptap p[data-indent] {
+  border-left: 2px solid oklch(var(--border));
+  padding-left: 1rem;
+}
+.tiptap p[data-indent="2"] {
+  margin-left: 1rem;
+}
+.tiptap p[data-indent="3"],
+.tiptap p[data-indent="4"],
+.tiptap p[data-indent="5"],
+.tiptap p[data-indent="6"] {
+  margin-left: 2rem;
+}
+.tiptap hr.ProseMirror-selectednode {
+  outline: 2px solid oklch(var(--accent));
+  outline-offset: 4px;
+}
 /* A table in the text being edited looks as on the page (components/wiki-content.tsx), with its cells outlined for writing in. */
 .tiptap .tableWrapper {
   margin: 1.5rem 0;

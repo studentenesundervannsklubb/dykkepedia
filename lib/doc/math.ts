@@ -12,9 +12,6 @@
 import katex from "katex";
 import { type Inline, MATHML_ATTRS, MATHML_TAGS, type MathNode } from "@/lib/doc/model";
 
-/** The longest formula the editor takes. */
-export const MAX_TEX_LENGTH = 2000;
-
 /** KaTeX escapes only these in its MathML (its escape()), plus numeric references. */
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u{a0}" };
 

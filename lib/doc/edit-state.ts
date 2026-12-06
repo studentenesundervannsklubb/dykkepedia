@@ -160,8 +160,8 @@ export function parseNumber(text: string): number | null {
   return /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : Number.NaN;
 }
 
-/** A YouTube or Vimeo address → the block for it; null when it is neither. */
-export function videoFromUrl(text: string): { type: "youtube"; id: string } | { type: "vimeo"; id: string } | null {
+/** A YouTube or Vimeo address, or a Sketchfab model's → the block for it; null when it is none of them. */
+export function videoFromUrl(text: string): { type: "youtube" | "vimeo" | "sketchfab"; id: string } | null {
   let url: URL;
   try {
     url = new URL(text.trim().replace(/^(?!https?:\/\/)/, "https://"));
@@ -181,6 +181,11 @@ export function videoFromUrl(text: string): { type: "youtube"; id: string } | { 
   if (host === "vimeo.com" || host === "player.vimeo.com") {
     const id = /\/(\d{3,12})(?:$|[/?#])/.exec(url.pathname)?.[1];
     return id ? { type: "vimeo", id } : null;
+  }
+  // A model's page ("/3d-models/old-anchor-<id>") or its player ("/models/<id>/embed").
+  if (host === "sketchfab.com") {
+    const id = /[-/]([0-9a-f]{32})(?:$|\/)/.exec(url.pathname)?.[1];
+    return id ? { type: "sketchfab", id } : null;
   }
   return null;
 }

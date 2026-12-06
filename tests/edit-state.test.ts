@@ -21,11 +21,15 @@ describe("videoFromUrl", () => {
     expect(videoFromUrl("youtube.com/shorts/HD69fg1OM1M")).toEqual({ type: "youtube", id: "HD69fg1OM1M" });
     expect(videoFromUrl("https://vimeo.com/123456789")).toEqual({ type: "vimeo", id: "123456789" });
     expect(videoFromUrl("https://player.vimeo.com/video/123456789")).toEqual({ type: "vimeo", id: "123456789" });
+    expect(videoFromUrl("https://sketchfab.com/3d-models/old-anchor-580a780d04d14f62a868fd355f1cf351")).toEqual({ type: "sketchfab", id: "580a780d04d14f62a868fd355f1cf351" });
+    expect(videoFromUrl("sketchfab.com/models/580a780d04d14f62a868fd355f1cf351/embed?autostart=1")).toEqual({ type: "sketchfab", id: "580a780d04d14f62a868fd355f1cf351" });
   });
   it("refuses everything else", () => {
     expect(videoFromUrl("https://example.org/watch?v=HD69fg1OM1M")).toBeNull();
     expect(videoFromUrl("javascript:alert(1)")).toBeNull();
     expect(videoFromUrl("ikke en adresse")).toBeNull();
+    expect(videoFromUrl("https://sketchfab.com/3d-models/old-anchor")).toBeNull();
+    expect(videoFromUrl("https://sketchfab.com/3d-models/x-580a780d04d14f62a868fd355f1cf35")).toBeNull();
   });
 });
 

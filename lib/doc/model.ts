@@ -34,6 +34,9 @@ export type Inline = (
 ) &
   Marked;
 
+/** The longest formula (its LaTeX) the editor and the save check take. Here, not in lib/doc/math.ts, so the editor can use it without loading KaTeX. */
+export const MAX_TEX_LENGTH = 2000;
+
 /** One MathML element, as the old wiki's formulas were converted at import. */
 export type MathNode = { tag: string; attrs?: Record<string, string>; children: Array<MathNode | string> };
 
