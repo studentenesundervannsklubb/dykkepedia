@@ -26,7 +26,7 @@ type Rgb = [number, number, number];
 type Theme = { top: Rgb; bottom: Rgb; diver: string };
 /** The original colours: black diver, letters black at the cap line to #004bbe at the foot of the «p» stem. */
 const LIGHT: Theme = { top: [0, 0, 0], bottom: [0, 75, 190], diver: "#000" };
-/** For the blue header: white diver, letters white to sky blue. */
+/** For the navy header: white diver, letters white to sky blue. */
 const DARK: Theme = { top: [255, 255, 255], bottom: [111, 168, 255], diver: "#fff" };
 
 const hex = (c: number[]) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
@@ -174,7 +174,7 @@ function logoParts(o: Logo): { viewBox: string; inner: string } {
   const t = o.theme, dark = t === DARK;
   const [x, y, w, h] = o.box;
     const defs: string[] = [gradient(t, "g")];
-  // On the blue the white diver would melt into the pale top of the D: cut a thin gap around him out of the letter.
+  // On navy the white diver would melt into the pale top of the D: cut a thin gap around him out of the letter.
   if (dark) defs.push(`<path id="${"d"}" d="${DIVER}"/>`, `<mask id="${"k"}" maskUnits="userSpaceOnUse" x="100" y="0" width="90" height="80"><path fill="#fff" d="M100 0h90v80h-90z"/><use href="#${"d"}" stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask>`);
   const paint = `url(#${"g"})`;
   const letters = `<g fill="${paint}" stroke="${paint}" stroke-width="${2 * CORNER}" stroke-linejoin="round" fill-rule="evenodd"><path${dark ? ` mask="url(#${"k"})"` : ""} d="${LETTERS.D}"/>${o.mark ? "" : `<path d="${YKKEPEDIA}"/>`}</g>`;
@@ -215,8 +215,8 @@ ${inner}
 // edges fall on pixel edges at 16 and 32 px; the diver is the logo's own, at half size, drawn 2 units heavier so
 // his notches close and the tank is two whole pixels at 16 px, and a gap of 2 units is cut out of the D around him.
 // ---------------------------------------------------------------------------------------------------------------
-/** The header's blue, the Alfa flag's #003298 (oklch(0.3679 0.173 262.2), app/globals.css). */
-const BLUE = "#003298";
+/** The header's navy, Norges Dykkeforbund's #001947 (oklch(0.2299 0.0924 259.73), app/globals.css). */
+const NAVY = "#001947";
 /** The D on the grid: left, top, width, height, and the thickness of its stem, its bars and its bowl. */
 const ICON_D = { x: 24, y: 8, w: 36, h: 32, stem: 8, bar: 8, bowl: 8, corner: 2 };
 /**
@@ -234,11 +234,11 @@ function iconD(): string {
 }
 /**
  * `corner`: 14 for the browser tab; 0 for the home-screen icon, which the phone rounds itself.
- * `theme`: DARK is the white diver on the blue tile (the one the site uses); LIGHT the black diver on a white tile.
+ * `theme`: DARK is the white diver on the navy tile (the one the site uses); LIGHT the black diver on a white tile.
  */
 function icon(corner: number, theme: Theme = DARK): string {
   const { x, y, h } = ICON_D, { scale, heavier, gap, dx, dy } = ICON_DIVER;
-  const tile = theme === DARK ? BLUE : "#fff";
+  const tile = theme === DARK ? NAVY : "#fff";
   const place = `transform="translate(${n(x - 114.25 * scale + dx)} ${n(y + h - 64 * scale + dy)}) scale(${scale})"`;
   // The logo's gradient over the D's height (the logo's runs from y 8 to 70; the stops keep their shares).
   const stops = RAMP.map(([at, share]) => `<stop offset="${n((at - 8) / 62)}" stop-color="${mix(theme, share)}"/>`).join("");
@@ -281,7 +281,7 @@ const MARK: Logo["box"] = [2, 5, 178, 91];
 const SHORT_ARROW = { tip: SHORT_TIP, head: 0.8 };
 /**
  * The header's row around that logo at its larger size (40 px for the 91 units, 13.5 px of the row above it, 16 px
- * to its left): a picture in this box on the header's blue shows what the header shows.
+ * to its left): a picture in this box on the header's navy shows what the header shows.
  */
 const ROW: Logo["box"] = [-34.4, -25.7, 649.8, 127.4];
 
@@ -311,8 +311,8 @@ for (const [ground, theme] of [["on-light", LIGHT], ["on-dark", DARK]] as const)
 }
 Object.assign(files, {
   // For showing the header's hover outside the site: the bubbles stopped mid-rise, and rising for ever.
-  "public/logo/dykkepedia-bubbles-on-dark.svg": logo({ theme: DARK, box: ROW, arrow: SHORT_ARROW, background: BLUE, bubbles: "frozen" }),
-  "public/logo/dykkepedia-bubbles-animated-on-dark.svg": logo({ theme: DARK, box: ROW, arrow: SHORT_ARROW, background: BLUE, bubbles: "loop" }),
+  "public/logo/dykkepedia-bubbles-on-dark.svg": logo({ theme: DARK, box: ROW, arrow: SHORT_ARROW, background: NAVY, bubbles: "frozen" }),
+  "public/logo/dykkepedia-bubbles-animated-on-dark.svg": logo({ theme: DARK, box: ROW, arrow: SHORT_ARROW, background: NAVY, bubbles: "loop" }),
   "app/icon.svg": icon(14),
   "components/site-logo-markup.ts": `// ${WRITTEN}
 
@@ -349,7 +349,7 @@ for (const [file, svg] of Object.entries(files)) {
   fs.writeFileSync(path.join(ROOT, file), svg);
   console.log(file.padEnd(40), `${svg.length} bytes`);
 }
-const appleIcon = await sharp(await png(icon(0), 180)).flatten({ background: BLUE }).png({ compressionLevel: 9 }).toBuffer();
+const appleIcon = await sharp(await png(icon(0), 180)).flatten({ background: NAVY }).png({ compressionLevel: 9 }).toBuffer();
 fs.writeFileSync(path.join(ROOT, "app/apple-icon.png"), appleIcon);
 const favicon = ico([{ size: 16, data: await png(icon(14), 16) }, { size: 32, data: await png(icon(14), 32) }]);
 fs.writeFileSync(path.join(ROOT, "app/favicon.ico"), favicon);
