@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 :root {
-  /* oklch L C H triplets. Navy #001947 stays the brand colour. */
+  /* oklch L C H triplets. The brand colour is the blue of the Alfa flag, «dykker nede» (#003298; owner, 2026-12-07). */
   --ink: 0.22 0.075 262;
-  --primary: 0.24 0.085 262;
+  --primary: 0.3679 0.173 262.2;
   --primary-foreground: 0.99 0.003 250;
   --background: 0.977 0.005 230;
   --foreground: 0.27 0.04 255;
@@ -17,7 +17,7 @@
   --border: 0.9 0.012 235;
   --ring: 0.56 0.1 205;
   --link: 0.45 0.12 245;
-  /* The title band at the top of a page: a pale sea tint, under the navy header. */
+  /* The title band at the top of a page: a pale sea tint, under the blue header. */
   --band: 0.95 0.018 225;
 
   --warn: 0.72 0.15 75;
