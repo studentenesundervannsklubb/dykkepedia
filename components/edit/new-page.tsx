@@ -11,6 +11,7 @@ import { haversineKm } from "@/lib/geo";
 import { KIND_LABEL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { KindIcon } from "@/components/ui";
+import { AddressSearch } from "@/components/edit/address-search";
 import { PageEditor } from "@/components/edit/page-editor";
 import { pageScroller } from "@/components/page-scroll";
 import type { PageTitle } from "@/components/edit/toolbar";
@@ -205,7 +206,7 @@ export function NewPage({ places, titles, canSave, initial }: { places: KnownPla
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-ink">Posisjon</p>
-              <p className="text-xs text-muted-foreground">{POSITION_HINT[kind]} Zoom inn og klikk i kartet.</p>
+              <p className="text-xs text-muted-foreground">{POSITION_HINT[kind]} Søk etter en adresse, eller zoom inn og klikk i kartet.</p>
             </div>
             <button
               type="button"
@@ -216,6 +217,7 @@ export function NewPage({ places, titles, canSave, initial }: { places: KnownPla
               Bruk min posisjon
             </button>
           </div>
+          <AddressSearch className="mt-2" onPick={(lat, lon) => setPosition({ lat, lon })} />
           <div className="mt-2">
             <PositionMap lat={position?.lat ?? null} lon={position?.lon ?? null} onChange={(lat, lon) => setPosition({ lat, lon })} />
           </div>

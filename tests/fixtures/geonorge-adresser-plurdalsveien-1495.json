@@ -1,0 +1,47 @@
+{
+ "metadata": {
+  "treffPerSide": 6,
+  "side": 0,
+  "totaltAntallTreff": 1,
+  "viserFra": 0,
+  "viserTil": 6,
+  "sokeStreng": "sok=Plurdalsveien*%201495*%208615*%20Skonseng*&utkoordsys=4258&treffPerSide=6&side=0",
+  "asciiKompatibel": true
+ },
+ "adresser": [
+  {
+   "adressenavn": "Plurdalsveien",
+   "adressetekst": "Plurdalsveien 1495",
+   "adressetilleggsnavn": null,
+   "adressekode": 1410,
+   "nummer": 1495,
+   "bokstav": "",
+   "kommunenummer": "1833",
+   "kommunenavn": "RANA",
+   "gardsnummer": 43,
+   "bruksnummer": 1,
+   "festenummer": 0,
+   "undernummer": null,
+   "bruksenhetsnummer": [],
+   "objtype": "Vegadresse",
+   "poststed": "SKONSENG",
+   "postnummer": "8615",
+   "adressetekstutenadressetilleggsnavn": "Plurdalsveien 1495",
+   "stedfestingverifisert": false,
+   "representasjonspunkt": {
+    "epsg": "EPSG:4258",
+    "lat": 66.28217056195224,
+    "lon": 14.731532705395537
+   },
+   "oppdateringsdato": "2020-06-15T16:16:31",
+   "adresseid": "58211250",
+   "atkomstpunkt": {
+    "oy": null,
+    "nodetat": null,
+    "sommer": null,
+    "vinter": null,
+    "generell": null
+   }
+  }
+ ]
+}

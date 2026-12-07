@@ -52,7 +52,7 @@ const SOURCES: Array<{ name: string; href: string; use: string; licence: ReactNo
   },
   { name: "MET Norway", href: "https://api.met.no/", use: "Værvarsel og havvarsel", licence: CC_BY },
   { name: "Kartverket", href: "https://www.kartverket.no/", use: "Tidevann, vannstand og sjødybder", licence: CC_BY },
-  { name: "Geonorge", href: "https://www.geonorge.no/", use: "Kommune og fylke, og stedsnavnene i søket", licence: CC_BY },
+  { name: "Geonorge", href: "https://www.geonorge.no/", use: "Kommune og fylke, stedsnavnene i søket og adressene i redigeringen", licence: CC_BY },
   { name: "Open-Meteo", href: "https://open-meteo.com/", use: "Vær siste sju døgn, sjøtemperatur siste 30 døgn", licence: CC_BY },
   {
     name: "OpenStreetMap",

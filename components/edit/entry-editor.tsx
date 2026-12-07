@@ -37,6 +37,7 @@ import {
 import { SectionHeading, heroFit } from "@/components/detail/parts";
 import { Check, EDITABLE, LineField, NumberField, TextField, inputClass, useEdit } from "@/components/edit/edit-context";
 import { HeroEditor, SectionsEditor } from "@/components/edit/page-parts";
+import { AddressSearch } from "@/components/edit/address-search";
 
 const PositionMap = dynamic(() => import("@/components/edit/position-map"), {
   ssr: false,
@@ -306,8 +307,9 @@ function PositionEditor({ kind }: { kind: EntryKind }) {
   const half = (draft.lat === null) !== (draft.lon === null);
   return (
     <section aria-label="Posisjon" className="space-y-3">
+      <AddressSearch onPick={(lat, lon) => update({ lat, lon })} />
       <PositionMap lat={draft.lat} lon={draft.lon} onChange={(lat, lon) => update({ lat, lon })} />
-      <p className="text-xs text-muted-foreground">{POSITION_HINT[kind]} Klikk i kartet, dra nålen eller skriv inn tallene.</p>
+      <p className="text-xs text-muted-foreground">{POSITION_HINT[kind]} Søk etter en adresse, klikk i kartet, dra nålen eller skriv inn tallene.</p>
       <div className="grid grid-cols-2 gap-3">
         <NumberField label="Breddegrad (nord)" value={draft.lat} onChange={(lat) => update({ lat })} onValidity={(valid) => onValidity("lat", valid)} />
         <NumberField label="Lengdegrad (øst)" value={draft.lon} onChange={(lon) => update({ lon })} onValidity={(valid) => onValidity("lon", valid)} />

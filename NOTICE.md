@@ -147,7 +147,8 @@ attribution (`components/map/layers.ts`).
 | Kartverket sea depth (`wms.geonorge.no`, dybdedata) | Depth layer from zoom 12 | © Kartverket, CC BY 4.0; marked «ikke for navigasjon» |
 | Kartverket tide API (`vannstand.kartverket.no`) | Tides and water level | CC BY 4.0 |
 | Geonorge kommuneinfo (`ws.geonorge.no/kommuneinfo`) | County and municipality, also at build time (`content/enrichment.json`) | CC BY 4.0 |
-| Geonorge place names (`ws.geonorge.no/stedsnavn`, Kartverket's Sentralt stedsnavnregister) | Place search in the header (`app/api/steder/route.ts`) | CC BY 4.0 (not yet named on `/om`) |
+| Geonorge place names (`ws.geonorge.no/stedsnavn`, Kartverket's Sentralt stedsnavnregister) | Place search in the header (`app/api/steder/route.ts`) | CC BY 4.0 |
+| Geonorge addresses (`ws.geonorge.no/adresser`, Kartverket's address register in Matrikkelen) | The address search that sets a position in the editor (`app/api/adresser/route.ts`) | CC BY 4.0 |
 | MET Norway Locationforecast 2.0 and Oceanforecast 2.0 (`api.met.no`) | Weather and sea forecast | CC BY 4.0; MET's terms require an identifying User-Agent (`MET_USER_AGENT`) |
 | Open-Meteo forecast and marine APIs | The last week's weather, the last 30 days' sea temperature | CC BY 4.0 |
 | OSRM (`router.project-osrm.org` unless `ROUTING_URL` is set) | Drive times and the walk from the road | OSRM is BSD-2-Clause software; its routes come from OpenStreetMap data (ODbL); the public demo server is for light use only |
@@ -156,5 +157,5 @@ Pages can also embed videos and models from YouTube (`youtube-nocookie.com`),
 Vimeo and Sketchfab, which load from those services under their terms, and
 link to Google Maps for directions.
 
-`tests/fixtures/` holds one recorded Geonorge answer and two recorded OSRM
+`tests/fixtures/` holds two recorded Geonorge answers and two recorded OSRM
 answers as test input; the terms above apply to them.
